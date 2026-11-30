@@ -3619,18 +3619,37 @@
     }
     /* ---------- الأمان والدخول (المدير) ---------- */
     var IDLE_OPTS = [[0, 'بدون خروج تلقائي'], [15, '15 دقيقة'], [30, '30 دقيقة'], [60, 'ساعة'], [120, 'ساعتان'], [240, '4 ساعات'], [480, '8 ساعات']];
+    // التسويات المصرفية: الرابط وكلمة مرور منظومة التسويات (تُحفظ في الخادم فقط) ومن يُسمح له بالدخول الموحّد
+    function reconCardHTML() {
+      var c = F.reconCfg, us = (F.sec && F.sec.users) || [];
+      if (!c) { if (!F.reconLoading) { F.reconLoading = true; call('recon_cfg', {}).then(function (r) { F.reconCfg = r; F.reconLoading = false; if (F.setTab === 'sec') A.render(); }).catch(function (e) { F.reconLoading = false; F.reconCfg = { err: e.message }; }); } return '<div class="card"><h2>التسويات المصرفية</h2><div class="card loading"><span class="spin"></span> جارٍ التحميل…</div></div>'; }
+      if (c.err) return '<div class="card"><h2>التسويات المصرفية</h2><div class="msg warn">' + esc(c.err) + '</div></div>';
+      var others = us.filter(function (u) { return u.role !== 'manager' && u.active !== 'لا' && u.active !== false; });
+      return '<div class="card recon-set"><h2>التسويات المصرفية</h2><p class="small muted" style="margin:0 0 10px">زر «التسويات المصرفية» في القائمة يفتح منظومة مذكرات التسوية ويُدخل المستخدم مباشرة دون كتابة كلمة مرورها. المدير مسموح له دائماً، واختر هنا من يُسمح له أيضاً. كل دخول يُسجَّل في سجل التدقيق.</p>' +
+        '<div class="field"><label class="lbl" for="rc_url">رابط منظومة التسويات</label><input class="input" id="rc_url" dir="ltr" value="' + esc(c.url || '') + '"></div>' +
+        '<div class="field"><label class="lbl" for="rc_pw">كلمة مرور منظومة التسويات</label><input class="input" id="rc_pw" type="password" autocomplete="new-password" dir="ltr" placeholder="' + (c.has_pw ? 'محفوظة ✓ — اكتب كلمة جديدة لتغييرها' : 'اكتب كلمة مرور منظومة التسويات') + '"><span class="small muted">تُحفظ في الخادم فقط ولا تظهر لأي مستخدم؛ تُعطى لمنظومة التسويات عند الدخول الموحّد لمن هو مسموح له. ' + (c.has_pw ? '<b style="color:var(--green)">محفوظة ✓</b>' : '<b style="color:var(--orange)">غير محفوظة بعد: الزر يفتح المنظومة ويطلب كلمة المرور</b>') + '</span></div>' +
+        '<div class="lbl" style="margin-top:6px">المستخدمون المسموح لهم (غير المدير)</div><div class="recon-users">' + (others.length ? others.map(function (u) { return '<label class="chk"><input type="checkbox" data-rcu="' + esc(u.id) + '"' + ((c.users || []).indexOf(u.id) >= 0 ? ' checked' : '') + '> ' + esc(u.name) + ' <span class="muted small">' + esc(u.role_ar || '') + '</span></label>'; }).join('') : '<span class="small muted">لا يوجد مستخدمون غير المدير</span>') + '</div>' +
+        '<div class="row" style="margin-top:10px"><button class="btn primary" id="rc_save">حفظ إعدادات التسويات</button></div></div>';
+    }
     function secHTML() {
       var x = F.sec;
-      if (!x) { if (!F.secLoading) { F.secLoading = true; call('users_list').then(function (r) { F.sec = { idle_min: r.idle_min, trust_devices: r.trust_devices, codes_to_manager: r.codes_to_manager }; F.secLoading = false; if (A.secNow && A.setSec) A.setSec(F.sec); A.render(); }).catch(function (e) { F.secLoading = false; toast(e.message, true); }); } return '<div class="card loading"><span class="spin"></span> جارٍ التحميل…</div>'; }
+      if (!x) { if (!F.secLoading) { F.secLoading = true; call('users_list').then(function (r) { F.sec = { idle_min: r.idle_min, trust_devices: r.trust_devices, codes_to_manager: r.codes_to_manager, users: r.users || [] }; F.secLoading = false; if (A.secNow && A.setSec) A.setSec(F.sec); A.render(); }).catch(function (e) { F.secLoading = false; toast(e.message, true); }); } return '<div class="card loading"><span class="spin"></span> جارٍ التحميل…</div>'; }
       return '<div class="card"><h2>الخروج التلقائي عند عدم النشاط</h2><p class="small muted" style="margin:0 0 10px">إذا لم يستعمل المستخدم المنظومة طوال هذه المدة (لا نقر ولا كتابة ولا تمرير) يُسجَّل خروجه تلقائياً، وتبقى البيانات المالية على الجهاز مشفّرة لا تُقرأ إلا بعد دخوله من جديد، ويعود بالرقم السري فقط على جهازه الموثوق. تنطبق على كل المستخدمين وكل الأجهزة.</p>' +
         '<div class="chips sec-idle">' + IDLE_OPTS.map(function (o) { return '<button class="chip' + (Number(x.idle_min) === o[0] ? ' on' : '') + '" data-idle="' + o[0] + '">' + o[1] + '</button>'; }).join('') + '</div></div>' +
         '<div class="card"><h2>تذكر الأجهزة الموثوقة</h2><p class="small muted" style="margin:0 0 10px">الجهاز الموثوق هو الذي أدخل عليه المستخدم رمز التحقق من بريده مرة واحدة (حتى 5 أجهزة لكل مستخدم). يمكن إلغاء أجهزة مستخدم من شاشة المستخدمين.</p>' +
         '<label class="chk"><input type="checkbox" id="sec_trust"' + (x.trust_devices ? ' checked' : '') + '> لا تطلب رمز البريد عند الدخول من جهاز موثوق</label>' +
         '<div class="msg ' + (x.trust_devices ? 'info' : 'warn') + '" style="margin-top:8px">' + (x.trust_devices ? 'مفعّل: يُطلب الرمز من الجهاز الجديد فقط، ثم يكفي الرقم السري.' : 'غير مفعّل: يُطلب رمز البريد عند كل دخول، حتى من جهاز سبق التحقق منه.') + '</div></div>' +
         '<div class="card"><h2>رمز التحقق لمن ليس له بريد</h2><p class="small muted" style="margin:0 0 10px">يُرسل الرمز إلى البريد المكتوب في حساب المستخدم، ويصله من حساب Google المالك للمنظومة. من ليس له بريد يدخل بالرقم السري فقط، إلا إذا فعّلت هذا الخيار.</p>' +
-        '<label class="chk"><input type="checkbox" id="sec_c2m"' + (x.codes_to_manager ? ' checked' : '') + '> أرسل رمز دخوله إلى بريد المدير، ويعطيه المدير الرمز</label></div>';
+        '<label class="chk"><input type="checkbox" id="sec_c2m"' + (x.codes_to_manager ? ' checked' : '') + '> أرسل رمز دخوله إلى بريد المدير، ويعطيه المدير الرمز</label></div>' + reconCardHTML();
     }
     function bindSec(m) {
+      var rs = q('#rc_save', m);
+      if (rs) rs.onclick = function () {
+        var body = { save: true, url: q('#rc_url', m).value.trim(), users: qa('[data-rcu]', m).filter(function (x) { return x.checked; }).map(function (x) { return x.dataset.rcu; }) }, pw = q('#rc_pw', m).value;
+        if (pw) body.pw = pw;
+        busy(rs, true);
+        call('recon_cfg', body).then(function (r) { F.reconCfg = r; toast('حُفظت إعدادات التسويات المصرفية'); A.render(); }).catch(function (e) { busy(rs, false); toast(e.message, true); });
+      };
       var save = function (body, el) {
         if (el) el.disabled = true;
         return call('sec_save', body).then(function (r) { F.sec = { idle_min: r.idle_min, trust_devices: r.trust_devices, codes_to_manager: r.codes_to_manager }; if (A.setSec) A.setSec(F.sec); toast('حُفظ'); A.render(); })
@@ -7986,7 +8005,7 @@
     // عند الخروج: تُنسى البيانات من الذاكرة ويُنسى المفتاح؛ النسخة المشفّرة تبقى على الجهاز لفتح فوري عند الدخول التالي
     A.paintSync = paintSync; A.navSnap = navSnap; A.navApply = navApply;
     A.openSec = function () { F.setTab = 'sec'; F.sec = null; A.go('settings'); };
-    A.onLogout(function () { F.sec = null; F.setTab = null; var pk = Object.keys((F.pks && F.pks.list) || {}); F.packs = {}; F.pks = null; F.rows = null; F.D = null; F.Dby = null; F.Dcache = null; F.br = undefined; F.rev = 0; F.meta = null; F.cur = null; F.edit = null; F.dirtyKeys = null; F.dirty = false; F.snap = null; ckForget(); return Promise.resolve(); });
+    A.onLogout(function () { F.sec = null; F.setTab = null; var pk = Object.keys((F.pks && F.pks.list) || {}); F.packs = {}; F.pks = null; F.rows = null; F.D = null; F.Dby = null; F.Dcache = null; F.br = undefined; F.rev = 0; F.meta = null; F.cur = null; F.edit = null; F.dirtyKeys = null; F.dirty = false; F.snap = null; F.reconCfg = null; ckForget(); return Promise.resolve(); });
     try { st.finParams = JSON.parse(localStorage.getItem('rk.finParams') || '{}'); } catch (e) { st.finParams = {}; }
 
     // للاختبارات: الوصول للمحرّك

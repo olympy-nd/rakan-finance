@@ -196,7 +196,7 @@
       if (st.user.must_change) return renderChangePin();
       locRestore(true);
       startApp(); welcome(false); markActive(true);
-      if (navigator.onLine) call('me').then(function (r) { st.user = r.user; S.set('user', r.user); setSec(r.settings); }).catch(function () {});
+      if (navigator.onLine) call('me').then(function (r) { st.user = r.user; S.set('user', r.user); setSec(r.settings); reconShow(); }).catch(function () {});
     });
   }
 
@@ -282,7 +282,8 @@
     settings: '<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/>',
     users: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 5a3.5 3.5 0 0 1 0 7M18 14.5a6 6 0 0 1 3.5 5.5"/>',
     audit: '<path d="M6 3h9l4 4v14H6z"/><path d="M9 12h7M9 16h7M9 8h3"/>',
-    more: '<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>'
+    more: '<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>',
+    recon: '<path d="M3 10l9-6 9 6"/><path d="M5 10v8M9.5 10v8M14.5 10v8M19 10v8"/><path d="M3 21h18"/><path d="M15.5 14.5l1.5 1.5 3-3" stroke-width="2.4"/>'
   };
   function tabIcon(k) { return '<svg class="ti" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (TAB_ICON[k] || TAB_ICON.dash) + '</svg>'; }
   var TAB_GROUP = { dash: 'المتابعة', daily: 'المتابعة', reports: 'التقارير', builder: 'التقارير', settings: 'الإدارة', users: 'الإدارة', audit: 'الإدارة' };
@@ -305,6 +306,32 @@
       document.body.appendChild(w); setTimeout(close, 1950); if (window.RKSnd) RKSnd.play('login');
     }).catch(function () {});
   }
+  /* ===================== التسويات المصرفية: زر بارز ودخول موحّد =====================
+   * يفتح منظومة مذكرات التسوية في لسان جديد مع ?sso=1؛ تطلب هي كلمة مرورها من هذه النافذة (postMessage)،
+   * فنعطيها إياها من الخادم إن كان المستخدم مسموحاً له — دون أن يكتبها المستخدم ودون أن تُحفظ هنا. */
+  var RECON_DEF = 'https://ahmedalakari.github.io/bank-recon/';
+  function reconUrl() { return (st.user && st.user.recon_url) || RECON_DEF; }
+  function reconOrigin() { try { return new URL(reconUrl()).origin; } catch (e) { return 'https://ahmedalakari.github.io'; } }
+  function reconBtnHTML(where) {
+    var ic = tabIcon('recon');
+    if (where === 'more') return '<button class="tab more-i recon-more" data-recon>' + ic + '<span>التسويات المصرفية</span><b class="recon-ext">↗</b></button>';
+    return '<button class="recon-btn" data-recon' + (st.user && st.user.recon ? '' : ' hidden') + ' title="فتح منظومة مذكرات التسوية المصرفية في لسان جديد">' + ic + '<span class="recon-tx"><b>التسويات المصرفية</b><small>دخول مباشر دون كلمة مرور</small></span><span class="recon-ext" aria-hidden="true">↗</span></button>';
+  }
+  function reconShow() { qa('.recon-btn').forEach(function (b) { b.hidden = !(st.user && st.user.recon); }); }
+  var reconWin = null;
+  function openRecon() {
+    var u = reconUrl(); u += (u.indexOf('?') >= 0 ? '&' : '?') + 'sso=1';
+    reconWin = window.open(u, 'rakan-recon');   // بلا noopener: تحتاج المنظومة الأخرى نافذتنا لطلب الدخول
+    if (!reconWin) { toast('اسمح للمتصفح بفتح النوافذ المنبثقة لهذا الموقع', true); return; }
+    try { reconWin.focus(); } catch (e) {}
+  }
+  window.addEventListener('message', function (e) {
+    var d = e.data || {};
+    if (!d || d.type !== 'rakan-recon-sso-req' || e.origin !== reconOrigin() || !e.source) return;
+    if (!st.user || !st.user.recon) { e.source.postMessage({ type: 'rakan-recon-sso-err', error: 'ليست لديك صلاحية التسويات المصرفية في منظومة التقارير' }, e.origin); return; }
+    call('recon_key').then(function (r) { e.source.postMessage({ type: 'rakan-recon-sso', pw: r.pw, user: st.user.name }, e.origin); })
+      .catch(function (err) { e.source.postMessage({ type: 'rakan-recon-sso-err', error: err.message }, e.origin); });
+  });
   function startApp(keep) {
     var tabs = tabsFor(st.user);
     if (!st.tab || !tabs.some(function (t) { return t[0] === st.tab; })) st.tab = tabs[0][0];
@@ -313,7 +340,7 @@
     st.moreTabs = tabs.slice(mainTabs.length);
     if (!phone) {
       var last = null;
-      nav = '<aside class="side"><div class="side-brand"><img class="logo" src="logo.png" alt="راكان"><span class="side-app">التقارير المالية</span></div><nav class="side-nav" id="tabs">' + tabs.map(function (t) {
+      nav = '<aside class="side"><div class="side-brand"><img class="logo" src="logo.png" alt="راكان"><span class="side-app">التقارير المالية</span></div>' + reconBtnHTML('side') + '<nav class="side-nav" id="tabs">' + tabs.map(function (t) {
         var g = TAB_GROUP[t[0]] || '', head = g !== last ? '<div class="side-g">' + esc(g) + '</div>' : ''; last = g;
         return head + '<button class="tab side-i" data-tab="' + t[0] + '">' + tabIcon(t[0]) + '<span>' + esc(t[1]) + '</span></button>';
       }).join('') + '</nav><div class="side-user"><div class="av">' + esc(String(st.user.name || '').trim().charAt(0)) + '</div><div class="grow"><b>' + esc(st.user.name) + '</b><span>' + esc(st.user.role_ar || '') + '</span></div>' +
@@ -327,22 +354,24 @@
       '<div class="who"><h1 id="ptitle"></h1><span id="psub"></span></div>' +
       '<span class="dsync" id="dsync" hidden></span><span class="net" id="net"></span><button class="iconbtn" id="sndb" aria-label="الأصوات" title="الأصوات">' + sndIcon() + '</button><button class="iconbtn" id="thb" aria-label="' + themeTip() + '" title="' + themeTip() + '">' + themeIcon() + '</button><button class="iconbtn" id="lo" aria-label="خروج" title="خروج">' + ICON.out + '</button></div></header>' +
       '<main id="main"></main></div>' + (phone ? nav : '') + '</div>';
-    q('#lo').onclick = function () { confirmBox('خروج', 'هل تريد الخروج؟ تُمسح البيانات المالية من هذا الجهاز.', 'خروج').then(function (y) { if (y) logout(); }); };
+    q('#lo').onclick = function () { confirmBox('خروج', 'هل تريد الخروج؟ تبقى البيانات المالية على هذا الجهاز مشفّرة ولا تُقرأ إلا بعد دخولك من جديد.', 'خروج').then(function (y) { if (y) logout(); }); };
     var pb = q('#pinb'); if (pb) pb.onclick = pinSheet;
     q('#sndb').onclick = sndSheet;
     q('#thb').onclick = toggleTheme;
     navBadges();
+    var rb = q('.side [data-recon]'); if (rb) rb.onclick = openRecon;
     qa('[data-tab]').forEach(function (b) { b.onclick = function () { if (b.dataset.tab !== st.tab || (FINAPI && FINAPI.navSnap && FINAPI.navSnap().cur)) navPush(); go(b.dataset.tab); }; });
     var mb = q('[data-more]');
     if (mb) mb.onclick = function () {
       var last2 = null;
-      sheet('المزيد', '<div class="more-list">' + st.moreTabs.map(function (t) {
+      sheet('المزيد', '<div class="more-list">' + (st.user && st.user.recon ? reconBtnHTML('more') : '') + st.moreTabs.map(function (t) {
         var g = TAB_GROUP[t[0]] || '', head = g !== last2 ? '<div class="side-g">' + esc(g) + '</div>' : ''; last2 = g;
         return head + '<button class="tab more-i' + (st.tab === t[0] ? ' on' : '') + '" data-tab="' + t[0] + '">' + tabIcon(t[0]) + '<span>' + esc(t[1]) + '</span></button>';
       }).join('') + '<div class="side-g">الحساب</div>' +
         (window.RKInstall && RKInstall.can() ? '<button class="tab more-i" data-minst>' + tabIcon('dash') + '<span>تثبيت التطبيق على الجهاز</span></button>' : '') +
         '<button class="tab more-i" data-msnd>' + sndIcon() + '<span>الأصوات</span></button><button class="tab more-i" data-mpin>' + ICON.key + '<span>تغيير الرقم السري</span></button><button class="tab more-i" data-mlo>' + ICON.out + '<span>خروج</span></button></div>', function (s) {
         qa('[data-tab]', s.el).forEach(function (b) { b.onclick = function () { s.close(); setTimeout(function () { navPush(); go(b.dataset.tab); }, 30); }; });
+        var rb2 = q('[data-recon]', s.el); if (rb2) rb2.onclick = function () { s.close(); openRecon(); };
         var mi = q('[data-minst]', s.el); if (mi) mi.onclick = function () { s.close(); RKInstall.show(); };
         q('[data-mpin]', s.el).onclick = function () { s.close(); pinSheet(); };
         q('[data-msnd]', s.el).onclick = function () { s.close(); sndSheet(); };

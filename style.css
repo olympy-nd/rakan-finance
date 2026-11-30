@@ -1020,3 +1020,17 @@ input[type=date].input::-webkit-calendar-picker-indicator { position: absolute; 
   .set-chev { display: block; margin-inline-start: 6px; color: var(--muted); font-size: 22px; line-height: 1; }
   .set-title { font-size: 19px; }
 }
+
+/* ===== زر التسويات المصرفية (بارز في القائمة الجانبية) ===== */
+.recon-btn { display: flex; align-items: center; gap: 10px; margin: 4px 12px 10px; padding: 11px 12px; border: 0; border-radius: 14px; cursor: pointer; font: inherit; text-align: start;
+  background: linear-gradient(135deg, var(--orange) 0%, #ff7a3d 100%); color: #fff; box-shadow: 0 10px 22px -12px rgba(241, 92, 34, .75); transition: transform .12s, box-shadow .12s; }
+.recon-btn:hover { transform: translateY(-1px); box-shadow: 0 14px 26px -12px rgba(241, 92, 34, .85); }
+.recon-btn:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+.recon-btn .ti { width: 22px; height: 22px; flex: 0 0 auto; }
+.recon-tx { flex: 1; min-width: 0; }
+.recon-tx b { display: block; font-size: 14.5px; line-height: 1.3; }
+.recon-tx small { display: block; font-size: 11px; opacity: .9; }
+.recon-ext { font-weight: 900; font-size: 15px; opacity: .9; }
+.recon-more { background: var(--orange-soft, #fff1ea); color: #b5410f; border-radius: 12px; margin-bottom: 6px; }
+.recon-more .recon-ext { margin-inline-start: auto; }
+.recon-users { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 4px 14px; margin-top: 4px; }
