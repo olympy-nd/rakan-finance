@@ -1977,6 +1977,8 @@
             var ch = !had || F.rev + '|' + ((F.pks && F.pks.gen) || '') !== rev || nb !== JSON.stringify([F.boxes, F.reports, F.config]);
             // تقرير مفتوح: لا نغيّر أرقامه تحت يد المستخدم، نعرض شريط «بيانات أحدث» ويحدّث متى شاء
             if (ch && had && quiet && F.sub === 'reports' && F.cur) { if (autoRep()) autoRepRefresh(0); else newDataBar(); return false; }
+            // صفحة الإعدادات أو خانة قيد الكتابة: لا نعيد الرسم حتى لا يُمسح ما كتبه المستخدم قبل الحفظ (مثل كلمة مرور التسويات)
+            if (ch && had && quiet && (F.sub === 'settings' || userBusy() || formDirty())) return false;
             return ch;
           });
         },
@@ -2255,6 +2257,7 @@
       return saveConfigKey('ui', ui, 'rk.finUi').then(function () { F.config.ui = Object.assign({}, F.config.ui || {}, { arep: !!on }); });
     }
     // المستخدم مشغول: يكتب في خانة، أو نافذة مفتوحة، أو يحدد نصاً
+    function formDirty() { return qa('#main input, #main textarea').some(function (x) { return (x.type === 'password' || x.type === 'text' || x.tagName === 'TEXTAREA') && x.value !== x.defaultValue; }); }
     function userBusy() {
       var a = document.activeElement, sel = window.getSelection ? String(window.getSelection()) : '';
       return !!((a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) || document.querySelector('.sheet, .modal, #print:not(:empty)') || sel.trim());
@@ -3647,8 +3650,13 @@
       if (rs) rs.onclick = function () {
         var body = { save: true, url: q('#rc_url', m).value.trim(), users: qa('[data-rcu]', m).filter(function (x) { return x.checked; }).map(function (x) { return x.dataset.rcu; }) }, pw = q('#rc_pw', m).value;
         if (pw) body.pw = pw;
+        else if (!(F.reconCfg && F.reconCfg.has_pw)) { toast('اكتب كلمة مرور منظومة التسويات في خانتها أولاً ثم اضغط حفظ', true); var pi = q('#rc_pw', m); if (pi) pi.focus(); return; }
         busy(rs, true);
-        call('recon_cfg', body).then(function (r) { F.reconCfg = r; toast('حُفظت إعدادات التسويات المصرفية'); A.render(); }).catch(function (e) { busy(rs, false); toast(e.message, true); });
+        call('recon_cfg', body).then(function (r) {
+          F.reconCfg = r;
+          if (pw && !r.has_pw) { busy(rs, false); toast('لم تُحفظ كلمة المرور في الخادم — حاول مرة أخرى', true); return; }
+          toast(pw ? 'حُفظت كلمة مرور التسويات ✓ — يدخل المسموح لهم الآن بأرقامهم السرية' : 'حُفظت إعدادات التسويات المصرفية'); A.render();
+        }).catch(function (e) { busy(rs, false); toast(e.message, true); });
       };
       var save = function (body, el) {
         if (el) el.disabled = true;
