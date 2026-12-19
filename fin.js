@@ -8482,7 +8482,7 @@
     var TK_IMG = 'assets/takeover-debt.jpg';
     function evExt() {
       var x = repSet().ext || {}, tk = Object.assign({}, EV_DEF.tk, x.tk || {});
-      return { tk: tk, rc: (x.rc || []).slice() };
+      return { tk: tk, rc: (x.rc || []).slice(), ab: Object.assign({}, x.ab || {}) };
     }
     function evExtSave(ext) {
       var RS = JSON.parse(JSON.stringify(repSet() || {}));
@@ -8497,6 +8497,20 @@
     var RC_KINDS = [['coll', 'تحصيلات غير مقيدة (تُضاف لمدين الدفاتر)', 1], ['zahra', 'مدفوعات للزهراء غير مقيدة (تُضاف لدائن الدفاتر)', -1], ['exp', 'مصروفات غير مقيدة (تُضاف لدائن الدفاتر)', -1], ['oin', 'إيداعات أخرى غير مقيدة', 1], ['oout', 'مسحوبات أخرى غير مقيدة', -1]];
     function rcKind(k) { return RC_KINDS.filter(function (x) { return x[0] === k; })[0] || RC_KINDS[0]; }
     function rcIn(from, to) { return evExt().rc.filter(function (x) { return (!from || x.d >= from) && (!to || x.d <= to); }); }
+    // الأرصدة الفعلية للخزائن والمصارف (من كشوف المصارف): مرجع إضافي فقط، لا يغيّر أرقام الدفاتر في أي تقرير
+    function abList() {
+      var ab = evExt().ab, out = [];
+      Object.keys(ab).forEach(function (id) { var x = ab[id]; if (!acc(id) || x === null || x.v === '' || x.v === undefined || !x.d) return; var bk = balance([id], null, x.d).close; out.push({ a: id, d: x.d, v: Number(x.v) || 0, bk: bk, diff: (Number(x.v) || 0) - bk }); });
+      return out;
+    }
+    function abHTML(K) {
+      var L = abList(); if (!L.length) return '';
+      var d = L.reduce(function (m, x) { return x.d > m ? x.d : m; }, ''), tv = sum(L, 'v'), tb = sum(L, 'bk'), rcn = rcSum('', d, 'coll') + rcSum('', d, 'oin') - rcSum('', d, 'zahra') - rcSum('', d, 'exp') - rcSum('', d, 'oout');
+      return K.lead('الرصيد الفعلي من كشوف المصارف وجرد الخزائن مقارنةً برصيد الدفاتر في نفس التاريخ. الفرق تفسّره البنود غير المقيدة، وما يبقى يحتاج مراجعة.') +
+        K.table(['الحساب', 'التاريخ', 'رصيد الدفاتر', 'الرصيد الفعلي', 'الفرق'], L.map(function (x) { return '<tr><td class="pr-lbl">' + K.e(accName(x.a)) + '</td><td class="c">' + K.dmy(x.d) + '</td><td class="m">' + K.money(x.bk) + '</td><td class="m b">' + K.money(x.v) + '</td><td class="m">' + K.money(x.diff) + '</td></tr>'; }),
+          '<tr><td colspan="2">الإجمالي</td><td class="m">' + K.money(tb) + '</td><td class="m">' + K.money(tv) + '</td><td class="m">' + K.money(tv - tb) + '</td></tr>' +
+          (Math.abs(rcn) > 0.0005 ? '<tr><td colspan="4">يفسّره: صافي البنود غير المقيدة حتى ' + K.dmy(d) + '</td><td class="m">' + K.money(rcn) + '</td></tr><tr><td colspan="4">فرق غير مفسَّر يحتاج مراجعة</td><td class="m">' + K.money(tv - tb - rcn) + '</td></tr>' : ''));
+    }
     function rcSum(from, to, k) { return sum(rcIn(from, to).filter(function (x) { return !k || x.k === k; }), function (x) { return Number(x.v) || 0; }); }
 
     /* ---------- النقدية وما في حكمها، وتصنيف الحساب المقابل ---------- */
@@ -8600,7 +8614,9 @@
           var rows0 = cashIds().map(function (id) { var b = balance([id], p.from, p.to); return { code: (acc(id) || {}).code, name: accName(id), kind: cashBankKind(id) || 'صندوق', open: b.open, dr: b.dr, cr: b.cr, close: b.close, _acc: id }; })
             .filter(function (r) { return Math.abs(r.open) + r.dr + r.cr > 0.0005; }).sort(function (a, b) { return String(a.code).localeCompare(String(b.code)); });
           var c0 = [C('code', 'الرمز'), C('name', 'الحساب'), C('kind', 'النوع'), C('open', 'أول المدة', 'money'), C('dr', 'داخل', 'money'), C('cr', 'خارج', 'money'), C('close', 'آخر المدة', 'money')];
-          return withNote(Object.assign(base, { title: 'حسابات النقدية المحسوبة في التدفقات', cols: c0, rows: rows0, total: sumRow(rows0, c0) }), p);
+          var abm = {}; abList().forEach(function (x) { abm[x.a] = x; });
+          if (Object.keys(abm).length) { rows0.forEach(function (r) { var x = abm[r._acc]; if (x) { r.ad = x.d; r.av = x.v; r.abk = x.bk; r.adf = x.diff; } }); c0 = c0.concat([C('ad', 'تاريخ الرصيد الفعلي'), C('abk', 'الدفاتر في تاريخه', 'money'), C('av', 'الرصيد الفعلي', 'money'), C('adf', 'الفرق', 'money')]); }
+          var t0 = sumRow(rows0, c0); t0.ad = ''; return withNote(Object.assign(base, { title: 'حسابات النقدية المحسوبة في التدفقات', cols: c0, rows: rows0, total: t0 }), p);
         }
         if (view === 'month') {
           var ms = evMonths(p.from, p.to), M = {};
@@ -8836,6 +8852,11 @@
         '<div class="form" style="margin-top:10px"><div class="row" style="flex-wrap:wrap;gap:8px"><input class="input" type="date" id="rcd" value="' + esc(F.D.maxDate || today()) + '" style="max-width:170px">' +
         '<select class="input" id="rck" style="max-width:330px">' + RC_KINDS.map(function (k) { return '<option value="' + k[0] + '">' + esc(k[1]) + '</option>'; }).join('') + '</select>' +
         '<input class="input num" id="rcv" inputmode="decimal" placeholder="المبلغ" style="max-width:160px"><input class="input" id="rcb" placeholder="المصرف" style="max-width:180px"><input class="input grow" id="rcn" placeholder="البيان"><button class="btn" data-rcadd2>+ إضافة</button></div></div></div>';
+      h += '<div class="card"><h2>الأرصدة الفعلية للخزائن والمصارف</h2><p class="small muted" style="margin:0 0 10px">اختياري: الرصيد الحقيقي من كشف المصرف أو جرد الخزينة وتاريخه. يظهر كعمود مقارنة إضافي (الدفاتر · الفعلي · الفرق) ولا يغيّر أي رقم من الدفاتر. اترك الخانة فارغة إن لم يتوفر.</p>' +
+        '<div class="scroll-x"><table class="tbl"><thead><tr><th>الحساب</th><th>رصيد الدفاتر اليوم</th><th>الرصيد الفعلي</th><th>تاريخه</th></tr></thead><tbody>' + cashIds().slice().sort(function (a, b) { return String((acc(a) || {}).code).localeCompare(String((acc(b) || {}).code)); }).map(function (id) {
+          var x = X.ab[id] || {};
+          return '<tr><td>' + esc(accName(id)) + ' <span class="muted small num">' + esc((acc(id) || {}).code) + '</span></td><td class="num">' + fm(balance([id], null, F.D.maxDate || today()).close) + '</td><td><input class="input num" data-abv="' + esc(id) + '" inputmode="decimal" value="' + esc(x.v === undefined ? '' : x.v) + '" style="max-width:160px"></td><td><input class="input" type="date" data-abd="' + esc(id) + '" value="' + esc(x.d || '') + '" style="max-width:160px"></td></tr>';
+        }).join('') + '</tbody></table></div></div>';
       h += '<div class="row"><span class="grow small muted">' + (F.evDirty ? 'لديك تعديلات غير محفوظة' : '') + '</span>' + (F.evDirty ? '<button class="btn ghost" data-evundo>تراجع</button>' : '') + '<button class="btn primary" data-evsave' + (canEdit() ? '' : ' disabled') + '>حفظ</button></div>';
       return h;
     }
@@ -8850,10 +8871,12 @@
         if (!v || !d) { toast('أدخل التاريخ والمبلغ', true); return; }
         X.rc.push({ d: d, k: q('#rck', m).value, v: Math.abs(v), bank: q('#rcb', m).value.trim(), note: q('#rcn', m).value.trim() }); dirty(); A.render();
       };
+      qa('[data-abv]', m).forEach(function (el) { el.onchange = function () { var id = el.dataset.abv, v = el.value.trim(), x = X.ab[id] || {}; if (v === '') { delete X.ab[id]; } else { x.v = num(v); if (!x.d) x.d = F.D.maxDate || today(); X.ab[id] = x; } dirty(); A.render(); }; });
+      qa('[data-abd]', m).forEach(function (el) { el.onchange = function () { var id = el.dataset.abd; if (!X.ab[id]) return; X.ab[id].d = el.value; dirty(); }; });
       var un = q('[data-evundo]', m); if (un) un.onclick = function () { F.evDraft = null; F.evDirty = false; A.render(); };
       q('[data-evsave]', m).onclick = function () {
         var b = this; busy(b, true);
-        evExtSave({ tk: X.tk, rc: X.rc }).then(function (local) { F.evDraft = null; F.evDirty = false; toast(local ? 'حُفظت على هذا الجهاز فقط حتى يُحدَّث الخادم' : 'حُفظت إعدادات تقييم النشاط'); A.render(); })
+        evExtSave({ tk: X.tk, rc: X.rc, ab: X.ab }).then(function (local) { F.evDraft = null; F.evDirty = false; toast(local ? 'حُفظت على هذا الجهاز فقط حتى يُحدَّث الخادم' : 'حُفظت إعدادات تقييم النشاط'); A.render(); })
           .catch(function (e) { busy(b, false); toast(e.message, true); });
       };
     }
@@ -8961,6 +8984,7 @@
         K.h2(2, 'القائمة بالطريقة المباشرة', true) + K.lead('من أين جاءت النقدية وأين صُرفت. «داخل» ما دخل الصناديق والمصارف من كل بند، و«خارج» ما خرج منها. التحويل بين الصناديق والمصارف لا يُحسب لأنه لا يغيّر مجموع النقدية.') + direct +
         K.h2(3, 'القائمة بالطريقة غير المباشرة', true) + K.lead('تبدأ بصافي الربح الدفتري ثم تُسوّى بما لم يتحوّل إلى نقد: زيادة مديونية العملاء أو المخزون تحجز نقدية فتُطرح، وزيادة المستحق للموردين توفّر نقدية فتُضاف. النتيجة تساوي صافي التغير في الطريقة المباشرة.') + indirect +
         K.h2(4, 'التدفقات شهرياً', true) + monthly + '<div style="height:10px"></div>' + mcat +
+        (abList().length ? K.h2('أ', 'الرصيد الفعلي مقابل الدفاتر') + abHTML(K) : '') +
         K.h2(5, 'أكبر الحسابات المؤثرة') + '<div class="lead">أكبر مصادر النقدية</div>' + tl(topIn) + '<div class="lead" style="margin-top:8px">أكبر استخدامات النقدية</div>' + tl(topOut) +
         K.sig() + K.foot(CF_NOTE) + '</div>';
     }
@@ -9054,6 +9078,7 @@
         K.h2(5, 'مؤشرات النشاط', true) + ratT +
         K.h2(6, 'قائمة الدخل المختصرة') + plT +
         K.h2(7, 'التدفقات النقدية المختصرة', true) + cfT +
+        (abList().length ? '<div class="lead" style="margin-top:8px"><b>الرصيد الفعلي مقابل الدفاتر</b></div>' + abHTML(K) : '') +
         (Math.abs(rcNet) > 0.0005 ? K.h2(8, 'بنود التسوية المصرفية غير المقيدة') + rcT : '') +
         K.h2(Math.abs(rcNet) > 0.0005 ? 9 : 8, 'الأداء شهراً بشهر', true) + mT +
         K.sig() +
