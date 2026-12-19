@@ -138,11 +138,13 @@
     var cuName = function (a) { var x = acc(a); return x ? x.name : accName(a); }, cuCode = function (a) { var x = acc(a); return x ? x.code : ''; };
     var PAY_KIND = function (o) { return o.r > 0.0005 && !(o.c > 0.0005) ? 'مردود' : o.bk === 'بنك' ? 'مصرفي' : o.bk === 'صندوق' ? 'صندوق' : 'أخرى'; };
     R.reps_netcoll_pro = { cat: 'reps', name: 'تقرير صافي تحصيلات المندوب (للطباعة)', desc: 'تقرير مندوب واحد بتنسيق احترافي بهوية راكان: مؤشرات ورسم وجدول شهري وأعلى العملاء، ثم التفصيل الشهري بكل سند مع مجموع كل يوم. اضغط «طباعة» لحفظه PDF بنفس التنسيق',
-      params: ['period', 'rep'],
+      params: ['period', 'rcat', 'rep'],
       sel: [['view', 'العرض على الشاشة', [['sum', 'الملخص الشهري'], ['det', 'التفصيل الشهري (كل سند)'], ['cust', 'العملاء']]]],
       run: function (p) {
-        var id = p.rep || Object.keys(T().ag)[0];
-        if (!id) return emptyR('لا يوجد مناديب في سراج');
+        var pool = Object.keys(T().ag).filter(function (k) { return !p.rcat || repCat(k) === p.rcat; }).sort(function (a, b) { return repName(a).localeCompare(repName(b), 'ar'); });
+        var id = p.rep && pool.indexOf(p.rep) >= 0 ? p.rep : pool[0];
+        if (!id) return emptyR(p.rcat ? 'لا يوجد مناديب في فئة «' + p.rcat + '»' : 'لا يوجد مناديب في سراج');
+        p.rep = id;
         var D = proData(p, id), view = p.view || 'sum', T0 = D.T;
         if (!D.L.length) return emptyR('لا يوجد تحصيل لـ ' + repName(id) + ' في هذه الفترة');
         var kpis = [
