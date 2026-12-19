@@ -2949,8 +2949,8 @@
       window.addEventListener('afterprint', clean);
       if (window.RKSnd) RKSnd.play('print');
       var go = function () { setTimeout(function () { window.print(); }, 250); };
-      var img = q('.pro .logo img', P);
-      if (img && !img.complete) { img.onload = img.onerror = go; } else go();
+      var imgs = Array.prototype.slice.call(P.querySelectorAll('.pro img')).filter(function (im) { return !im.complete; }), left = imgs.length;
+      if (!left) go(); else imgs.forEach(function (im) { im.onload = im.onerror = function () { if (--left === 0) go(); }; });
     }
     function printReport(res, name, p, mode) {
       if (res.printDoc) return printPro(res, name);
@@ -8476,6 +8476,10 @@
 
     /* ---------- بيانات الاستلام وبنود التسوية غير المقيدة: تُحفظ مع إعدادات المناديب (ext) لأن الخادم يحفظها كما هي ---------- */
     var EV_DEF = { tk: { d: '2026-01-31', cust: 10252271.64, stock: 33562838, note: 'استلمت الإدارة الجديدة الشركة في يناير 2026' }, rc: [] };
+    // تفصيل مديونية العملاء عند الاستلام كما في كشف الاستلام الموقّع (assets/takeover-debt.jpg)
+    var TK_DEBT = [['مديونية الكريمية 2025', 3740603.919, 0], ['مديونية تاجوراء 2025', 3742391.971, 0], ['مديونية بنغازي 2025', 1845333.25, 0], ['مديونية سبها 2025', 606693, 0],
+      ['مديونية الكريمية وتاجوراء 2026', 2697016.5, 0], ['مديونية بنغازي 2026', 130654, 0], ['تحصيلات الكريمية 2026', 0, 1817555], ['تحصيلات تاجوراء 2026', 0, 520038], ['تحصيلات بنغازي 2026', 0, 172828]];
+    var TK_IMG = 'assets/takeover-debt.jpg';
     function evExt() {
       var x = repSet().ext || {}, tk = Object.assign({}, EV_DEF.tk, x.tk || {});
       return { tk: tk, rc: (x.rc || []).slice() };
@@ -8821,6 +8825,10 @@
         '<div class="field"><label class="lbl" for="evc">مديونية العملاء عند الاستلام</label><input class="input num" id="evc" inputmode="decimal" value="' + esc(tk.cust) + '"></div>' +
         '<div class="field"><label class="lbl" for="evs">قيمة المخزون عند الاستلام</label><input class="input num" id="evs" inputmode="decimal" value="' + esc(tk.stock) + '"></div>' +
         '<div class="field"><label class="lbl" for="evn">ملاحظة</label><input class="input" id="evn" value="' + esc(tk.note || '') + '"></div></div></div>';
+      h += '<div class="card"><h2>مرجع استلام المديونية</h2><p class="small muted" style="margin:0 0 10px">كشف «ثانياً: المديونية» الموقّع عند الاستلام. صافي المديونية = إجمالي المدين − التحصيلات.</p>' +
+        '<div class="scroll-x"><table class="tbl"><thead><tr><th>البيان</th><th>مدين</th><th>دائن</th></tr></thead><tbody>' + TK_DEBT.map(function (r) { return '<tr><td>' + esc(r[0]) + '</td><td class="num">' + (r[1] ? fm(r[1]) : '') + '</td><td class="num">' + (r[2] ? fm(r[2]) : '') + '</td></tr>'; }).join('') +
+        '</tbody><tfoot><tr><td><b>الإجمالي</b></td><td class="num"><b>' + fm(sum(TK_DEBT, 1)) + '</b></td><td class="num"><b>' + fm(sum(TK_DEBT, 2)) + '</b></td></tr><tr><td><b>صافي المديونية</b></td><td class="num" colspan="2"><b>' + fm(sum(TK_DEBT, 1) - sum(TK_DEBT, 2)) + '</b></td></tr></tfoot></table></div>' +
+        '<a href="' + TK_IMG + '" target="_blank" rel="noopener"><img src="' + TK_IMG + '" alt="كشف استلام المديونية" style="max-width:100%;width:420px;margin-top:10px;border:1px solid var(--line);border-radius:8px"></a></div>';
       h += '<div class="card"><h2>بنود التسوية المصرفية غير المقيدة</h2><p class="small muted" style="margin:0 0 10px">من مذكرات التسوية: تحصيلات ظهرت في المصارف ولم تُسجَّل (تُضاف لمدين الدفاتر)، ومدفوعات للزهراء ومصروفات لم تُسجَّل (تُضاف لدائن الدفاتر). لا تغيّر الدفاتر، وتظهر في التقارير كأثر «بعد التسوية».</p>' +
         (X.rc.length ? '<div class="scroll-x"><table class="tbl"><thead><tr><th>التاريخ</th><th>البند</th><th>المصرف</th><th>المبلغ</th><th>البيان</th><th></th></tr></thead><tbody>' + X.rc.map(function (x, i) {
           return '<tr><td class="num">' + esc(x.d) + '</td><td>' + esc(rcKind(x.k)[1]) + '</td><td>' + esc(x.bank || '') + '</td><td class="num">' + fm(x.v) + '</td><td>' + esc(x.note || '') + '</td><td><button class="btn ghost sm" data-rcx="' + i + '">حذف</button></td></tr>';
@@ -9040,12 +9048,16 @@
         K.h2(1, 'الملخص التنفيذي') + K.obs(sum0) + chart +
         K.h2(2, 'نقاط تحتاج انتباه الإدارة') + K.obs(att) +
         K.h2(3, 'المركز عند الاستلام ونهاية الفترة', true) + K.lead('«عند الاستلام» الأرقام التي سُلّمت للإدارة الجديدة (' + K.dmy(tk.d) + ')، و«الدفاتر عند الاستلام» ما في سراج في نفس التاريخ للمقارنة. للأصول (العملاء والمخزون) الزيادة تعني أموالاً محجوزة، وللخصوم (الزهراء والموردين) الزيادة تعني ديناً أكبر.') + posT +
-        K.h2(4, 'مؤشرات النشاط') + ratT +
-        K.h2(5, 'قائمة الدخل المختصرة', true) + plT +
-        K.h2(6, 'التدفقات النقدية المختصرة') + cfT +
-        (Math.abs(rcNet) > 0.0005 ? K.h2(7, 'بنود التسوية المصرفية غير المقيدة') + rcT : '') +
-        K.h2(Math.abs(rcNet) > 0.0005 ? 8 : 7, 'الأداء شهراً بشهر', true) + mT +
-        K.sig() + K.foot('المبيعات ومجمل الربح من فواتير سراج · صافي الربح من دليل الحسابات · ' + CF_NOTE) + '</div>';
+        K.h2(4, 'تفصيل مديونية العملاء عند الاستلام') + K.lead('كما في كشف «ثانياً: المديونية» الموقّع عند الاستلام (الصورة في آخر التقرير).') +
+        K.table(['البيان', 'مدين', 'دائن'], TK_DEBT.map(function (r) { return '<tr><td>' + K.e(r[0]) + '</td><td class="m">' + K.mm(r[1]) + '</td><td class="m">' + K.mm(r[2]) + '</td></tr>'; }),
+          '<tr><td>الإجمالي</td><td class="m">' + K.money(sum(TK_DEBT, 1)) + '</td><td class="m">' + K.money(sum(TK_DEBT, 2)) + '</td></tr><tr><td>صافي المديونية المستلمة</td><td class="m" colspan="2">' + K.money(sum(TK_DEBT, 1) - sum(TK_DEBT, 2)) + '</td></tr>') +
+        K.h2(5, 'مؤشرات النشاط', true) + ratT +
+        K.h2(6, 'قائمة الدخل المختصرة') + plT +
+        K.h2(7, 'التدفقات النقدية المختصرة', true) + cfT +
+        (Math.abs(rcNet) > 0.0005 ? K.h2(8, 'بنود التسوية المصرفية غير المقيدة') + rcT : '') +
+        K.h2(Math.abs(rcNet) > 0.0005 ? 9 : 8, 'الأداء شهراً بشهر', true) + mT +
+        K.sig() +
+        '<h2 class="pb"><i>م</i>مرفق: كشف استلام المديونية</h2><div style="text-align:center"><img src="' + TK_IMG + '" alt="" style="max-width:78%;border:1px solid #DCE3EE;border-radius:6px"></div>' + K.foot('المبيعات ومجمل الربح من فواتير سراج · صافي الربح من دليل الحسابات · ' + CF_NOTE) + '</div>';
     }
 
     // عند الخروج: تُنسى البيانات من الذاكرة ويُنسى المفتاح؛ النسخة المشفّرة تبقى على الجهاز لفتح فوري عند الدخول التالي

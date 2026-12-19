@@ -1025,8 +1025,8 @@
       window.addEventListener('afterprint', clean);
       if (window.RKSnd) RKSnd.play('print');
       var go = function () { setTimeout(function () { window.print(); }, 250); };
-      var img = q('.pro .logo img', P);
-      if (img && !img.complete) { img.onload = img.onerror = go; } else go();
+      var imgs = Array.prototype.slice.call(P.querySelectorAll('.pro img')).filter(function (im) { return !im.complete; }), left = imgs.length;
+      if (!left) go(); else imgs.forEach(function (im) { im.onload = im.onerror = function () { if (--left === 0) go(); }; });
     }
     function printReport(res, name, p, mode) {
       if (res.printDoc) return printPro(res, name);
