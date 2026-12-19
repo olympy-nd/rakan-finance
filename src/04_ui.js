@@ -1009,7 +1009,22 @@
         }).join('') + '</tbody>' +
         (res.total ? '<tfoot><tr>' + cols.map(function (c, i) { return '<td class="' + (isNum(c) ? 'n' : '') + '">' + (i === 0 ? esc(res.total[c.k] && !isNum(c) ? res.total[c.k] : res.total.name || 'الإجمالي') : cell(c, res.total[c.k], res.total)) + '</td>'; }).join('') + '</tr></tfoot>' : '') + '</table>';
     }
+    // تقرير بتنسيق طباعة خاص (res.printDoc): يُطبع كما صُمّم، A4 عمودي، مع رقم الصفحة في التذييل
+    function printPro(res, name) {
+      var P = document.getElementById('print');
+      P.innerHTML = res.printDoc();
+      var st = document.getElementById('p-page-style') || document.head.appendChild(Object.assign(document.createElement('style'), { id: 'p-page-style' }));
+      var t = String(res.title || name).replace(/["\\]/g, '');
+      st.textContent = '@media print { @page { size: A4 portrait; margin: 12mm 12mm 15mm; @bottom-right { content: "راكان لاستيراد المواد الغذائية والتوزيع — ' + t + '"; font: 7.5pt Tajawal, sans-serif; color: #5B6678; } @bottom-left { content: "صفحة " counter(page) " من " counter(pages); font: 7.5pt Tajawal, sans-serif; color: #5B6678; } } }';
+      var clean = function () { st.textContent = ''; window.removeEventListener('afterprint', clean); };
+      window.addEventListener('afterprint', clean);
+      if (window.RKSnd) RKSnd.play('print');
+      var go = function () { setTimeout(function () { window.print(); }, 250); };
+      var img = q('.pro .logo img', P);
+      if (img && !img.complete) { img.onload = img.onerror = go; } else go();
+    }
     function printReport(res, name, p, mode) {
+      if (res.printDoc) return printPro(res, name);
       if (!mode) {   // نافذة اختيار سريعة مع الخيار التلقائي الموصى به
         var auto = printPlan(res, 'auto'), desc = function (pl) { return (pl.orient === 'landscape' ? 'أفقي' : 'عمودي') + ' · خط ' + pl.pt + (pl.split && pl.parts.length > 1 ? ' · الأعمدة على ' + pl.parts.length + ' أجزاء' : ''); };
         return sheet('طباعة التقرير', '<div class="form"><p class="small muted" style="margin:0">' + fk(res.rows.length) + ' سطر · ' + res.cols.length + ' عمود. يُختار الاتجاه وحجم الخط تلقائياً حتى تظهر كل الأعمدة بوضوح.</p><div class="list">' +

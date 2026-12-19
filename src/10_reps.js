@@ -115,6 +115,146 @@
       return withNote(res, p);
     }
 
+
+    /* ---------- تقرير صافي تحصيلات المندوب — بالتنسيق الاحترافي للطباعة وPDF ----------
+       الشاشة: ملخص شهري أو تفصيل بكل سند. الطباعة/PDF: تقرير كامل بهوية راكان (مؤشرات، رسم شهري، جدول شهري،
+       ملاحظات، أعلى 10 عملاء، توقيعات، ثم كل شهر في صفحة مع مجموع كل يوم وإجمالي الشهر). */
+    function proData(p, id) {
+      var L = collNetItems(p.from, p.to, recvFor({ ag: ['@' + id] })).filter(function (o) { return Math.abs(o.c) > 0.0005 || Math.abs(o.r) > 0.0005; });
+      L.sort(function (a, b) { return a.dt < b.dt ? -1 : a.dt > b.dt ? 1 : (Number(a.no) || 0) - (Number(b.no) || 0); });
+      var M = {}, C = {}, E = {}, T = { c: 0, r: 0, bank: 0, cash: 0 };
+      L.forEach(function (o) {
+        var m = o.d.slice(0, 7), x = M[m] || (M[m] = { m: m, c: 0, r: 0, bank: 0, cash: 0, e: {}, cu: {}, days: {}, l: [] });
+        var bank = o.bk === 'بنك' ? o.net : 0, cash = o.net - bank;
+        x.c += o.c; x.r += o.r; x.bank += bank; x.cash += cash; x.cu[o.a] = 1; x.days[o.d] = 1; x.l.push(o); if (o.c > 0.0005) { x.e[o.e] = 1; E[o.e] = 1; }
+        T.c += o.c; T.r += o.r; T.bank += bank; T.cash += cash;
+        var cc = C[o.a] || (C[o.a] = { a: o.a, v: 0, n: 0, m: {} }); cc.v += o.net; cc.n++; cc.m[m] = 1;
+      });
+      var months = Object.keys(M).sort().map(function (k) { var x = M[k]; x.net = x.c - x.r; x.nv = Object.keys(x.e).length; x.nc = Object.keys(x.cu).length; x.nd = Object.keys(x.days).length; return x; });
+      T.net = T.c - T.r; T.nv = Object.keys(E).length; T.nc = Object.keys(C).length; T.avg = months.length ? T.net / months.length : 0;
+      var cust = Object.keys(C).map(function (k) { return C[k]; }).sort(function (a, b) { return b.v - a.v; });
+      return { L: L, months: months, T: T, cust: cust };
+    }
+    var cuName = function (a) { var x = acc(a); return x ? x.name : accName(a); }, cuCode = function (a) { var x = acc(a); return x ? x.code : ''; };
+    var PAY_KIND = function (o) { return o.r > 0.0005 && !(o.c > 0.0005) ? 'مردود' : o.bk === 'بنك' ? 'مصرفي' : o.bk === 'صندوق' ? 'صندوق' : 'أخرى'; };
+    R.reps_netcoll_pro = { cat: 'reps', name: 'تقرير صافي تحصيلات المندوب (للطباعة)', desc: 'تقرير مندوب واحد بتنسيق احترافي بهوية راكان: مؤشرات ورسم وجدول شهري وأعلى العملاء، ثم التفصيل الشهري بكل سند مع مجموع كل يوم. اضغط «طباعة» لحفظه PDF بنفس التنسيق',
+      params: ['period', 'rep'],
+      sel: [['view', 'العرض على الشاشة', [['sum', 'الملخص الشهري'], ['det', 'التفصيل الشهري (كل سند)'], ['cust', 'العملاء']]]],
+      run: function (p) {
+        var id = p.rep || Object.keys(T().ag)[0];
+        if (!id) return emptyR('لا يوجد مناديب في سراج');
+        var D = proData(p, id), view = p.view || 'sum', T0 = D.T;
+        if (!D.L.length) return emptyR('لا يوجد تحصيل لـ ' + repName(id) + ' في هذه الفترة');
+        var kpis = [
+          { l: 'صافي التحصيل', v: T0.net, t: 'money', s: D.months.length + ' شهر' },
+          { l: 'سندات القبض', v: T0.nv, t: 'int' },
+          { l: 'العملاء', v: T0.nc, t: 'int' },
+          { l: 'المتوسط الشهري', v: T0.avg, t: 'money' },
+          { l: 'المردود للعملاء', v: T0.r, t: 'money', bad: T0.r > 0.005 }
+        ];
+        var res;
+        if (view === 'det') {
+          var rows = [], gi = 0;
+          D.months.forEach(function (x) {
+            rows.push({ _g: gi, _gh: 1, _b: true, _hl: true, d: monthLabel(x.m), cu: x.nv + ' سند قبض · ' + x.nc + ' عميل', amt: x.net });
+            var byDay = {}; x.l.forEach(function (o) { (byDay[o.d] = byDay[o.d] || []).push(o); });
+            Object.keys(byDay).sort().forEach(function (dd) {
+              byDay[dd].forEach(function (o) { rows.push({ _g: gi, _lvl: 1, d: o.d, no: o.no, k: PAY_KIND(o), cu: cuName(o.a), code: cuCode(o.a), _acc: o.a, ed: o.ed, amt: o.net }); });
+              if (byDay[dd].length > 1) rows.push({ _g: gi, _lvl: 1, _b: true, d: 'مجموع يوم ' + dd, cu: byDay[dd].length + ' حركات', amt: sum(byDay[dd], 'net') });
+            });
+            gi++;
+          });
+          res = { cols: [C('d', 'الشهر / التاريخ'), C('no', 'رقم السند'), C('k', 'النوع'), C('cu', 'العميل', 'long'), C('code', 'رمز العميل'), C('ed', 'البيان', 'long'), C('amt', 'المبلغ', 'money')], rows: rows, total: { d: 'الإجمالي', amt: T0.net, _b: true }, _grouped: true, _noCust: true };
+        } else if (view === 'cust') {
+          var cr = D.cust.map(function (c, i) { return { i: i + 1, name: cuName(c.a), code: cuCode(c.a), n: c.n, m: Object.keys(c.m).length, v: c.v, sh: pct(c.v, T0.net), _acc: c.a }; });
+          res = { cols: [C('i', '#', 'int'), C('name', 'العميل'), C('code', 'الرمز'), C('n', 'عدد الحركات', 'int'), C('m', 'أشهر التحصيل', 'int'), C('v', 'صافي التحصيل', 'money'), C('sh', 'النسبة', 'pct')], rows: cr, total: { name: 'الإجمالي', n: D.L.length, v: T0.net, sh: 100 } };
+        } else {
+          var mr = D.months.map(function (x) { var dev = T0.avg ? (x.net - T0.avg) / Math.abs(T0.avg) * 100 : 0; return { name: monthLabel(x.m), bank: x.bank, cash: x.cash, r: x.r, net: x.net, nv: x.nv, nc: x.nc, avg: x.nv ? x.net / x.nv : 0, sh: pct(x.net, T0.net), dev: dev }; });
+          var cols = [C('name', 'الشهر'), C('bank', 'تحصيل مصرفي', 'money'), C('cash', 'تحصيل نقدي (الصندوق)', 'money')].concat(T0.r > 0.005 ? [C('r', 'المردود', 'money')] : []).concat([C('net', 'صافي التحصيل', 'money'), C('nv', 'عدد السندات', 'int'), C('nc', 'العملاء', 'int'), C('avg', 'متوسط السند', 'money'), C('sh', 'النسبة من الإجمالي', 'pct'), C('dev', 'الانحراف عن المتوسط', 'pct')]);
+          res = { cols: cols, rows: mr, total: { name: 'الإجمالي', bank: T0.bank, cash: T0.cash, r: T0.r, net: T0.net, nv: T0.nv, nc: T0.nc, avg: T0.nv ? T0.net / T0.nv : 0, sh: 100, dev: '' }, chart: { type: 'bar', x: 'name', y: ['net'], yl: ['صافي التحصيل'] } };
+        }
+        res.title = 'صافي تحصيلات المندوب — ' + repName(id);
+        res.subtitle = repName(id) + ' · ' + repCat(id);
+        res.kpis = kpis;
+        res.note = 'للطباعة أو حفظ PDF بالتنسيق الاحترافي (ملخص + تفصيلي شهري) اضغط «طباعة». · ' + NETCOLL_NOTE;
+        res.printDoc = function () { return proPrintHTML(p, id, D); };
+        return withNote(res, p);
+      } };
+    function proPrintHTML(p, id, D) {
+      var T0 = D.T, ms = D.months, e = function (s) { return esc(String(s == null ? '' : s)); };
+      var n0 = function (v) { v = Number(v) || 0; return (v < 0 ? '−' : '') + Math.abs(v).toLocaleString('en-US', { maximumFractionDigits: 3, minimumFractionDigits: Math.abs(v % 1) > 0.0005 ? 3 : 0 }); };
+      var money = function (v) { return '<span class="num" dir="ltr">' + n0(v) + '</span> <span class="cur">د.ل</span>'; };
+      var dmy = function (d) { d = String(d || ''); return d.slice(8, 10) + '/' + d.slice(5, 7) + '/' + d.slice(0, 4); };
+      var pc = function (v) { return (Number(v) || 0).toFixed(1) + '%'; };
+      var devH = function (v) { return '<span class="' + (v >= 0 ? 'pos' : 'neg') + '" dir="ltr">' + (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(1) + '%</span>'; };
+      var best = ms.slice().sort(function (a, b) { return b.net - a.net; })[0], worst = ms.slice().sort(function (a, b) { return a.net - b.net; })[0];
+      var avg = T0.avg, hasR = T0.r > 0.005, brn = multiBr() ? brName(F.curBr || '*') : '';
+      // الرسم الشهري
+      var W = 700, H = 210, pl = 10, pr = 64, pt = 20, pb = 34, mx = Math.max.apply(null, ms.map(function (x) { return x.net; }).concat([1])) * 1.12, bw = (W - pl - pr) / Math.max(ms.length, 1);
+      var step = Math.pow(10, Math.floor(Math.log10(mx / 3))), st = Math.ceil(mx / 3 / step) * step, grid = '';
+      for (var g = 0; g <= mx; g += st) { var gy = H - pb - g / mx * (H - pt - pb); grid += '<line x1="' + pl + '" x2="' + (W - pr) + '" y1="' + gy.toFixed(1) + '" y2="' + gy.toFixed(1) + '" stroke="#DCE3EE"/><text x="' + (W - pr + 6) + '" y="' + (gy + 3).toFixed(1) + '" font-size="9" fill="#5B6678">' + Math.round(g / 1000).toLocaleString('en-US') + '</text>'; }
+      var bars = ms.map(function (x, i) {
+        var h = Math.max(0, x.net) / mx * (H - pt - pb), bx = W - pr - (i + 1) * bw + bw * 0.2, by = H - pb - h;
+        return '<rect x="' + bx.toFixed(1) + '" y="' + by.toFixed(1) + '" width="' + (bw * 0.6).toFixed(1) + '" height="' + h.toFixed(1) + '" rx="3" fill="' + (x === best ? '#F15C22' : '#0C4CA2') + '"/>' +
+          '<text x="' + (bx + bw * 0.3).toFixed(1) + '" y="' + (by - 5).toFixed(1) + '" text-anchor="middle" font-size="9.5" font-weight="700" fill="#1B2433">' + Math.round(x.net / 1000).toLocaleString('en-US') + '</text>' +
+          '<text x="' + (bx + bw * 0.3).toFixed(1) + '" y="' + (H - pb + 16) + '" text-anchor="middle" font-size="10" fill="#5B6678">' + MONTHS[+x.m.slice(5, 7) - 1] + '</text>';
+      }).join('');
+      var ya = H - pb - Math.max(0, avg) / mx * (H - pt - pb);
+      var chart = '<svg viewBox="0 0 ' + W + ' ' + H + '" width="100%">' + grid + bars + '<line x1="' + pl + '" x2="' + (W - pr) + '" y1="' + ya.toFixed(1) + '" y2="' + ya.toFixed(1) + '" stroke="#F15C22" stroke-width="1.4" stroke-dasharray="5 4"/></svg>';
+      // الجدول الشهري
+      var srows = ms.map(function (x) {
+        var dev = avg ? (x.net - avg) / Math.abs(avg) * 100 : 0;
+        return '<tr><td class="pr-lbl">' + e(monthLabel(x.m)) + '</td><td class="m">' + money(x.bank) + '</td><td class="m">' + (Math.abs(x.cash) > 0.0005 ? money(x.cash) : '—') + '</td>' + (hasR ? '<td class="m">' + (x.r > 0.0005 ? money(x.r) : '—') + '</td>' : '') +
+          '<td class="m b">' + money(x.net) + '</td><td class="c">' + x.nv + '</td><td class="c">' + x.nc + '</td><td class="m">' + money(x.nv ? x.net / x.nv : 0) + '</td><td class="c">' + pc(pct(x.net, T0.net)) + '</td><td class="c">' + devH(dev) + '</td></tr>';
+      }).join('');
+      var sumtable = '<table class="t"><thead><tr><th>الشهر</th><th>تحصيل مصرفي</th><th>تحصيل نقدي (الصندوق)</th>' + (hasR ? '<th>المردود</th>' : '') + '<th>صافي التحصيل</th><th>عدد السندات</th><th>العملاء</th><th>متوسط السند</th><th>النسبة من الإجمالي</th><th>الانحراف عن المتوسط</th></tr></thead><tbody>' + srows +
+        '</tbody><tfoot><tr><td>الإجمالي</td><td class="m">' + money(T0.bank) + '</td><td class="m">' + money(T0.cash) + '</td>' + (hasR ? '<td class="m">' + money(T0.r) + '</td>' : '') + '<td class="m">' + money(T0.net) + '</td><td class="c">' + T0.nv + '</td><td class="c">' + T0.nc + '</td><td class="m">' + money(T0.nv ? T0.net / T0.nv : 0) + '</td><td class="c">100%</td><td class="c">—</td></tr></tfoot></table>';
+      // أعلى 10 عملاء
+      var top = D.cust.slice(0, 10), top10 = sum(top, 'v');
+      var toptable = '<table class="t"><thead><tr><th style="width:26px">#</th><th>العميل</th><th>الرمز</th><th>عدد الحركات</th><th>أشهر التحصيل</th><th>صافي التحصيل</th><th>النسبة</th></tr></thead><tbody>' +
+        top.map(function (c, i) { return '<tr><td class="c">' + (i + 1) + '</td><td class="pr-lbl">' + e(cuName(c.a)) + '</td><td class="c muted">' + e(cuCode(c.a)) + '</td><td class="c">' + c.n + '</td><td class="c">' + Object.keys(c.m).length + '</td><td class="m b">' + money(c.v) + '</td><td class="c">' + pc(pct(c.v, T0.net)) + '</td></tr>'; }).join('') +
+        '</tbody><tfoot><tr><td colspan="5">إجمالي أعلى ' + top.length + ' عملاء</td><td class="m">' + money(top10) + '</td><td class="c">' + pc(pct(top10, T0.net)) + '</td></tr></tfoot></table>';
+      // الملاحظات
+      var second = ms.slice().sort(function (a, b) { return b.net - a.net; })[1];
+      var obs = '<li><b>أعلى شهر تحصيلاً:</b> ' + e(monthLabel(best.m)) + ' بمبلغ ' + money(best.net) + (second ? '، يليه ' + e(monthLabel(second.m)) + ' بمبلغ ' + money(second.net) : '') + (ms.length > 1 ? '؛ <b>وأدناها:</b> ' + e(monthLabel(worst.m)) + ' بمبلغ ' + money(worst.net) : '') + '.</li>' +
+        '<li><b>طبيعة التحصيل:</b> ' + pc(pct(T0.bank, T0.net)) + ' عبر المصارف، و' + pc(pct(T0.cash, T0.net)) + ' نقداً عبر الصندوق' + (hasR ? '، وبلغ المردود للعملاء ' + money(T0.r) + '.' : '، ولم يُسجَّل أي مردود للعملاء خلال الفترة.') + '</li>' +
+        '<li><b>تركّز العملاء:</b> أعلى ' + top.length + ' عملاء يمثلون ' + pc(pct(top10, T0.net)) + ' من صافي التحصيل من أصل ' + T0.nc + ' عميلاً.</li>' +
+        '<li><b>نطاق البيانات:</b> من ' + dmy(p.from) + ' إلى ' + dmy(p.to) + '، وأول حركة في ' + dmy(D.L[0].d) + ' وآخرها في ' + dmy(D.L[D.L.length - 1].d) + '. آخر بيانات من سراج: ' + e((F.meta && F.meta.last) || '') + '.</li>';
+      // التفصيلي الشهري
+      var det = ms.map(function (x, idx) {
+        var dc = {}, dt = {}, seen = {}, tc = {}, shade = false, prev = null, i = 0, body = '';
+        x.l.forEach(function (o) { dc[o.d] = (dc[o.d] || 0) + 1; dt[o.d] = (dt[o.d] || 0) + o.net; tc[o.a] = (tc[o.a] || 0) + o.net; });
+        x.l.forEach(function (o) {
+          if (o.d !== prev) { shade = !shade; prev = o.d; } i++; seen[o.d] = (seen[o.d] || 0) + 1;
+          var k = PAY_KIND(o), badge = '<span class="bd ' + (k === 'مصرفي' ? 'bk' : k === 'مردود' ? 'rf' : 'cs') + '">' + k + '</span>';
+          body += '<tr class="' + (shade ? 'sh' : '') + '"><td class="c muted">' + i + '</td><td class="c">' + dmy(o.d) + '</td><td class="c">' + e(o.no) + '</td><td class="c">' + badge + '</td><td class="cu">' + e(cuName(o.a)) + '</td><td class="c muted cd">' + e(cuCode(o.a)) + '</td><td class="nt">' + (e(String(o.ed || '').replace(/\s+/g, ' ')) || '—') + '</td><td class="m b">' + money(o.net) + '</td></tr>';
+          if (seen[o.d] === dc[o.d] && dc[o.d] > 1) body += '<tr class="day"><td colspan="7">مجموع يوم ' + dmy(o.d) + ' — ' + dc[o.d] + ' حركات</td><td class="m">' + money(dt[o.d]) + '</td></tr>';
+        });
+        var dev = avg ? (x.net - avg) / Math.abs(avg) * 100 : 0;
+        var t3 = Object.keys(tc).sort(function (a, b) { return tc[b] - tc[a]; }).slice(0, 3).map(function (a) { var nm = cuName(a).replace(/\s+/g, ' '); return '<span class="pr-chip"><b>' + e(nm.length > 34 ? nm.slice(0, 33) + '…' : nm) + '</b> ' + money(tc[a]) + '</span>'; }).join('');
+        return '<section class="month"><div class="mhead"><div class="mt"><span class="mi">' + String(idx + 1).padStart(2, '0') + '</span><div><div class="mk">التفصيل الشهري</div><h3>' + e(monthLabel(x.m)) + '</h3></div></div>' +
+          '<div class="mk4"><div class="hero"><span>صافي التحصيل</span><b>' + money(x.net) + '</b></div><div><span>سندات القبض</span><b>' + x.nv + '</b></div><div><span>العملاء</span><b>' + x.nc + '</b></div><div><span>من إجمالي الفترة</span><b>' + pc(pct(x.net, T0.net)) + '</b></div><div><span>عن المتوسط</span><b>' + devH(dev) + '</b></div></div></div>' +
+          '<div class="split"><span>مصرفي: ' + money(x.bank) + '</span><span>نقدي (الصندوق): ' + (Math.abs(x.cash) > 0.0005 ? money(x.cash) : '—') + '</span>' + (x.r > 0.0005 ? '<span>المردود: ' + money(x.r) + '</span>' : '') + '<span>أيام التحصيل: ' + x.nd + '</span></div>' +
+          '<div class="top3"><span class="tl">أعلى العملاء:</span> ' + t3 + '</div>' +
+          '<table class="t d"><thead><tr><th style="width:24px">#</th><th style="width:60px">التاريخ</th><th style="width:44px">رقم السند</th><th style="width:46px">النوع</th><th>العميل</th><th style="width:56px">رمز العميل</th><th style="width:24%">البيان</th><th style="width:86px">المبلغ</th></tr></thead><tbody>' + body +
+          '<tr class="tot"><td colspan="7">إجمالي ' + e(monthLabel(x.m)) + ' — ' + x.l.length + ' حركة · ' + x.nv + ' سند قبض</td><td class="m">' + money(x.net) + '</td></tr></tbody></table></section>';
+      }).join('');
+      var now = RK.nowStr();
+      return '<div class="pro">' +
+        '<div class="bar"></div><header><div class="logo"><img src="logo.png" alt=""></div><div class="meta"><div>تاريخ الإصدار: <b>' + dmy(now.slice(0, 10)) + '</b></div><div>آخر بيانات من سراج: <b>' + e((F.meta && F.meta.last) || '') + '</b></div><span class="pr-pill">سري — للاستخدام الداخلي</span></div></header>' +
+        '<div class="kicker">تقرير مرفوع إلى الإدارة المالية</div><h1>صافي تحصيلات المندوب</h1>' +
+        '<div class="sub">المندوب: <b>' + e(repName(id)) + '</b> · الفئة: ' + e(repCat(id)) + (brn ? ' · ' + e(brn) : '') + ' · المصدر: منظومة سراج</div>' +
+        '<div class="period">الفترة &nbsp; من <b>' + dmy(p.from) + '</b> إلى <b>' + dmy(p.to) + '</b></div>' +
+        '<div class="pr-kpi"><div class="hero"><span>صافي التحصيل</span><b>' + money(T0.net) + '</b></div><div><span>سندات القبض</span><b>' + T0.nv + '</b></div><div><span>العملاء</span><b>' + T0.nc + '</b></div><div><span>المتوسط الشهري</span><b>' + money(avg) + '</b></div><div><span>المردود للعملاء</span><b>' + money(T0.r) + '</b></div></div>' +
+        '<h2><i>1</i>ملخص التحصيل الشهري</h2><div class="pr-chart">' + chart + '<div class="cap">صافي التحصيل الشهري بالألف دينار — العمود البرتقالي أعلى شهر، والخط المتقطع المتوسط الشهري (' + Math.round(avg / 1000).toLocaleString('en-US') + ' ألف)</div></div>' + sumtable +
+        '<h2><i>2</i>أهم الملاحظات</h2><ul class="obs">' + obs + '</ul>' +
+        '<h2><i>3</i>أعلى العملاء تحصيلاً</h2>' + toptable +
+        '<div class="sig"><div><b>أعدّه</b><span>&nbsp;</span></div><div><b>راجعه: رئيس قسم الحسابات</b><span>&nbsp;</span></div><div><b>اعتمده: المدير المالي</b><span>&nbsp;</span></div></div>' +
+        '<h2 class="pb"><i>4</i>التقرير التفصيلي حسب الشهر</h2><p class="lead">كل حركات التحصيل شهراً بشهر، مرتبةً حسب التاريخ، مع مجموع لكل يوم فيه أكثر من حركة وإجمالي في نهاية كل شهر. «الحركة» سطر تحصيل لعميل واحد؛ فقد يشمل سند الصندوق الواحد أكثر من عميل.</p>' + det +
+        '<table class="t grand"><tfoot><tr><td>الإجمالي العام للفترة — ' + ms.length + ' شهر · ' + D.L.length + ' حركة · ' + T0.nv + ' سند قبض</td><td class="m">' + money(T0.net) + '</td></tr></tfoot></table>' +
+        '<p class="pnote">' + e(NETCOLL_NOTE) + ' · تقارير راكان تقرأ من سراج ولا تعدّل فيه.</p></div>';
+    }
+
     /* ---------- صافي تحصيلات المناديب الشهرية: ملخص وتفصيلي ---------- */
     R.reps_netcoll = { cat: 'reps', name: 'صافي تحصيلات المناديب الشهرية', desc: 'لكل مندوب ولكل شهر: التحصيل والمردود للعملاء وصافي التحصيل وعدد السندات — ملخص، أو تفصيلي بكل سند تحت مندوبه وشهره',
       params: ['period', 'flt', 'search'], fdims: REP_F.concat(['cacc', 'cgrp']),

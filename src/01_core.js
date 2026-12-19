@@ -864,16 +864,18 @@
       bx.forEach(function (x) { bset[x] = 1; });
       (recvList || recvIds()).forEach(function (x) { cust[x] = 1; });
       entriesIn(from, to).forEach(function (l0) {
-        var ls = F.D.byEntry[l0.e], dB = 0, cB = 0, cR = 0, dR = 0, cr = {}, dr = {}, sk = collExSkip(ex, ls, l0.bt);
+        var ls = F.D.byEntry[l0.e], dB = 0, cB = 0, cR = 0, dR = 0, cr = {}, dr = {}, sk = collExSkip(ex, ls, l0.bt), bkD = {}, bkC = {};
         ls.forEach(function (l) {
           if (sk && sk[l.a]) return;
           var isBox = bx.length ? bset[l.a] : ((l0.k === 'r' && l.dr) || (l0.k === 'p' && l.cr));
-          if (isBox) { dB += l.dr; cB += l.cr; }
+          if (isBox) { dB += l.dr; cB += l.cr; var bk = cashBankKind(l.a) || 'أخرى'; if (l.dr) bkD[bk] = (bkD[bk] || 0) + l.dr; if (l.cr) bkC[bk] = (bkC[bk] || 0) + l.cr; }
           else if (rOk(rset[l.a], l0.bt)) { if (l.cr) { cR += l.cr; cr[l.a] = (cr[l.a] || 0) + l.cr; } if (l.dr && cust[l.a]) { dR += l.dr; dr[l.a] = (dr[l.a] || 0) + l.dr; } }
         });
         var ca = Math.min(dB, cR), ra = Math.min(cB, dR), it = {};
         if (ca <= 0.0005 && ra <= 0.0005) return;
-        var add = function (a, k, v) { var o = it[a] || (it[a] = { e: l0.e, d: l0.d, dt: l0.dt, no: l0.no, bt: l0.bt, btn: l0.btn || '', ed: l0.ed || '', u: l0.u, a: a, rep: repOfColl(a, ls, l0.u), c: 0, r: 0 }); o[k] += v; };
+        var top = function (o) { var b = '', m = 0; Object.keys(o).forEach(function (k) { if (o[k] > m) { m = o[k]; b = k; } }); return b; };
+        // bk: طريقة القبض (بنك / صندوق) من الحساب الذي دخل فيه المبلغ أو خرج منه
+        var add = function (a, k, v) { var o = it[a] || (it[a] = { e: l0.e, d: l0.d, dt: l0.dt, no: l0.no, bt: l0.bt, btn: l0.btn || '', ed: l0.ed || '', u: l0.u, a: a, rep: repOfColl(a, ls, l0.u), c: 0, r: 0, bk: top(ca > 0.0005 ? bkD : bkC) }); o[k] += v; };
         if (ca > 0.0005) Object.keys(cr).forEach(function (a) { add(a, 'c', ca * cr[a] / cR); });
         if (ra > 0.0005) Object.keys(dr).forEach(function (a) { add(a, 'r', ra * dr[a] / dR); });
         Object.keys(it).forEach(function (a) { var o = it[a]; if (!rf || repPass(rf, o.rep)) { o.net = o.c - o.r; out.push(o); } });
