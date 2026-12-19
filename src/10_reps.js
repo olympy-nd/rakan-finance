@@ -537,6 +537,30 @@
       if (!d.cats.length) { d.cats = ['جملة', 'تجزئة', 'أسواق']; Object.keys(T().ag).forEach(function (id) { var g = (T().ag[id] || {}).grp; if (g && d.cats.indexOf(g) < 0) d.cats.push(g); }); }
       return (F.repDraft = d);
     }
+    /* ---------- تعبئة الفئات دفعة واحدة من نص: «الفئة: اسم، اسم» في كل سطر ---------- */
+    var TREE_PRESETS = {
+      'فرع طرابلس': 'الأسواق: رضا ابو كتير، عبدالرؤوف بريم، علي غزيل، محمد الواعر\n' +
+        'التجزئة: احمد ابو ضوة، احمد عبدالحميد، احمد عصام، احمد نوري، الياس الواعر، ايوب مصطفى، جلال رحال، حسن الكردي، رضوان اسماعيل، رضى الجعدوني، سراج العرضاوي، سيف يونس، طلال المشبك، عادل الشاوش، عبد الباري فرج، عبد الرؤوف نصر، عبد الرحمن الحسناوي، عبد العزيز الشعلالي، عبد الله الذيب، عبد الله ابو فيس، عبد الله بن حارث، عبد المجيد الطير، عبد الهادي هويسة، عبدالرؤوف جبران، عصام التميمي، علاء الصكوح، علاء الكور، فاروق بن خالد، فراس المشبك، مبروك رجب، محمد الدوادي، محمد الصادق، محمد العربي، محمد العزابي، محمد عبد القادر، محمد كانون، مروان ابو سورية، معاد الشوشان، مهند الكور\n' +
+        'الجملة: زياد الحنش، عمر النمروش، محمد العباني، مصطفي بلقاسم، مندر الخويلدي، هيتم الصادق، هيتم الصغير\n' +
+        'المقاهي والمطاعم: اسامة المحمودي، سند الدوادي، علي سليمان، فؤاد مسعود، محمود العزري، مروان البوعيشي\n' +
+        'سلف: سلف عصام فريوان'
+    };
+    function nrmName(x) { return String(x || '').replace(/[أإآٱ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').replace(/ؤ/g, 'و').replace(/ئ/g, 'ي').replace(/[\u064B-\u0652ـ]/g, '').replace(/\s+/g, ''); }
+    function parseCatText(txt, ids) {
+      var Tt = T(), res = { set: {}, cats: [], miss: [], amb: [] }, byN = {};
+      ids.forEach(function (id) { var n = nrmName((Tt.ag[id] || {}).name); (byN[n] = byN[n] || []).push(id); });
+      String(txt || '').split(/\n+/).forEach(function (line) {
+        var k = line.indexOf(':'); if (k < 0) k = line.indexOf('：'); if (k < 0) return;
+        var cat = line.slice(0, k).trim(); if (!cat) return; if (res.cats.indexOf(cat) < 0) res.cats.push(cat);
+        line.slice(k + 1).split(/[،,؛;]+/).forEach(function (nm) {
+          nm = nm.trim(); if (!nm) return; var n = nrmName(nm), hit = byN[n];
+          if (!hit) { var pre = Object.keys(byN).filter(function (x) { return x.indexOf(n) === 0; }); hit = pre.length === 1 ? byN[pre[0]] : null; if (pre.length > 1) { res.amb.push(nm); return; } }
+          if (!hit) { res.miss.push(nm); return; }
+          hit.forEach(function (id) { res.set[id] = cat; });
+        });
+      });
+      return res;
+    }
     function repsSettingsHTML() {
       var d = repDraft(), Tt = T(), ids = Object.keys(Tt.ag), stats = {};
       F.D.invs.forEach(function (v) { if (v.c === SALE) { var o = stats[v.ag] || (stats[v.ag] = { n: 0, v: 0 }); o.n++; o.v += v.net; } });
@@ -549,6 +573,10 @@
       h += '<div class="card"><h2>الفئات</h2><p class="small muted" style="margin:0 0 10px">أسماء فئات المناديب، مثل: جملة، تجزئة، أسواق، نصف جملة، مؤسسات. فئات «مجموعات المندوبين» في سراج تُضاف تلقائياً.</p>' +
         '<div class="st-pills">' + d.cats.map(function (c, i) { return '<span class="col-pill"><b>' + esc(c) + '</b><button type="button" data-rcdel="' + i + '" aria-label="حذف">×</button></span>'; }).join('') + '</div>' +
         '<div class="row" style="margin-top:10px"><input class="input grow" id="rcnew" placeholder="اسم فئة جديدة"><button class="btn" data-rcadd>+ إضافة</button></div></div>';
+      h += '<div class="card"><h2>تعبئة الفئات دفعة واحدة</h2><p class="small muted" style="margin:0 0 10px">اكتب كل فئة في سطر ثم أسماء مناديبها: «الجملة: زياد الحنش، عمر النمروش». يكفي أول الاسم إن لم يتكرر. بعد التطبيق راجع الجدول ثم اضغط «حفظ».</p>' +
+        '<textarea class="input" id="rcbulk" rows="6" style="width:100%;min-height:120px">' + esc(F.repBulk || '') + '</textarea>' +
+        '<div class="row" style="margin-top:8px;flex-wrap:wrap;gap:6px">' + Object.keys(TREE_PRESETS).map(function (k) { return '<button class="btn ghost" data-rcpre="' + esc(k) + '">شجرة سراج · ' + esc(k) + '</button>'; }).join('') + '<span class="grow"></span><button class="btn accent" data-rcbulk>تطبيق على الجدول</button></div>' +
+        (F.repBulkMsg ? '<div class="small" style="margin-top:8px">' + F.repBulkMsg + '</div>' : '') + '</div>';
       h += '<div class="card"><h2>المناديب</h2><p class="small muted" style="margin:0 0 10px">اختر فئة كل مندوب، واربطه بمخزنه (سيارته) وبالمستخدم الذي يدخل فواتيره إن أردت. ما يأتي من سراج يظهر تلقائياً.</p>' +
         (ids.length ? '<div class="scroll-x"><table class="tbl rep-set"><thead><tr><th>المندوب</th><th>فاتورة مبيع</th><th>الفئة</th><th>المخزن</th><th>المستخدم</th></tr></thead><tbody>' + ids.sort(function (a, b) { return repName(a).localeCompare(repName(b), 'ar'); }).map(function (id) {
           var g = Tt.ag[id], cur = (d.map[id] || {}).cat || '', st0 = stats[id] || { n: 0 };
@@ -568,6 +596,19 @@
       qa('[data-rcat]', m).forEach(function (el) { el.onchange = function () { if (el.value) d.map[el.dataset.rcat] = { cat: el.value }; else delete d.map[el.dataset.rcat]; dirty(); }; });
       qa('[data-rst]', m).forEach(function (el) { el.onchange = function () { var rid = el.dataset.rst; Object.keys(d.st).forEach(function (k) { if (d.st[k] === rid) delete d.st[k]; }); if (el.value) d.st[el.value] = rid; dirty(); }; });
       qa('[data-rus]', m).forEach(function (el) { el.onchange = function () { var rid = el.dataset.rus; Object.keys(d.us).forEach(function (k) { if (d.us[k] === rid) delete d.us[k]; }); if (el.value) d.us[el.value] = rid; dirty(); }; });
+      var bt = q('#rcbulk', m); if (bt) bt.oninput = function () { F.repBulk = bt.value; };
+      qa('[data-rcpre]', m).forEach(function (el) { el.onclick = function () { F.repBulk = TREE_PRESETS[el.dataset.rcpre]; F.repBulkMsg = ''; A.render(); }; });
+      var ba = q('[data-rcbulk]', m); if (ba) ba.onclick = function () {
+        var ids = Object.keys(T().ag), r = parseCatText(F.repBulk, ids), n = Object.keys(r.set).length;
+        if (!n) { toast('لم يُطابَق أي مندوب', true); return; }
+        var DEF = ['جملة', 'تجزئة', 'أسواق'];
+        r.cats.forEach(function (c) { if (d.cats.indexOf(c) < 0) d.cats.push(c); });
+        Object.keys(r.set).forEach(function (id) { d.map[id] = { cat: r.set[id] }; });
+        d.cats = d.cats.filter(function (c) { return DEF.indexOf(c) < 0 || r.cats.indexOf(c) >= 0 || Object.keys(d.map).some(function (k) { return d.map[k].cat === c; }); });
+        var rest = ids.filter(function (id) { return !d.map[id]; }).map(function (id) { return T().ag[id].name; });
+        F.repBulkMsg = '✓ صُنِّف ' + fk(n) + ' مندوب' + (r.miss.length ? '<br>⚠ أسماء لم تُطابَق: ' + esc(r.miss.join('، ')) : '') + (r.amb.length ? '<br>⚠ أسماء تطابق أكثر من مندوب (اكتب الاسم كاملاً): ' + esc(r.amb.join('، ')) : '') + (rest.length ? '<br><span class="muted">بقيت بدون فئة: ' + esc(rest.join('، ')) + '</span>' : '');
+        dirty(); A.render();
+      };
       var un = q('[data-rundo]', m); if (un) un.onclick = function () { F.repDraft = null; F.repDirty = false; A.render(); };
       q('[data-rsave]', m).onclick = function () {
         var b = this; busy(b, true);
