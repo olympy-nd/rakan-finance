@@ -99,7 +99,7 @@
       run: function (p) {
         if (p.rmeas === 'coll' || p.rmeas === 'ncoll') return collMonthPivot(p, p.rmeas === 'coll' ? 'c' : 'net');
         var r = repPivot(p, function (x) { return x.v.ag || '0'; }, function (x) { return repName(x.v.ag); }, function (x) { return x.d.slice(0, 7); }, function (x) { return monthLabel(x.d.slice(0, 7)); }, p.rmeas, monthSort); r.cols[0].l = 'المندوب'; r.chart = r.rows.length > 1 ? { type: 'hbar', x: 'name', y: ['tot'], yl: ['الإجمالي'] } : null; return withNote(r, p); } };
-    var NETCOLL_NOTE = 'التحصيل = ما دخل صندوقاً أو مصرفاً مقابل حساب عميل · المردود للعملاء = ما خرج من صندوق أو مصرف إلى حساب عميل · صافي التحصيل = التحصيل − المردود · بقواعد التحصيل في الإعدادات (الحسابات الإضافية والمستبعدة) · المندوب: مندوب السند، وإلا مندوب العميل (تعريفه أو آخر فاتورة له)';
+    var NETCOLL_NOTE = 'التحصيل = ما دخل صندوقاً أو مصرفاً مقابل حساب عميل · المردود للعملاء = ما خرج من صندوق أو مصرف إلى حساب عميل (من مجموعة العملاء فقط) · صافي التحصيل = التحصيل − المردود · بقواعد التحصيل في الإعدادات (الحسابات الإضافية والمستبعدة) · المندوب: مندوب السند، وإلا مندوب العميل (تعريفه أو آخر فاتورة له)';
     // صف لكل مندوب وعمود لكل شهر: التحصيل (c) أو صافي التحصيل (net)
     function collMonthPivot(p, k) {
       var g = {}, ms = {};

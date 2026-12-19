@@ -854,19 +854,22 @@
     /* صافي التحصيل لكل سند ولكل حساب عميل، بنفس قواعد collections (الصناديق والبنوك المعرّفة، الحسابات الإضافية، الاستبعاد):
        c = تحصيل (دخل صندوقاً أو مصرفاً مقابل دائن العميل)، r = مردود للعميل (خرج من صندوق أو مصرف مقابل مدين العميل)،
        rep = مندوب التحصيل (repOfColl). recvList من recvFor (مع تصفية المندوب إن وُجدت). */
+    // المردود على حسابات العملاء فقط (مجموعة العملاء)، لا على «الحسابات الإضافية المحسوبة في التحصيل»:
+    // تحويل نقدية الفرع إلى جاري الإدارة العامة مثلاً ليس مردوداً لعميل.
     function collNetItems(from, to, recvList) {
       var key = 'cn:' + from + to + (recvList ? recvList.join(',') : '') + rfKey(recvList);
       if (F.cache[key]) return F.cache[key];
       var rf = recvList && recvList.repF; recvList = collBase(recvList);
-      var bx = boxIds(''), bset = {}, rset = collRset(recvList), ex = collExcl(), out = [];
+      var bx = boxIds(''), bset = {}, rset = collRset(recvList), cust = {}, ex = collExcl(), out = [];
       bx.forEach(function (x) { bset[x] = 1; });
+      (recvList || recvIds()).forEach(function (x) { cust[x] = 1; });
       entriesIn(from, to).forEach(function (l0) {
         var ls = F.D.byEntry[l0.e], dB = 0, cB = 0, cR = 0, dR = 0, cr = {}, dr = {}, sk = collExSkip(ex, ls, l0.bt);
         ls.forEach(function (l) {
           if (sk && sk[l.a]) return;
           var isBox = bx.length ? bset[l.a] : ((l0.k === 'r' && l.dr) || (l0.k === 'p' && l.cr));
           if (isBox) { dB += l.dr; cB += l.cr; }
-          else if (rOk(rset[l.a], l0.bt)) { if (l.cr) { cR += l.cr; cr[l.a] = (cr[l.a] || 0) + l.cr; } if (l.dr) { dR += l.dr; dr[l.a] = (dr[l.a] || 0) + l.dr; } }
+          else if (rOk(rset[l.a], l0.bt)) { if (l.cr) { cR += l.cr; cr[l.a] = (cr[l.a] || 0) + l.cr; } if (l.dr && cust[l.a]) { dR += l.dr; dr[l.a] = (dr[l.a] || 0) + l.dr; } }
         });
         var ca = Math.min(dB, cR), ra = Math.min(cB, dR), it = {};
         if (ca <= 0.0005 && ra <= 0.0005) return;
@@ -5132,7 +5135,7 @@
       run: function (p) {
         if (p.rmeas === 'coll' || p.rmeas === 'ncoll') return collMonthPivot(p, p.rmeas === 'coll' ? 'c' : 'net');
         var r = repPivot(p, function (x) { return x.v.ag || '0'; }, function (x) { return repName(x.v.ag); }, function (x) { return x.d.slice(0, 7); }, function (x) { return monthLabel(x.d.slice(0, 7)); }, p.rmeas, monthSort); r.cols[0].l = 'المندوب'; r.chart = r.rows.length > 1 ? { type: 'hbar', x: 'name', y: ['tot'], yl: ['الإجمالي'] } : null; return withNote(r, p); } };
-    var NETCOLL_NOTE = 'التحصيل = ما دخل صندوقاً أو مصرفاً مقابل حساب عميل · المردود للعملاء = ما خرج من صندوق أو مصرف إلى حساب عميل · صافي التحصيل = التحصيل − المردود · بقواعد التحصيل في الإعدادات (الحسابات الإضافية والمستبعدة) · المندوب: مندوب السند، وإلا مندوب العميل (تعريفه أو آخر فاتورة له)';
+    var NETCOLL_NOTE = 'التحصيل = ما دخل صندوقاً أو مصرفاً مقابل حساب عميل · المردود للعملاء = ما خرج من صندوق أو مصرف إلى حساب عميل (من مجموعة العملاء فقط) · صافي التحصيل = التحصيل − المردود · بقواعد التحصيل في الإعدادات (الحسابات الإضافية والمستبعدة) · المندوب: مندوب السند، وإلا مندوب العميل (تعريفه أو آخر فاتورة له)';
     // صف لكل مندوب وعمود لكل شهر: التحصيل (c) أو صافي التحصيل (net)
     function collMonthPivot(p, k) {
       var g = {}, ms = {};
