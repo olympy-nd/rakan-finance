@@ -621,7 +621,33 @@
         return true;
       });
     }
-    function recvFor(flt) { return partyFilter(recvIds(), flt); }
+    // تصفية المندوب (مندوب / فئة المندوب) على العملاء: الديون حسب مندوب العميل، والتحصيل حسب مندوب كل سند (repOfColl).
+    // القائمة المُرجَعة = عملاء المندوب (للأرصدة والأعمار)، ومعها repF و all (كل العملاء بعد تصفية العميل) ليحسب التحصيل بمندوب السند.
+    function recvFor(flt) {
+      var ids = partyFilter(recvIds(), flt), rf = repFOf(flt);
+      if (!rf) return ids;
+      var out = ids.filter(function (id) { return repPass(rf, F.D.repOfCust[id] || '0'); });
+      out.all = ids; out.repF = rf;
+      return out;
+    }
+    var REP_KEYS = ['ag', 'cat', 'xcat'];
+    function repFOf(flt) {
+      var f = parseFilter(flt), o = null;
+      if (f) REP_KEYS.forEach(function (k) { if (f[k] && f[k].length) { o = o || {}; o[k] = f[k]; } });
+      return o;
+    }
+    function repPass(rf, rk) {
+      if (!rf) return true;
+      rk = rk || '0';
+      var cat = function (l) { return l.map(function (x) { return String(x).replace(/^@/, ''); }).indexOf(repCat(rk)) >= 0; };
+      if (rf.ag && rf.ag.length && !matchAny(rf.ag, rk, (T().ag[rk] || {}).name)) return false;
+      if (rf.cat && rf.cat.length && !cat(rf.cat)) return false;
+      if (rf.xcat && rf.xcat.length && cat(rf.xcat)) return false;
+      return true;
+    }
+    function rfKey(rv) { return rv && rv.repF ? '|rf:' + JSON.stringify(rv.repF) : ''; }
+    // قائمة العملاء التي يُحسب عليها التحصيل (دون تصفية المندوب، فهي تُطبَّق لكل سند)
+    function collBase(rv) { return rv && rv.repF ? (rv.all.length === recvIds().length ? null : rv.all) : rv; }
     var CUST_KEYS = ['cust', 'xcust', 'cacc', 'xcacc', 'cgrp', 'xcgrp'];
     function hasCustF(flt) { var f = parseFilter(flt); return !!(f && CUST_KEYS.some(function (k) { return f[k] && f[k].length; })); }
     function matchAny(list, id, name, code) {
@@ -759,7 +785,27 @@
       return rset;
     }
     function rOk(r, bt) { return r === 1 || !!(r && r[String(bt)]); }
+    /* مندوب التحصيل — قاعدة واحدة لكل التقارير:
+       مندوب السند (سطر العميل، وإلا أي سطر في السند)، وإلا مندوب العميل (تعريفه، أو آخر فاتورة مبيع له)، وإلا مندوب المستخدم.
+       إذا كان إعداد نسبة المبيعات «مندوب العميل» يُقدَّم مندوب العميل على مندوب السند. */
+    function okAg(x) { return x && x !== '0' && T().ag[x] ? String(x) : ''; }
+    function repOfColl(a, ls, u) {
+      var md = repSet().mode || 'auto', v = '', c = okAg(F.D.repOfCust[a]);
+      for (var i = 0; i < ls.length && !v; i++) if (ls[i].a === a) v = okAg(ls[i].ag);
+      for (var j = 0; j < ls.length && !v; j++) v = okAg(ls[j].ag);
+      var r = md === 'cust' ? (c || v) : (v || c);
+      if (!r && (md === 'auto' || md === 'user')) r = okAg(F.D.byUser && F.D.byUser[u]);
+      return r || '0';
+    }
+    // نصيب حسابات العملاء التي تمرّ من تصفية المندوب من سند واحد: { frac, cr: {حساب: دائن} }
+    function repShare(rf, ls, u, cr, cR) {
+      if (!rf) return { frac: 1, cr: cr };
+      var o = {}, s = 0;
+      Object.keys(cr).forEach(function (a) { if (repPass(rf, repOfColl(a, ls, u))) { o[a] = cr[a]; s += cr[a]; } });
+      return { frac: cR ? s / cR : 0, cr: o };
+    }
     function collections(from, to, kind, perCust, recvList, noExcl) {
+      var rf = recvList && recvList.repF; recvList = collBase(recvList);
       var bx = boxIds(kind), bset = {}, rset = collRset(recvList), tot = 0, by = {}, ex = noExcl ? null : collExcl();
       if (!bx.length && kind) return perCust ? {} : 0;
       bx.forEach(function (x) { bset[x] = 1; });
@@ -768,6 +814,7 @@
         ls.forEach(function (l) { if (sk && sk[l.a]) return; if (bx.length ? bset[l.a] : (l0.k === 'r' && l.dr)) dB += l.dr; if (l.cr && rOk(rset[l.a], l0.bt)) { cR += l.cr; cr[l.a] = (cr[l.a] || 0) + l.cr; } });
         var amt = Math.min(dB, cR);
         if (amt <= 0) return;
+        if (rf) { var sh = repShare(rf, ls, l0.u, cr, cR); if (!sh.frac) return; cr = sh.cr; tot += amt * sh.frac; if (perCust === 'day') by[l0.d] = (by[l0.d] || 0) + amt * sh.frac; else if (perCust) Object.keys(cr).forEach(function (a) { by[a] = (by[a] || 0) + amt * cr[a] / cR; }); return; }
         tot += amt;
         if (perCust === 'day') by[l0.d] = (by[l0.d] || 0) + amt;
         else if (perCust) Object.keys(cr).forEach(function (a) { by[a] = (by[a] || 0) + amt * cr[a] / cR; });
@@ -785,23 +832,52 @@
     }
     // التحصيل من العملاء مقسّماً: نقدي (الصناديق) وبنوك، بنفس قواعد collections()
     function collSplit(from, to, recvList) {
-      var key = 'cs:' + from + to + (recvList ? recvList.join(',') : '');
+      var key = 'cs:' + from + to + (recvList ? recvList.join(',') : '') + rfKey(recvList);
       if (F.cache[key]) return F.cache[key];
+      var rf = recvList && recvList.repF; recvList = collBase(recvList);
       var bx = boxIds(''), bset = {}, rset = collRset(recvList), out = { cash: 0, bank: 0, other: 0, tot: 0 }, ex = collExcl();
       bx.forEach(function (x) { bset[x] = 1; });
       entriesIn(from, to).forEach(function (l0) {
-        var ls = F.D.byEntry[l0.e], dB = 0, cR = 0, part = { cash: 0, bank: 0, other: 0 }, sk = collExSkip(ex, ls, l0.bt);
+        var ls = F.D.byEntry[l0.e], dB = 0, cR = 0, cr = {}, part = { cash: 0, bank: 0, other: 0 }, sk = collExSkip(ex, ls, l0.bt);
         ls.forEach(function (l) {
           if (sk && sk[l.a]) return;
           if ((bx.length ? bset[l.a] : (l0.k === 'r' && l.dr)) && l.dr) { dB += l.dr; var k = cashBankKind(l.a); part[k === 'بنك' ? 'bank' : k === 'صندوق' ? 'cash' : 'other'] += l.dr; }
-          if (l.cr && rOk(rset[l.a], l0.bt)) cR += l.cr;
+          if (l.cr && rOk(rset[l.a], l0.bt)) { cR += l.cr; cr[l.a] = (cr[l.a] || 0) + l.cr; }
         });
         var amt = Math.min(dB, cR);
+        if (rf && amt > 0) amt *= repShare(rf, ls, l0.u, cr, cR).frac;
         if (amt <= 0 || dB <= 0) return;
         out.tot += amt; out.cash += amt * part.cash / dB; out.bank += amt * part.bank / dB; out.other += amt * part.other / dB;
       });
       return (F.cache[key] = out);
     }
+    /* صافي التحصيل لكل سند ولكل حساب عميل، بنفس قواعد collections (الصناديق والبنوك المعرّفة، الحسابات الإضافية، الاستبعاد):
+       c = تحصيل (دخل صندوقاً أو مصرفاً مقابل دائن العميل)، r = مردود للعميل (خرج من صندوق أو مصرف مقابل مدين العميل)،
+       rep = مندوب التحصيل (repOfColl). recvList من recvFor (مع تصفية المندوب إن وُجدت). */
+    function collNetItems(from, to, recvList) {
+      var key = 'cn:' + from + to + (recvList ? recvList.join(',') : '') + rfKey(recvList);
+      if (F.cache[key]) return F.cache[key];
+      var rf = recvList && recvList.repF; recvList = collBase(recvList);
+      var bx = boxIds(''), bset = {}, rset = collRset(recvList), ex = collExcl(), out = [];
+      bx.forEach(function (x) { bset[x] = 1; });
+      entriesIn(from, to).forEach(function (l0) {
+        var ls = F.D.byEntry[l0.e], dB = 0, cB = 0, cR = 0, dR = 0, cr = {}, dr = {}, sk = collExSkip(ex, ls, l0.bt);
+        ls.forEach(function (l) {
+          if (sk && sk[l.a]) return;
+          var isBox = bx.length ? bset[l.a] : ((l0.k === 'r' && l.dr) || (l0.k === 'p' && l.cr));
+          if (isBox) { dB += l.dr; cB += l.cr; }
+          else if (rOk(rset[l.a], l0.bt)) { if (l.cr) { cR += l.cr; cr[l.a] = (cr[l.a] || 0) + l.cr; } if (l.dr) { dR += l.dr; dr[l.a] = (dr[l.a] || 0) + l.dr; } }
+        });
+        var ca = Math.min(dB, cR), ra = Math.min(cB, dR), it = {};
+        if (ca <= 0.0005 && ra <= 0.0005) return;
+        var add = function (a, k, v) { var o = it[a] || (it[a] = { e: l0.e, d: l0.d, dt: l0.dt, no: l0.no, bt: l0.bt, btn: l0.btn || '', ed: l0.ed || '', u: l0.u, a: a, rep: repOfColl(a, ls, l0.u), c: 0, r: 0 }); o[k] += v; };
+        if (ca > 0.0005) Object.keys(cr).forEach(function (a) { add(a, 'c', ca * cr[a] / cR); });
+        if (ra > 0.0005) Object.keys(dr).forEach(function (a) { add(a, 'r', ra * dr[a] / dR); });
+        Object.keys(it).forEach(function (a) { var o = it[a]; if (!rf || repPass(rf, o.rep)) { o.net = o.c - o.r; out.push(o); } });
+      });
+      return (F.cache[key] = out);
+    }
+
     /* ---------- المخزون ---------- */
     function costAt(item, d) {
       var h = F.D.costHist[item];

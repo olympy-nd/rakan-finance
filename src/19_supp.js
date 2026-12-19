@@ -225,6 +225,7 @@
     // سطر لكل حساب مدين في كل سند تحصيل من العملاء، والمبلغ موزّع بنسبته (نفس قواعد collections وcollSplit)
     function collLines(from, to, recvList, onlyExcl) {
       // onlyExcl: الحركات التي كانت ستُحسب لولا الحسابات المستبعدة (للمراجعة)؛ 'raw': كل التحصيل دون أي استبعاد
+      var rf = recvList && recvList.repF; recvList = collBase(recvList);
       var bx = boxIds(''), bset = {}, rset = collRset(recvList), out = [], ex = onlyExcl === 'raw' ? null : collExcl();
       bx.forEach(function (x) { bset[x] = 1; });
       entriesIn(from, to).forEach(function (l0) {
@@ -240,10 +241,11 @@
         var amt = Math.min(dB, cR);
         if (onlyExcl === true) amt = amt - Math.max(0, Math.min(dB2, cR2));   // المستبعد = ما نقص من التحصيل بسبب الاستبعاد فقط
         if (amt <= 0.0005 || dB <= 0) return;
+        if (rf) { var sh = repShare(rf, ls, l0.u, cus, cR); if (!sh.frac) return; amt *= sh.frac; cus = sh.cr; }
         var cl = Object.keys(cus).sort(function (a, b) { return cus[b] - cus[a]; });
         deb.forEach(function (l) {
           var k = cashBankKind(l.a);
-          out.push({ e: l0.e, d: l0.d, dt: l0.dt, no: l0.no, bt: l0.bt, btn: l0.btn || '', ed: l0.ed || '', u: l0.u, ag: l0.ag, accs: ls.map(function (q) { return q.a; }), exa: sk ? Object.keys(sk).map(function (k) { return sk[k]; }) : [], acc: l.a, kind: k === 'بنك' ? 'بنوك' : k === 'صندوق' ? 'نقدي' : 'مقاصة', amt: amt * l.dr / dB, cust: cl, cmain: cl[0], cus: cus, cR: cR });
+          out.push({ e: l0.e, d: l0.d, dt: l0.dt, no: l0.no, bt: l0.bt, btn: l0.btn || '', ed: l0.ed || '', u: l0.u, ag: l0.ag, accs: ls.map(function (q) { return q.a; }), exa: sk ? Object.keys(sk).map(function (k) { return sk[k]; }) : [], acc: l.a, kind: k === 'بنك' ? 'بنوك' : k === 'صندوق' ? 'نقدي' : 'مقاصة', amt: amt * l.dr / dB, cust: cl, cmain: cl[0], cus: cus, cR: cR, rep: repOfColl(cl[0], ls, l0.u) });
         });
       });
       return out;
@@ -326,7 +328,7 @@
           if (meth !== 'all' && x.kind !== meth) return;
           var r = E[x.e];
           if (!r) { r = E[x.e] = { e: x.e, d: x.d, dt: x.dt || x.d, no: x.no, btn: x.btn, ed: x.ed, cust: x.cust, cmain: x.cmain, u: x.u, boxes: {}, kinds: {}, amt: 0,
-            rep: F.D.repOfCust[x.cmain] || (x.ag && x.ag !== '0' ? x.ag : '0') }; order.push(r); }
+            rep: x.rep || '0' }; order.push(r); }
           r.amt += x.amt; r.boxes[x.acc] = (r.boxes[x.acc] || 0) + x.amt; r.kinds[x.kind] = (r.kinds[x.kind] || 0) + x.amt;
         });
         var list = order.map(function (r) {
@@ -349,7 +351,7 @@
           { l: 'متوسط السند', v: tot / list.length, t: 'money', s: 'متوسط اليوم ' + fm(tot / (nd || 1)) + ' (' + nd + ' يوم)' },
           { l: 'أكبر سند', v: big.amt, t: 'money', s: big.btn + ' ' + big.no + ' · ' + accName(big.cmain) }
         ];
-        var note = 'التحصيل = المبلغ الذي دخل صندوقاً أو مصرفاً معرّفاً مقابل حساب عميل (أو حساب تحصيل إضافي من الإعدادات)، بعد الحسابات المستبعدة — نفس رقم بطاقة التحصيل · السند الذي فيه أكثر من صندوق أو مصرف يظهر مرة واحدة بمجموعه · المندوب من آخر فاتورة للعميل أو تعريفه';
+        var note = 'التحصيل = المبلغ الذي دخل صندوقاً أو مصرفاً معرّفاً مقابل حساب عميل (أو حساب تحصيل إضافي من الإعدادات)، بعد الحسابات المستبعدة — نفس رقم بطاقة التحصيل · السند الذي فيه أكثر من صندوق أو مصرف يظهر مرة واحدة بمجموعه · المندوب: مندوب السند، وإلا مندوب العميل (تعريفه أو آخر فاتورة له) — نفس قاعدة تقارير المناديب';
         var MON = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
         var GK = {
           none: null,

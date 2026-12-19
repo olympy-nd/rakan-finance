@@ -621,7 +621,33 @@
         return true;
       });
     }
-    function recvFor(flt) { return partyFilter(recvIds(), flt); }
+    // تصفية المندوب (مندوب / فئة المندوب) على العملاء: الديون حسب مندوب العميل، والتحصيل حسب مندوب كل سند (repOfColl).
+    // القائمة المُرجَعة = عملاء المندوب (للأرصدة والأعمار)، ومعها repF و all (كل العملاء بعد تصفية العميل) ليحسب التحصيل بمندوب السند.
+    function recvFor(flt) {
+      var ids = partyFilter(recvIds(), flt), rf = repFOf(flt);
+      if (!rf) return ids;
+      var out = ids.filter(function (id) { return repPass(rf, F.D.repOfCust[id] || '0'); });
+      out.all = ids; out.repF = rf;
+      return out;
+    }
+    var REP_KEYS = ['ag', 'cat', 'xcat'];
+    function repFOf(flt) {
+      var f = parseFilter(flt), o = null;
+      if (f) REP_KEYS.forEach(function (k) { if (f[k] && f[k].length) { o = o || {}; o[k] = f[k]; } });
+      return o;
+    }
+    function repPass(rf, rk) {
+      if (!rf) return true;
+      rk = rk || '0';
+      var cat = function (l) { return l.map(function (x) { return String(x).replace(/^@/, ''); }).indexOf(repCat(rk)) >= 0; };
+      if (rf.ag && rf.ag.length && !matchAny(rf.ag, rk, (T().ag[rk] || {}).name)) return false;
+      if (rf.cat && rf.cat.length && !cat(rf.cat)) return false;
+      if (rf.xcat && rf.xcat.length && cat(rf.xcat)) return false;
+      return true;
+    }
+    function rfKey(rv) { return rv && rv.repF ? '|rf:' + JSON.stringify(rv.repF) : ''; }
+    // قائمة العملاء التي يُحسب عليها التحصيل (دون تصفية المندوب، فهي تُطبَّق لكل سند)
+    function collBase(rv) { return rv && rv.repF ? (rv.all.length === recvIds().length ? null : rv.all) : rv; }
     var CUST_KEYS = ['cust', 'xcust', 'cacc', 'xcacc', 'cgrp', 'xcgrp'];
     function hasCustF(flt) { var f = parseFilter(flt); return !!(f && CUST_KEYS.some(function (k) { return f[k] && f[k].length; })); }
     function matchAny(list, id, name, code) {
@@ -759,7 +785,27 @@
       return rset;
     }
     function rOk(r, bt) { return r === 1 || !!(r && r[String(bt)]); }
+    /* مندوب التحصيل — قاعدة واحدة لكل التقارير:
+       مندوب السند (سطر العميل، وإلا أي سطر في السند)، وإلا مندوب العميل (تعريفه، أو آخر فاتورة مبيع له)، وإلا مندوب المستخدم.
+       إذا كان إعداد نسبة المبيعات «مندوب العميل» يُقدَّم مندوب العميل على مندوب السند. */
+    function okAg(x) { return x && x !== '0' && T().ag[x] ? String(x) : ''; }
+    function repOfColl(a, ls, u) {
+      var md = repSet().mode || 'auto', v = '', c = okAg(F.D.repOfCust[a]);
+      for (var i = 0; i < ls.length && !v; i++) if (ls[i].a === a) v = okAg(ls[i].ag);
+      for (var j = 0; j < ls.length && !v; j++) v = okAg(ls[j].ag);
+      var r = md === 'cust' ? (c || v) : (v || c);
+      if (!r && (md === 'auto' || md === 'user')) r = okAg(F.D.byUser && F.D.byUser[u]);
+      return r || '0';
+    }
+    // نصيب حسابات العملاء التي تمرّ من تصفية المندوب من سند واحد: { frac, cr: {حساب: دائن} }
+    function repShare(rf, ls, u, cr, cR) {
+      if (!rf) return { frac: 1, cr: cr };
+      var o = {}, s = 0;
+      Object.keys(cr).forEach(function (a) { if (repPass(rf, repOfColl(a, ls, u))) { o[a] = cr[a]; s += cr[a]; } });
+      return { frac: cR ? s / cR : 0, cr: o };
+    }
     function collections(from, to, kind, perCust, recvList, noExcl) {
+      var rf = recvList && recvList.repF; recvList = collBase(recvList);
       var bx = boxIds(kind), bset = {}, rset = collRset(recvList), tot = 0, by = {}, ex = noExcl ? null : collExcl();
       if (!bx.length && kind) return perCust ? {} : 0;
       bx.forEach(function (x) { bset[x] = 1; });
@@ -768,6 +814,7 @@
         ls.forEach(function (l) { if (sk && sk[l.a]) return; if (bx.length ? bset[l.a] : (l0.k === 'r' && l.dr)) dB += l.dr; if (l.cr && rOk(rset[l.a], l0.bt)) { cR += l.cr; cr[l.a] = (cr[l.a] || 0) + l.cr; } });
         var amt = Math.min(dB, cR);
         if (amt <= 0) return;
+        if (rf) { var sh = repShare(rf, ls, l0.u, cr, cR); if (!sh.frac) return; cr = sh.cr; tot += amt * sh.frac; if (perCust === 'day') by[l0.d] = (by[l0.d] || 0) + amt * sh.frac; else if (perCust) Object.keys(cr).forEach(function (a) { by[a] = (by[a] || 0) + amt * cr[a] / cR; }); return; }
         tot += amt;
         if (perCust === 'day') by[l0.d] = (by[l0.d] || 0) + amt;
         else if (perCust) Object.keys(cr).forEach(function (a) { by[a] = (by[a] || 0) + amt * cr[a] / cR; });
@@ -785,23 +832,52 @@
     }
     // التحصيل من العملاء مقسّماً: نقدي (الصناديق) وبنوك، بنفس قواعد collections()
     function collSplit(from, to, recvList) {
-      var key = 'cs:' + from + to + (recvList ? recvList.join(',') : '');
+      var key = 'cs:' + from + to + (recvList ? recvList.join(',') : '') + rfKey(recvList);
       if (F.cache[key]) return F.cache[key];
+      var rf = recvList && recvList.repF; recvList = collBase(recvList);
       var bx = boxIds(''), bset = {}, rset = collRset(recvList), out = { cash: 0, bank: 0, other: 0, tot: 0 }, ex = collExcl();
       bx.forEach(function (x) { bset[x] = 1; });
       entriesIn(from, to).forEach(function (l0) {
-        var ls = F.D.byEntry[l0.e], dB = 0, cR = 0, part = { cash: 0, bank: 0, other: 0 }, sk = collExSkip(ex, ls, l0.bt);
+        var ls = F.D.byEntry[l0.e], dB = 0, cR = 0, cr = {}, part = { cash: 0, bank: 0, other: 0 }, sk = collExSkip(ex, ls, l0.bt);
         ls.forEach(function (l) {
           if (sk && sk[l.a]) return;
           if ((bx.length ? bset[l.a] : (l0.k === 'r' && l.dr)) && l.dr) { dB += l.dr; var k = cashBankKind(l.a); part[k === 'بنك' ? 'bank' : k === 'صندوق' ? 'cash' : 'other'] += l.dr; }
-          if (l.cr && rOk(rset[l.a], l0.bt)) cR += l.cr;
+          if (l.cr && rOk(rset[l.a], l0.bt)) { cR += l.cr; cr[l.a] = (cr[l.a] || 0) + l.cr; }
         });
         var amt = Math.min(dB, cR);
+        if (rf && amt > 0) amt *= repShare(rf, ls, l0.u, cr, cR).frac;
         if (amt <= 0 || dB <= 0) return;
         out.tot += amt; out.cash += amt * part.cash / dB; out.bank += amt * part.bank / dB; out.other += amt * part.other / dB;
       });
       return (F.cache[key] = out);
     }
+    /* صافي التحصيل لكل سند ولكل حساب عميل، بنفس قواعد collections (الصناديق والبنوك المعرّفة، الحسابات الإضافية، الاستبعاد):
+       c = تحصيل (دخل صندوقاً أو مصرفاً مقابل دائن العميل)، r = مردود للعميل (خرج من صندوق أو مصرف مقابل مدين العميل)،
+       rep = مندوب التحصيل (repOfColl). recvList من recvFor (مع تصفية المندوب إن وُجدت). */
+    function collNetItems(from, to, recvList) {
+      var key = 'cn:' + from + to + (recvList ? recvList.join(',') : '') + rfKey(recvList);
+      if (F.cache[key]) return F.cache[key];
+      var rf = recvList && recvList.repF; recvList = collBase(recvList);
+      var bx = boxIds(''), bset = {}, rset = collRset(recvList), ex = collExcl(), out = [];
+      bx.forEach(function (x) { bset[x] = 1; });
+      entriesIn(from, to).forEach(function (l0) {
+        var ls = F.D.byEntry[l0.e], dB = 0, cB = 0, cR = 0, dR = 0, cr = {}, dr = {}, sk = collExSkip(ex, ls, l0.bt);
+        ls.forEach(function (l) {
+          if (sk && sk[l.a]) return;
+          var isBox = bx.length ? bset[l.a] : ((l0.k === 'r' && l.dr) || (l0.k === 'p' && l.cr));
+          if (isBox) { dB += l.dr; cB += l.cr; }
+          else if (rOk(rset[l.a], l0.bt)) { if (l.cr) { cR += l.cr; cr[l.a] = (cr[l.a] || 0) + l.cr; } if (l.dr) { dR += l.dr; dr[l.a] = (dr[l.a] || 0) + l.dr; } }
+        });
+        var ca = Math.min(dB, cR), ra = Math.min(cB, dR), it = {};
+        if (ca <= 0.0005 && ra <= 0.0005) return;
+        var add = function (a, k, v) { var o = it[a] || (it[a] = { e: l0.e, d: l0.d, dt: l0.dt, no: l0.no, bt: l0.bt, btn: l0.btn || '', ed: l0.ed || '', u: l0.u, a: a, rep: repOfColl(a, ls, l0.u), c: 0, r: 0 }); o[k] += v; };
+        if (ca > 0.0005) Object.keys(cr).forEach(function (a) { add(a, 'c', ca * cr[a] / cR); });
+        if (ra > 0.0005) Object.keys(dr).forEach(function (a) { add(a, 'r', ra * dr[a] / dR); });
+        Object.keys(it).forEach(function (a) { var o = it[a]; if (!rf || repPass(rf, o.rep)) { o.net = o.c - o.r; out.push(o); } });
+      });
+      return (F.cache[key] = out);
+    }
+
     /* ---------- المخزون ---------- */
     function costAt(item, d) {
       var h = F.D.costHist[item];
@@ -2654,7 +2730,7 @@
       if (has('level')) row += sel('level', 'المستوى', [[1, 'المستوى 1'], [2, 'المستوى 2'], [3, 'المستوى 3'], [4, 'المستوى 4'], [5, 'المستوى 5'], [6, 'كل المستويات']]);
       if (has('top')) row += sel('top', 'العرض', [[0, 'الكل'], [10, 'أعلى 10'], [20, 'أعلى 20'], [50, 'أعلى 50'], [100, 'أعلى 100']]);
       if (has('measure')) row += sel('measure', 'القيمة', [['value', 'صافي المبيعات (د.ل)'], ['qty', 'الكمية']]);
-      if (has('rmeas')) row += sel('rmeas', 'القيمة', [['net', 'صافي المبيعات (د.ل)'], ['profit', 'مجمل الربح'], ['qty', 'الكمية'], ['n', 'عدد الفواتير']]);
+      if (has('rmeas')) row += sel('rmeas', 'القيمة', [['net', 'صافي المبيعات (د.ل)'], ['profit', 'مجمل الربح'], ['qty', 'الكمية'], ['n', 'عدد الفواتير']].concat(def.rmeasX || []));
       if (has('rep')) { var rl = Object.keys(T().ag).map(function (k) { return [k, repName(k) + ' · ' + repCat(k)]; }).sort(function (a, b) { return a[1].localeCompare(b[1], 'ar'); }); if (!p.rep && rl.length) p.rep = rl[0][0]; row += sel('rep', 'المندوب', rl); }
       if (has('rby')) row += sel('rby', 'حسب', [['cust', 'العميل'], ['item', 'الصنف']]);
       if (has('vby')) row += sel('vby', 'العرض', [['none', 'كل سند (تفصيلي)'], ['box', 'مجمّع حسب الصندوق/البنك'], ['party', 'مجمّع حسب الطرف'], ['day', 'مجمّع حسب اليوم']]);
@@ -4967,19 +5043,14 @@
     var REP_F = ['ag', 'cat', 'cust', 'item', 'st', 'xcust', 'xitem', 'xcat'];
     if (R.sales_reps_card) R.sales_reps_card.fdims = REP_F;
     function ok0(x) { return x && x !== '0' && T().ag[x] ? x : ''; }
-    // التحصيل لكل مندوب: مندوب السند، وإلا مندوب العميل (آخر فاتورة له)، وإلا مندوب المستخدم
+    // التحصيل لكل مندوب — من محرّك التحصيل الموحّد (collNetItems): نفس أرقام تقارير التحصيل العامة وقواعد الإعدادات.
+    // المندوب: مندوب السند، وإلا مندوب العميل، وإلا مندوب المستخدم (repOfColl). rv = recvFor(تصفية التقرير)
+    // { مندوب: { v: التحصيل، r: المردود للعملاء، net: صافي التحصيل، n: {سندات التحصيل} } }
     function repCollections(from, to, rv) {
-      var bx = boxIds(''), recv = rv || recvIds(), bset = {}, rset = {}, by = {}, mode = repSet().mode || 'auto';
-      bx.forEach(function (x) { bset[x] = 1; }); recv.forEach(function (x) { rset[x] = 1; });
-      entriesIn(from, to).forEach(function (l0) {
-        var ls = F.D.byEntry[l0.e], dB = 0, cR = 0, cr = [];
-        ls.forEach(function (l) { if (bx.length ? bset[l.a] : (l0.k === 'r' && l.dr)) dB += l.dr; if (rset[l.a] && l.cr) { cR += l.cr; cr.push(l); } });
-        var amt = Math.min(dB, cR);
-        if (amt <= 0) return;
-        cr.forEach(function (l) {
-          var r = ok0(l.ag) || ok0(l0.ag) || ok0(F.D.repOfCust[l.a]) || (mode === 'auto' || mode === 'user' ? ok0(F.D.byUser[l0.u]) : '') || '0';
-          var o = by[r] || (by[r] = { v: 0, n: {} }); o.v += amt * l.cr / cR; o.n[l0.e] = 1;
-        });
+      var by = {};
+      collNetItems(from, to, rv).forEach(function (o) {
+        var r = by[o.rep] || (by[o.rep] = { v: 0, r: 0, net: 0, n: {} });
+        r.v += o.c; r.r += o.r; r.net += o.net; if (o.c > 0.0005) r.n[o.e] = 1;
       });
       return by;
     }
@@ -5028,7 +5099,7 @@
     /* ---------- حسب المندوب ---------- */
     R.reps_summary = { cat: 'reps', name: 'ملخص أداء المناديب الشامل', desc: 'لكل مندوب: الفئة والمبيعات والمرتجعات والربح والهامش والفواتير والعملاء والأصناف وأيام العمل والتحصيل ونسبته', params: ['period', 'flt'], fdims: REP_F,
       run: function (p) {
-        var rows = shareOf(repRows(p), 'net'), coll = repCollections(p.from, p.to);
+        var rows = shareOf(repRows(p), 'net'), coll = repCollections(p.from, p.to, recvFor(p.flt));
         rows.forEach(function (r) { r.cat = repCat(r.k); r.coll = (coll[r.k] || {}).v || 0; r.cr = pct(r.coll, r.net); });
         rows.sort(function (a, b) { return b.net - a.net; });
         var cols = [C('name', 'المندوب'), C('cat', 'الفئة'), C('net', 'صافي المبيعات', 'money'), C('share', 'الحصة', 'pct'), C('ret', 'المرتجعات', 'money'), C('rp', 'المرتجعات %', 'pct'), C('profit', 'مجمل الربح', 'money'), C('margin', 'الهامش', 'pct'),
@@ -5056,8 +5127,80 @@
         var res = { cols: [C('name', ''), C('v', 'القيمة', 'money'), C('b', 'مجمل الربح', 'money'), C('c', 'العدد/الكمية', 'qty')], rows: rows, subtitle: repName(id) + ' · ' + repCat(id) };
         return withNote(res, p);
       } };
-    R.reps_month = { cat: 'reps', name: 'المناديب شهرياً', desc: 'جدول: صف لكل مندوب وعمود لكل شهر، بالقيمة أو الربح أو الكمية أو عدد الفواتير', params: ['period', 'rmeas', 'flt'], fdims: REP_F,
-      run: function (p) { var r = repPivot(p, function (x) { return x.v.ag || '0'; }, function (x) { return repName(x.v.ag); }, function (x) { return x.d.slice(0, 7); }, function (x) { return monthLabel(x.d.slice(0, 7)); }, p.rmeas, monthSort); r.cols[0].l = 'المندوب'; r.chart = r.rows.length > 1 ? { type: 'hbar', x: 'name', y: ['tot'], yl: ['الإجمالي'] } : null; return withNote(r, p); } };
+    R.reps_month = { cat: 'reps', name: 'المناديب شهرياً', desc: 'جدول: صف لكل مندوب وعمود لكل شهر، بالقيمة أو الربح أو الكمية أو عدد الفواتير أو التحصيل أو صافي التحصيل', params: ['period', 'rmeas', 'flt'], fdims: REP_F,
+      rmeasX: [['coll', 'التحصيل'], ['ncoll', 'صافي التحصيل']],
+      run: function (p) {
+        if (p.rmeas === 'coll' || p.rmeas === 'ncoll') return collMonthPivot(p, p.rmeas === 'coll' ? 'c' : 'net');
+        var r = repPivot(p, function (x) { return x.v.ag || '0'; }, function (x) { return repName(x.v.ag); }, function (x) { return x.d.slice(0, 7); }, function (x) { return monthLabel(x.d.slice(0, 7)); }, p.rmeas, monthSort); r.cols[0].l = 'المندوب'; r.chart = r.rows.length > 1 ? { type: 'hbar', x: 'name', y: ['tot'], yl: ['الإجمالي'] } : null; return withNote(r, p); } };
+    var NETCOLL_NOTE = 'التحصيل = ما دخل صندوقاً أو مصرفاً مقابل حساب عميل · المردود للعملاء = ما خرج من صندوق أو مصرف إلى حساب عميل · صافي التحصيل = التحصيل − المردود · بقواعد التحصيل في الإعدادات (الحسابات الإضافية والمستبعدة) · المندوب: مندوب السند، وإلا مندوب العميل (تعريفه أو آخر فاتورة له)';
+    // صف لكل مندوب وعمود لكل شهر: التحصيل (c) أو صافي التحصيل (net)
+    function collMonthPivot(p, k) {
+      var g = {}, ms = {};
+      collNetItems(p.from, p.to, recvFor(p.flt)).forEach(function (o) {
+        var m = o.d.slice(0, 7), r = g[o.rep] || (g[o.rep] = { name: repName(o.rep === '0' ? '' : o.rep), cat: repCat(o.rep), tot: 0 });
+        r['c_' + m] = (r['c_' + m] || 0) + o[k]; r.tot += o[k]; ms[m] = 1;
+      });
+      var rows = Object.keys(g).map(function (x) { return g[x]; }).filter(function (r) { return Math.abs(r.tot) > 0.0005 || Object.keys(r).some(function (c) { return c.indexOf('c_') === 0 && Math.abs(r[c]) > 0.0005; }); }).sort(function (a, b) { return b.tot - a.tot; });
+      var cols = [C('name', 'المندوب'), C('cat', 'الفئة')].concat(Object.keys(ms).sort().map(function (m) { return C('c_' + m, monthLabel(m), 'money'); })).concat([C('tot', 'الإجمالي', 'money')]);
+      var t = sumRow(rows, cols); t.cat = '';
+      var res = { cols: cols, rows: rows, total: t, note: NETCOLL_NOTE, chart: rows.length > 1 ? { type: 'hbar', x: 'name', y: ['tot'], yl: [k === 'c' ? 'التحصيل' : 'صافي التحصيل'] } : null };
+      if (!rows.length) res.empty = 'لا يوجد تحصيل في هذه الفترة';
+      return withNote(res, p);
+    }
+
+    /* ---------- صافي تحصيلات المناديب الشهرية: ملخص وتفصيلي ---------- */
+    R.reps_netcoll = { cat: 'reps', name: 'صافي تحصيلات المناديب الشهرية', desc: 'لكل مندوب ولكل شهر: التحصيل والمردود للعملاء وصافي التحصيل وعدد السندات — ملخص، أو تفصيلي بكل سند تحت مندوبه وشهره',
+      params: ['period', 'flt', 'search'], fdims: REP_F.concat(['cacc', 'cgrp']),
+      sel: [['view', 'العرض', [['sum', 'ملخص: مندوب × شهر'], ['det', 'تفصيلي: كل سند تحت مندوبه وشهره']]]],
+      run: function (p) {
+        var view = p.view || 'sum', s = String(p.search || '').trim();
+        var L = collNetItems(p.from, p.to, recvFor(p.flt)).filter(function (o) { return Math.abs(o.c) > 0.0005 || Math.abs(o.r) > 0.0005; });
+        var cname = function (a) { var x = acc(a); return x ? x.name + ' (' + x.code + ')' : accName(a); };
+        if (s) L = L.filter(function (o) { return (o.no + ' ' + cname(o.a) + ' ' + o.ed + ' ' + repName(o.rep) + ' ' + o.btn).indexOf(s) >= 0; });
+        if (!L.length) return emptyR('لا يوجد تحصيل ولا مردود للعملاء في هذه الفترة');
+        var tc = 0, tr = 0, E = {}, cu = {}, reps = {};
+        L.forEach(function (o) { tc += o.c; tr += o.r; if (o.c > 0.0005) E[o.e] = 1; cu[o.a] = 1; reps[o.rep] = 1; });
+        var kpis = [
+          { l: 'صافي التحصيل', v: tc - tr, t: 'money', s: Object.keys(reps).length + ' مندوب · ' + Object.keys(cu).length + ' عميل' },
+          { l: 'التحصيل', v: tc, t: 'money', s: Object.keys(E).length + ' سند قبض' },
+          { l: 'المردود للعملاء', v: tr, t: 'money', s: pct(tr, tc).toFixed(1) + '% من التحصيل', bad: tr > 0.005 }
+        ];
+        var G = {};   // مندوب ← شهر
+        L.forEach(function (o) {
+          var g = G[o.rep] || (G[o.rep] = { k: o.rep, name: repName(o.rep === '0' ? '' : o.rep), cat: repCat(o.rep), c: 0, r: 0, e: {}, m: {} });
+          var m = o.d.slice(0, 7), mm = g.m[m] || (g.m[m] = { c: 0, r: 0, e: {}, l: [] });
+          g.c += o.c; g.r += o.r; mm.c += o.c; mm.r += o.r; if (o.c > 0.0005) { g.e[o.e] = 1; mm.e[o.e] = 1; } mm.l.push(o);
+        });
+        var reps0 = Object.keys(G).map(function (k) { return G[k]; }).sort(function (a, b) { return (b.c - b.r) - (a.c - a.r); });
+        var months = {}; L.forEach(function (o) { months[o.d.slice(0, 7)] = 1; }); months = Object.keys(months).sort();
+        if (view !== 'det') {
+          var rows = reps0.map(function (g) {
+            var r = { name: g.name, cat: g.cat, c: g.c, r: g.r, net: g.c - g.r, n: Object.keys(g.e).length, avg: 0 };
+            months.forEach(function (m) { var mm = g.m[m]; r['m_' + m] = mm ? mm.c - mm.r : 0; });
+            r.avg = r.net / months.length; r.share = pct(r.net, tc - tr);
+            return r;
+          });
+          var cols = [C('name', 'المندوب'), C('cat', 'الفئة')].concat(months.map(function (m) { return C('m_' + m, monthLabel(m), 'money'); }))
+            .concat([C('c', 'التحصيل', 'money'), C('r', 'المردود', 'money'), C('net', 'صافي التحصيل', 'money'), C('share', 'الحصة', 'pct'), C('avg', 'متوسط الشهر', 'money'), C('n', 'سندات القبض', 'int')]);
+          var t = sumRow(rows, cols); t.cat = ''; t.share = 100; t.avg = t.net / months.length; t.n = Object.keys(E).length;
+          return withNote({ title: 'صافي تحصيلات المناديب الشهرية — ملخص', kpis: kpis, cols: cols, rows: rows, total: t, note: NETCOLL_NOTE, _noCust: true,
+            chart: months.length > 1 ? { type: 'bar', x: 'name', y: ['net'], yl: ['صافي التحصيل'], limit: 15 } : { type: 'hbar', x: 'name', y: ['net'], yl: ['صافي التحصيل'], limit: 15 } }, p);
+        }
+        var rows2 = [], gi = 0;
+        reps0.forEach(function (g) {
+          rows2.push({ _g: gi, _gh: 1, _b: true, _hl: true, d: g.name + ' · ' + g.cat, c: g.c, r: g.r, net: g.c - g.r, cust: Object.keys(g.e).length + ' سند قبض' });
+          Object.keys(g.m).sort().forEach(function (m) {
+            var mm = g.m[m];
+            rows2.push({ _g: gi, _lvl: 1, _b: true, d: monthLabel(m), cust: Object.keys(mm.e).length + ' سند قبض', c: mm.c, r: mm.r, net: mm.c - mm.r });
+            mm.l.sort(function (a, b) { return a.dt < b.dt ? -1 : a.dt > b.dt ? 1 : 0; }).forEach(function (o) {
+              rows2.push({ _g: gi, _lvl: 2, d: o.d, no: o.no, btn: o.btn, cust: cname(o.a), _acc: o.a, c: o.c || '', r: o.r || '', net: o.net, user: o.u ? userName(o.u) : '', ed: o.ed });
+            });
+          });
+          gi++;
+        });
+        var cols2 = [C('d', 'المندوب / الشهر / التاريخ'), C('no', 'رقم السند'), C('btn', 'نوع السند'), C('cust', 'العميل', 'long'), C('c', 'التحصيل', 'money'), C('r', 'المردود', 'money'), C('net', 'الصافي', 'money'), C('user', 'المستخدم'), C('ed', 'البيان', 'long')];
+        return withNote({ title: 'صافي تحصيلات المناديب الشهرية — تفصيلي', kpis: kpis, cols: cols2, rows: rows2, total: { _b: true, d: 'الإجمالي', c: tc, r: tr, net: tc - tr }, note: NETCOLL_NOTE, _grouped: true, _noCust: true }, p);
+      } };
     R.reps_compare = { cat: 'reps', name: 'المناديب مقابل الفترة السابقة', desc: 'مبيعات وربح كل مندوب في الفترة والفترة السابقة بنفس الطول، والتغير ونسبته', params: ['period', 'flt'], fdims: REP_F,
       run: function (p) {
         var pr = prevRange(p.from, p.to, p.preset), cur = repRows(p), old = {}; repRows(Object.assign({}, p, { from: pr[0], to: pr[1] })).forEach(function (r) { old[r.k] = r; });
@@ -5071,7 +5214,7 @@
       } };
     R.reps_rank = { cat: 'reps', name: 'ترتيب المناديب على عدة مؤشرات', desc: 'ترتيب كل مندوب في المبيعات والربح والهامش والعملاء والتحصيل والمرتجعات، ومجموع نقاط عام', params: ['period', 'flt'], fdims: REP_F,
       run: function (p) {
-        var rows = repRows(p).filter(function (r) { return r.k !== '0'; }), coll = repCollections(p.from, p.to);
+        var rows = repRows(p).filter(function (r) { return r.k !== '0'; }), coll = repCollections(p.from, p.to, recvFor(p.flt));
         rows.forEach(function (r) { r.coll = (coll[r.k] || {}).v || 0; r.cat = repCat(r.k); });
         var M = [['net', 1], ['profit', 1], ['margin', 1], ['cust', 1], ['coll', 1], ['rp', -1]], n = rows.length;
         M.forEach(function (m) { rows.slice().sort(function (a, b) { return m[1] * ((b[m[0]] || 0) - (a[m[0]] || 0)); }).forEach(function (r, i) { r['r_' + m[0]] = i + 1; }); });
@@ -5120,14 +5263,14 @@
     R.reps_collect = { cat: 'reps', name: 'تحصيل المناديب ومديونية عملائهم', desc: 'لكل مندوب: المبيعات والتحصيل وعدد السندات ونسبة التحصيل ومديونية عملائه الآن', params: ['period', 'flt'], fdims: ['ag', 'cat'],
       run: function (p) {
         var f = parseFilter(p.flt), sales = {}; repRows(p).forEach(function (r) { sales[r.k] = r; });
-        var coll = repCollections(p.from, p.to), debt = custDebtByRep(p.to), keys = {};
+        var rv = recvFor(p.flt), coll = repCollections(p.from, p.to, rv), debt = custDebtByRep(p.to, rv), keys = {};
         [sales, coll, debt].forEach(function (o) { Object.keys(o).forEach(function (k) { keys[k] = 1; }); });
         var rows = Object.keys(keys).filter(function (k) { return !f || ((!f.ag || !f.ag.length || matchAny(f.ag, k, repName(k))) && (!f.cat || !f.cat.length || f.cat.map(function (x) { return String(x).replace(/^@/, ''); }).indexOf(repCat(k)) >= 0)); })
-          .map(function (k) { var s = sales[k] || { net: 0 }, c = coll[k] || { v: 0, n: {} }, d = debt[k] || { v: 0, n: 0 }; return { name: repName(k === '0' ? '' : k), cat: repCat(k), net: s.net, coll: c.v, nr: Object.keys(c.n).length, cr: pct(c.v, s.net), debt: d.v, dn: d.n, avgd: d.n ? d.v / d.n : 0 }; })
-          .sort(function (a, b) { return b.coll - a.coll; });
-        var cols = [C('name', 'المندوب'), C('cat', 'الفئة'), C('net', 'صافي المبيعات', 'money'), C('coll', 'التحصيل', 'money'), C('nr', 'سندات القبض', 'int'), C('cr', 'التحصيل/المبيعات', 'pct'), C('debt', 'مديونية عملائه الآن', 'money'), C('dn', 'عملاء مدينون', 'int'), C('avgd', 'متوسط دين العميل', 'money')];
-        var t = sumRow(rows, cols); t.cr = pct(t.coll, t.net); t.cat = ''; t.avgd = t.dn ? t.debt / t.dn : 0;
-        return withNote({ cols: cols, rows: rows, total: t, note: 'التحصيل يُنسب لمندوب السند، وإن لم يوجد فلمندوب العميل (مندوب آخر فاتورة مبيع له). المديونية حسب مندوب العميل.', chart: { type: 'bar', x: 'name', y: ['net', 'coll'], yl: ['المبيعات', 'التحصيل'] } }, p);
+          .map(function (k) { var s = sales[k] || { net: 0 }, c = coll[k] || { v: 0, r: 0, net: 0, n: {} }, d = debt[k] || { v: 0, n: 0 }; return { name: repName(k === '0' ? '' : k), cat: repCat(k), net: s.net, coll: c.v, ref: c.r, ncoll: c.net, nr: Object.keys(c.n).length, cr: pct(c.net, s.net), debt: d.v, dn: d.n, avgd: d.n ? d.v / d.n : 0 }; })
+          .sort(function (a, b) { return b.ncoll - a.ncoll; });
+        var cols = [C('name', 'المندوب'), C('cat', 'الفئة'), C('net', 'صافي المبيعات', 'money'), C('coll', 'التحصيل', 'money'), C('ref', 'مردود للعملاء', 'money'), C('ncoll', 'صافي التحصيل', 'money'), C('nr', 'سندات القبض', 'int'), C('cr', 'صافي التحصيل/المبيعات', 'pct'), C('debt', 'مديونية عملائه الآن', 'money'), C('dn', 'عملاء مدينون', 'int'), C('avgd', 'متوسط دين العميل', 'money')];
+        var t = sumRow(rows, cols); t.cr = pct(t.ncoll, t.net); t.cat = ''; t.avgd = t.dn ? t.debt / t.dn : 0;
+        return withNote({ cols: cols, rows: rows, total: t, note: NETCOLL_NOTE + ' · المديونية حسب مندوب العميل.', chart: { type: 'bar', x: 'name', y: ['net', 'ncoll'], yl: ['المبيعات', 'صافي التحصيل'] } }, p);
       } };
     R.reps_aging = { cat: 'reps', name: 'أعمار ديون عملاء كل مندوب', desc: 'مديونية عملاء كل مندوب موزعة حسب عمر الدين (0-30، 31-60، 61-90، 91-120، أكثر)', params: ['asof', 'flt'], fdims: ['ag', 'cat'],
       run: function (p) {
@@ -5199,7 +5342,7 @@
     /* ---------- حسب فئة المندوب ---------- */
     R.cat_summary = { cat: 'reps', name: 'ملخص فئات المناديب', desc: 'لكل فئة (جملة، تجزئة، أسواق…): عدد المناديب والمبيعات والحصة والربح والهامش والعملاء ومتوسط المندوب والتحصيل', params: ['period', 'flt'], fdims: REP_F,
       run: function (p) {
-        var rows = shareOf(catRows(p), 'net'), coll = repCollections(p.from, p.to), cc = {};
+        var rows = shareOf(catRows(p), 'net'), coll = repCollections(p.from, p.to, recvFor(p.flt)), cc = {};
         Object.keys(coll).forEach(function (k) { var c = repCat(k); cc[c] = (cc[c] || 0) + coll[k].v; });
         rows.forEach(function (r) { r.coll = cc[r.k] || 0; r.cr = pct(r.coll, r.net); r.per = r.reps ? r.net / r.reps : ''; });
         rows.sort(function (a, b) { return b.net - a.net; });
@@ -5268,7 +5411,7 @@
       run: function (p) {
         var f = parseFilter(p.flt), cats = {}, add = function (c) { return cats[c] || (cats[c] = { name: c, net: 0, coll: 0, debt: 0, dn: 0, old: 0 }); };
         catRows(p).forEach(function (r) { add(r.k).net = r.net; });
-        var coll = repCollections(p.from, p.to); Object.keys(coll).forEach(function (k) { add(repCat(k)).coll += coll[k].v; });
+        var coll = repCollections(p.from, p.to, recvFor(p.flt)); Object.keys(coll).forEach(function (k) { add(repCat(k)).coll += coll[k].v; });
         aging(recvIds(), p.to, 1).rows.forEach(function (r) { var o = add(repCat(F.D.repOfCust[r._acc] || '0')); o.debt += r.tot; o.dn++; o.old += (r.b4 || 0) + (r.b5 || 0); });
         var rows = Object.keys(cats).filter(function (c) { return !f || !f.cat || !f.cat.length || f.cat.map(function (x) { return String(x).replace(/^@/, ''); }).indexOf(c) >= 0; })
           .map(function (c) { var o = cats[c]; o.cr = pct(o.coll, o.net); o.oldp = pct(o.old, o.debt); return o; }).sort(function (a, b) { return b.debt - a.debt; });
@@ -7512,6 +7655,7 @@
     // سطر لكل حساب مدين في كل سند تحصيل من العملاء، والمبلغ موزّع بنسبته (نفس قواعد collections وcollSplit)
     function collLines(from, to, recvList, onlyExcl) {
       // onlyExcl: الحركات التي كانت ستُحسب لولا الحسابات المستبعدة (للمراجعة)؛ 'raw': كل التحصيل دون أي استبعاد
+      var rf = recvList && recvList.repF; recvList = collBase(recvList);
       var bx = boxIds(''), bset = {}, rset = collRset(recvList), out = [], ex = onlyExcl === 'raw' ? null : collExcl();
       bx.forEach(function (x) { bset[x] = 1; });
       entriesIn(from, to).forEach(function (l0) {
@@ -7527,10 +7671,11 @@
         var amt = Math.min(dB, cR);
         if (onlyExcl === true) amt = amt - Math.max(0, Math.min(dB2, cR2));   // المستبعد = ما نقص من التحصيل بسبب الاستبعاد فقط
         if (amt <= 0.0005 || dB <= 0) return;
+        if (rf) { var sh = repShare(rf, ls, l0.u, cus, cR); if (!sh.frac) return; amt *= sh.frac; cus = sh.cr; }
         var cl = Object.keys(cus).sort(function (a, b) { return cus[b] - cus[a]; });
         deb.forEach(function (l) {
           var k = cashBankKind(l.a);
-          out.push({ e: l0.e, d: l0.d, dt: l0.dt, no: l0.no, bt: l0.bt, btn: l0.btn || '', ed: l0.ed || '', u: l0.u, ag: l0.ag, accs: ls.map(function (q) { return q.a; }), exa: sk ? Object.keys(sk).map(function (k) { return sk[k]; }) : [], acc: l.a, kind: k === 'بنك' ? 'بنوك' : k === 'صندوق' ? 'نقدي' : 'مقاصة', amt: amt * l.dr / dB, cust: cl, cmain: cl[0], cus: cus, cR: cR });
+          out.push({ e: l0.e, d: l0.d, dt: l0.dt, no: l0.no, bt: l0.bt, btn: l0.btn || '', ed: l0.ed || '', u: l0.u, ag: l0.ag, accs: ls.map(function (q) { return q.a; }), exa: sk ? Object.keys(sk).map(function (k) { return sk[k]; }) : [], acc: l.a, kind: k === 'بنك' ? 'بنوك' : k === 'صندوق' ? 'نقدي' : 'مقاصة', amt: amt * l.dr / dB, cust: cl, cmain: cl[0], cus: cus, cR: cR, rep: repOfColl(cl[0], ls, l0.u) });
         });
       });
       return out;
@@ -7613,7 +7758,7 @@
           if (meth !== 'all' && x.kind !== meth) return;
           var r = E[x.e];
           if (!r) { r = E[x.e] = { e: x.e, d: x.d, dt: x.dt || x.d, no: x.no, btn: x.btn, ed: x.ed, cust: x.cust, cmain: x.cmain, u: x.u, boxes: {}, kinds: {}, amt: 0,
-            rep: F.D.repOfCust[x.cmain] || (x.ag && x.ag !== '0' ? x.ag : '0') }; order.push(r); }
+            rep: x.rep || '0' }; order.push(r); }
           r.amt += x.amt; r.boxes[x.acc] = (r.boxes[x.acc] || 0) + x.amt; r.kinds[x.kind] = (r.kinds[x.kind] || 0) + x.amt;
         });
         var list = order.map(function (r) {
@@ -7636,7 +7781,7 @@
           { l: 'متوسط السند', v: tot / list.length, t: 'money', s: 'متوسط اليوم ' + fm(tot / (nd || 1)) + ' (' + nd + ' يوم)' },
           { l: 'أكبر سند', v: big.amt, t: 'money', s: big.btn + ' ' + big.no + ' · ' + accName(big.cmain) }
         ];
-        var note = 'التحصيل = المبلغ الذي دخل صندوقاً أو مصرفاً معرّفاً مقابل حساب عميل (أو حساب تحصيل إضافي من الإعدادات)، بعد الحسابات المستبعدة — نفس رقم بطاقة التحصيل · السند الذي فيه أكثر من صندوق أو مصرف يظهر مرة واحدة بمجموعه · المندوب من آخر فاتورة للعميل أو تعريفه';
+        var note = 'التحصيل = المبلغ الذي دخل صندوقاً أو مصرفاً معرّفاً مقابل حساب عميل (أو حساب تحصيل إضافي من الإعدادات)، بعد الحسابات المستبعدة — نفس رقم بطاقة التحصيل · السند الذي فيه أكثر من صندوق أو مصرف يظهر مرة واحدة بمجموعه · المندوب: مندوب السند، وإلا مندوب العميل (تعريفه أو آخر فاتورة له) — نفس قاعدة تقارير المناديب';
         var MON = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
         var GK = {
           none: null,
