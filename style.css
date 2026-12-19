@@ -1111,3 +1111,6 @@ input[type=date].input::-webkit-calendar-picker-indicator { position: absolute; 
 .pro .bk{background:#E4EDF9;color:var(--blue-deep)}.pro .cs{background:var(--orange-tint);color:var(--neg)}.pro .rf{background:#FDE7E7;color:#B42318}
 .pro .grand{margin-top:14px;font-size:13px}.pro .grand tfoot td{font-size:13px}
 .pro .pnote{font-size:9px;color:var(--muted);margin-top:10px}
+
+.pro .t tr.sec td{background:var(--tint);font-weight:800;color:var(--blue-deep)}.pro .t tr.hl td{background:#F7FAFE}.pro .sm{font-size:9.5px}
+.pro table.t tfoot{display:table-row-group}.pro table.t:not(.d){break-inside:avoid}
