@@ -43,6 +43,12 @@
       }
       return (F.cache.evInter = o);
     }
+    // التحصيل بقاعدة المنظومة؛ وعلى «الإدارة العامة» يُضاف تحصيل كل فرع له دفاتر في المنظومة من عملائه (الفرع يورّد تحصيله للإدارة)
+    function collAll(from, to) {
+      var own = collections(from, to), parts = [{ n: F.D.br === '*' ? 'كل الجهات' : brName(F.D.br || ''), v: own }];
+      if (F.D.br === '') branches().forEach(function (b) { if (!b.code) return; var v = withBr(b.code, function () { return collections(from, to); }); parts.push({ n: b.name, v: v, code: b.code }); });
+      return { tot: sum(parts, 'v'), parts: parts };
+    }
     function brIds() { var o = []; brList().forEach(function (b) { o = o.concat(b.ids); }); return o; }
     function isCustK(k) { return k === 'cust' || /^brc\d/.test(k); }
     // تفصيل مديونية العملاء عند الاستلام كما في كشف الاستلام الموقّع (assets/takeover-debt.jpg)
@@ -355,7 +361,7 @@
       o.cf = cfSummary(from, to); o.ind = cfIndirect(from, to);
       // التحصيل: كل ما دخل النقدية (الصناديق والمصارف وحسابات الحوالات) من حسابات العملاء، والمردود ما خرج لهم
       // التحصيل بنفس قاعدة المنظومة (لوحة المؤشرات): الصناديق والبنوك المعرّفة + حسابات التحصيل الإضافية + قواعد الاستبعاد
-      o.coll = collections(from, to); o.collR = 0;
+      var CA = collAll(from, to); o.coll = CA.tot; o.collParts = CA.parts; o.collR = 0;
       var cin = 0, cout = 0; Object.keys(o.cf.g).forEach(function (k) { if (isCustK(k)) { cin += o.cf.g[k].inn; cout += o.cf.g[k].out; } }); o.collCash = cin - cout;
       // الفروع كعملاء: نصيب كل فرع من المبيعات والتحصيل والمديونية
       o.brs = brList().map(function (b) { var bs = salesStats(from, to, { acc: b.codes }), g = o.cf.g[b.k] || { inn: 0, out: 0 }; return { n: b.n, k: b.k, ids: b.ids, codes: b.codes, sales: bs.net, profit: bs.profit, coll: g.inn - g.out, open: balance(b.ids, null, d0).close, close: balance(b.ids, null, to).close, tk: tkBal(b.ids, tk.d) }; });
@@ -367,7 +373,7 @@
         var r = evClip(m, from, to), s = salesStats(r[0], r[1]), cf = cfSummary(r[0], r[1]), pl = plTree(p, 1, r[0], r[1]), cg = { inn: 0, out: 0 }; Object.keys(cf.g).forEach(function (k) { if (isCustK(k)) { cg.inn += cf.g[k].inn; cg.out += cf.g[k].out; } });
         var bS = o.brs.map(function (b) { return salesStats(r[0], r[1], { acc: b.codes }).net; });
         var zm = (o.Z.months || []).filter(function (x) { return x.m === m; })[0] || {};
-        return { m: m, sales: s.net, profit: s.profit, coll: collections(r[0], r[1]), brS: bS, brSales: sum(bS, function (x) { return x; }), np: pl.net, cashNet: cf.net, cashClose: cf.close, zPurch: zm.purch || 0, zPay: zm.pay || 0, cust: balance(rv, null, r[1]).close };
+        return { m: m, sales: s.net, profit: s.profit, coll: collAll(r[0], r[1]).tot, brS: bS, brSales: sum(bS, function (x) { return x; }), np: pl.net, cashNet: cf.net, cashClose: cf.close, zPurch: zm.purch || 0, zPay: zm.pay || 0, cust: balance(rv, null, r[1]).close };
       });
       return o;
     }
@@ -389,7 +395,7 @@
       run: function (p) {
         var o = evData(p), view = p.view || 'sum', ss = o.ss;
         var kpis = [{ l: 'صافي المبيعات', v: ss.net, t: 'money', s: o.brOn ? 'منها للفروع ' + fk(o.brSales) + ' (' + pct(o.brSales, ss.net).toFixed(0) + '%)' : ss.n + ' فاتورة' }, { l: 'مجمل الربح', v: ss.profit, t: 'money', s: pct(ss.profit, ss.net).toFixed(1) + '% هامش' }, { l: 'صافي الربح (الدفاتر)', v: o.pl.net, t: 'money', bad: o.pl.net < 0 },
-          { l: 'التحصيل', v: o.coll, t: 'money', s: 'بقاعدة المنظومة' }, { l: 'المستحق للزهراء', v: o.zClose, t: 'money' }];
+          { l: 'التحصيل', v: o.coll, t: 'money', s: o.collParts.length > 1 ? o.collParts.map(function (x) { return x.n + ' ' + fk(x.v); }).join(' + ') : 'بقاعدة المنظومة' }, { l: 'المستحق للزهراء', v: o.zClose, t: 'money' }];
         var base = { kpis: kpis, printDoc: function () { return evDocHTML(p); }, note: 'أرقام «عند الاستلام» من الإعدادات ← تقييم النشاط (أرقام ثابتة كما سلّمتها الإدارة السابقة)، وعمود «الدفاتر لحظة الاستلام» من سراج: القيود الافتتاحية وما قبل يوم الاستلام، قبل فواتير التوزيع على الفروع في نفس اليوم (فهي نشاط بعد الاستلام) · للتقرير الكامل المكتوب للإدارة اضغط «طباعة»' };
         if (view === 'month') {
           var rows = o.months.map(function (m) { var r0 = { _dr: 'em:' + m.m, name: monthLabel(m.m), sales: m.sales, profit: m.profit, mg: pct(m.profit, m.sales), np: m.np, coll: m.coll, cust: m.cust, zPurch: m.zPurch, zPay: m.zPay, cashNet: m.cashNet, cashClose: m.cashClose }; o.brs.forEach(function (b, i) { r0['brS' + i] = m.brS[i]; }); return r0; });
@@ -411,7 +417,7 @@
         ['صافي المبيعات', fm(ss.net), ss.n + ' فاتورة لـ ' + ss.cust + ' عميل · متوسط يومي ' + fm(ss.net / o.days), 'sales'],
         ['مجمل الربح وهامشه', fm(ss.profit) + ' · ' + pct(ss.profit, ss.net).toFixed(1) + '%', 'المبيعات ناقص تكلفة البضاعة المباعة من فواتير سراج', 'profit'],
         ['صافي الربح (الدفاتر)', fm(o.pl.net), 'الموارد (4) ناقص الاستخدامات (3) في دليل الحسابات', 'np'],
-        ['التحصيل (بقاعدة المنظومة)', fm(nc), pct(nc, ss.net).toFixed(1) + '% من صافي المبيعات · نفس رقم «التحصيل» في لوحة المؤشرات', 'coll'],
+        ['التحصيل (بقاعدة المنظومة)', fm(nc), (o.collParts.length > 1 ? o.collParts.map(function (x) { return x.n + ' ' + fm(x.v); }).join(' + ') + ' · ' : '') + pct(nc, ss.net).toFixed(1) + '% من صافي المبيعات · كما في «التحصيل» في لوحة المؤشرات', 'coll'],
       ].concat(o.brs.map(function (b, i) { return [b.n + ' كعميل', fm(b.sales) + ' مبيعات · ' + fm(b.coll) + ' تحصيل نقدي', pct(b.sales, ss.net).toFixed(1) + '% من المبيعات · رصيده الآن ' + fm(b.close) + ' (' + pct(b.close, o.custClose).toFixed(1) + '% من مديونية العملاء)', 'br' + i]; }),
         o.brOn ? [['المبيعات للعملاء الآخرين', fm(ss.net - o.brSales), 'بعد استبعاد المبيعات للفروع', 'oth']] : [], [
         ['كفاءة التحصيل', pct(nc, base).toFixed(1) + '%', 'التحصيل ÷ (التحصيل + مديونية العملاء الآن): كم حُصّل من كل ما كان على العملاء', 'eff'],

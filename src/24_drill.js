@@ -223,9 +223,11 @@
         if (a === 'np') return R.cf_indirect.drill(p, 'np');
         if (a === 'collrec') return collReconDrill(p);
         if (a === 'coll') {
-          var CL = collLines(p.from, p.to), rc = drSort(CL.map(function (x) { return { d: x.d, doc: drDoc(x), box: drAcc(x.acc), kind: x.kind, cust: x.cmain ? drAcc(brDisp(x.cmain)) + (x.cust.length > 1 ? ' +' + (x.cust.length - 1) : '') : '', ed: x.ed, v: x.amt, _acc: x.cmain || '' }; }));
-          var cc = [C('d', 'التاريخ'), C('doc', 'السند'), C('box', 'الصندوق / البنك', 'long'), C('kind', 'النوع'), C('cust', 'العميل', 'long'), C('ed', 'البيان', 'long'), C('v', 'المبلغ', 'money')];
-          return { title: 'التحصيل (بقاعدة المنظومة)', how: ['نفس قاعدة «التحصيل» في لوحة المؤشرات وتقارير التحصيل: لكل سند الأقل بين المدين على «الصناديق والبنوك» المعرّفة في الإعدادات والدائن على حسابات العملاء وحسابات التحصيل الإضافية، بعد قواعد الاستبعاد.', '<b>المجموع ' + fm(o.coll) + '</b>' + (Math.abs(o.collCash - o.coll) > 1 ? ' · وما دخل كل الحسابات النقدية من العملاء والفروع (كما في قائمة التدفقات النقدية): ' + fm(o.collCash) : '')], cols: cc, rows: rc, total: { d: 'الإجمالي', doc: '', v: sum(rc, 'v') } };
+          var mk = function (src) { return collLines(p.from, p.to).map(function (x) { return { d: x.d, doc: drDoc(x), src: src, box: drAcc(x.acc), kind: x.kind, cust: x.cmain ? drAcc(brDisp(x.cmain)) + (x.cust.length > 1 ? ' +' + (x.cust.length - 1) : '') : '', ed: x.ed, v: x.amt, _acc: src === o.collParts[0].n ? (x.cmain || '') : '' }; }); };
+          var CLr = mk(o.collParts[0].n); o.collParts.slice(1).forEach(function (pt) { CLr = CLr.concat(withBr(pt.code, function () { return mk(pt.n); })); });
+          var rc = drSort(CLr);
+          var cc = [C('d', 'التاريخ'), C('doc', 'السند')].concat(o.collParts.length > 1 ? [C('src', 'الجهة')] : [], [C('box', 'الصندوق / البنك', 'long'), C('kind', 'النوع'), C('cust', 'العميل', 'long'), C('ed', 'البيان', 'long'), C('v', 'المبلغ', 'money')]);
+          return { title: 'التحصيل (بقاعدة المنظومة)', how: ['نفس قاعدة «التحصيل» في لوحة المؤشرات وتقارير التحصيل: لكل سند الأقل بين المدين على «الصناديق والبنوك» المعرّفة في الإعدادات والدائن على حسابات العملاء وحسابات التحصيل الإضافية، بعد قواعد الاستبعاد.', '<b>المجموع ' + fm(o.coll) + '</b>' + (o.collParts.length > 1 ? ' = ' + o.collParts.map(function (x) { return x.n + ' ' + fm(x.v); }).join(' + ') + ' (على «الإدارة العامة» يُضاف تحصيل الفروع من عملائها لأنها تورّده للإدارة)' : '') + (Math.abs(o.collCash - o.coll) > 1 ? ' · وما دخل كل الحسابات النقدية من العملاء والفروع (كما في قائمة التدفقات النقدية): ' + fm(o.collCash) : '')], cols: cc, rows: rc, total: { d: 'الإجمالي', doc: '', v: sum(rc, 'v') } };
         }
         if (/^br\d+$/.test(a)) return R.eval_overview.drill(p, 'pos:' + a);
         if (a === 'oth') { var x = {}; bi.forEach(function (i) { x[i] = 1; }); return drTopCust(p, null, x, 'المبيعات للعملاء الآخرين', ['صافي المبيعات لكل عميل من الفواتير، بعد استبعاد الفروع.']); }
