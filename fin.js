@@ -226,7 +226,10 @@
       }) : Promise.resolve()).then(function () {
         if (!navigator.onLine) throw new Error('لا يوجد اتصال بالإنترنت');
         return sync(force).then(function () { return Promise.all([call('fin_boxes'), call('fin_reports'), call('fin_config').catch(function () { return { config: F.config }; })]); }).then(function (r) {
+          var sig0 = JSON.stringify([F.boxes, F.config]);
           F.boxes = r[0].boxes; F.reports = r[1].reports; F.config = r[2].config || {}; F.error = null; F.syncErr = null; F.lastPull = Date.now();
+          // تغيّرت الصناديق أو قواعد التحصيل من جهاز آخر: تُعاد كل الحسابات المخزّنة حتى لا تظهر أرقام بإعدادات قديمة
+          if (sig0 !== JSON.stringify([F.boxes, F.config]) && F.D) { resetCache(); setTimeout(function () { if (A.render) A.render(); }, 0); }
           return S.set('fin:aux', { boxes: F.boxes, reports: F.reports, config: F.config });
         });
       }).catch(function (e) {
@@ -741,7 +744,9 @@
     // قواعد الاستبعاد: [{ ids: الحساب وفروعه، cps: الحسابات المقابلة وفروعها (null = أي حساب)، all/t: أنواع السندات }]
     function accTree(id, o) { o = o || {}; (function w(x) { if (!x || o[x]) return; o[x] = 1; var a = T().acc[x]; ((a && a.kids) || []).forEach(w); })(String(id)); return o; }
     function collExcl() {
-      if (F.cache.cx) return F.cache.cx;
+      var sig = JSON.stringify(collExclList()) + '|' + JSON.stringify((F.boxes || []).map(function (b) { return b.acc + ':' + (b.active === false ? 0 : 1); }));
+      if (F.cache.cx && F.cache.cxSig === sig) return F.cache.cx;
+      F.cache.cxSig = sig;
       var rules = collExclList().map(function (x) {
         var ty = Array.isArray(x.types) ? x.types : [], cps = Array.isArray(x.cps) ? x.cps : [], r = { acc: String(x.acc), ids: accTree(x.acc), cps: null, all: !ty.length, t: {} };
         ty.forEach(function (t) { r.t[String(t)] = 1; });
