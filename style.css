@@ -1114,3 +1114,4 @@ input[type=date].input::-webkit-calendar-picker-indicator { position: absolute; 
 
 .pro .t tr.sec td{background:var(--tint);font-weight:800;color:var(--blue-deep)}.pro .t tr.hl td{background:#F7FAFE}.pro .sm{font-size:9.5px}
 .pro table.t tfoot{display:table-row-group}.pro table.t:not(.d){break-inside:avoid}
+.sheet.wide{max-width:min(1180px,97vw)}.drill-how{background:var(--tint);border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin:0}.drill-how li{margin:3px 0;line-height:1.7}.drill-how b{color:var(--blue-deep)}
