@@ -344,7 +344,7 @@
     function rebuild() { F.Dby = {}; F.Dcache = {}; useBr(viewBr() === 'cmp' ? '*' : viewBr()); }
     function resetCache() { F.Dcache = {}; F.cache = F.Dcache[F.curBr || '*'] = {}; }
     // يشغّل دالة على نموذج فرع ثم يعيد النموذج الحالي كما كان
-    function withBr(code, fn) { var prev = F.curBr || '*'; useBr(code); try { return fn(); } finally { useBr(prev); } }
+    function withBr(code, fn) { var prev = F.curBr === undefined || F.curBr === null ? '*' : F.curBr; useBr(code); try { return fn(); } finally { useBr(prev); } }
 
     function build(code) {
       var T = { acc: {}, bt: {}, it: {}, cu: {}, ag: {}, us: {}, st: {}, item: {}, icl: {}, igr: {}, ipr: {}, jl: [], inv: {}, invl: [] };
