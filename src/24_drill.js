@@ -221,7 +221,8 @@
         if (a === 'sales') return drSalesMonths(p, null, 'صافي المبيعات شهرياً', ['من فواتير المبيع ومرتجعاته في سراج: الصافي = المبيعات − المرتجعات.' + (o.brOn ? ' تشمل المبيعات للفروع ' + fm(o.brSales) + '.' : '')]);
         if (a === 'profit') return drSalesMonths(p, null, 'مجمل الربح وهامشه', ['مجمل الربح = صافي المبيعات − تكلفة البضاعة المباعة (تكلفة كل صنف وقت بيعه من سراج).', 'الهامش = مجمل الربح ÷ صافي المبيعات.']);
         if (a === 'np') return R.cf_indirect.drill(p, 'np');
-        if (a === 'coll') { var L = cfSummary(p.from, p.to).L.filter(function (x) { return isCustK(x.k); }), c0 = DRC.mv(true), r0 = cfItemRows(L); return { title: 'صافي التحصيل من العملاء', how: ['كل ما دخل النقدية (الصناديق والمصارف وحسابات الحوالات) من حسابات العملاء' + (o.brOn ? ' ومن حسابات الفروع' : '') + '، مطروحاً منه ما رُدّ لهم.', '<b>داخل ' + fm(o.coll) + ' − مردود ' + fm(o.collR) + ' = ' + fm(nc) + '</b>'], cols: c0, rows: r0, total: drTot(r0, c0) }; }
+        if (a === 'collrec') return collReconDrill(p);
+        if (a === 'coll') { var L = cfSummary(p.from, p.to).L.filter(function (x) { return isCustK(x.k); }), c0 = DRC.mv(true), r0 = cfItemRows(L); r0.unshift({ d: '', doc: '', cls: '', acc: '◂ مطابقة مع «التحصيل» في لوحة المؤشرات (اضغط)', ed: 'القيود التي يختلف فيها الرقمان وسبب كل فرق', _dr: 'act:collrec', _b: true }); return { title: 'صافي التحصيل من العملاء', how: ['كل ما دخل النقدية (الصناديق والمصارف وحسابات الحوالات) من حسابات العملاء' + (o.brOn ? ' ومن حسابات الفروع' : '') + '، مطروحاً منه ما رُدّ لهم.', '<b>داخل ' + fm(o.coll) + ' − مردود ' + fm(o.collR) + ' = ' + fm(nc) + '</b>'], cols: c0, rows: r0, total: drTot(r0, c0) }; }
         if (/^br\d+$/.test(a)) return R.eval_overview.drill(p, 'pos:' + a);
         if (a === 'oth') { var x = {}; bi.forEach(function (i) { x[i] = 1; }); return drTopCust(p, null, x, 'المبيعات للعملاء الآخرين', ['صافي المبيعات لكل عميل من الفواتير، بعد استبعاد الفروع.']); }
         var cogsD = ss.cost / o.days, dso = ss.net > 0 ? o.custClose / (ss.net / o.days) : 0;
@@ -246,3 +247,41 @@
       var eff = { coll: 'يزيد النقدية ويخفض مديونية العملاء عند قيده', zahra: 'يخفض النقدية ويخفض المستحق للزهراء عند قيده', exp: 'يخفض النقدية ويخفض الربح عند قيده', oin: 'يزيد النقدية', oout: 'يخفض النقدية' }[x[1]];
       return { title: k[1], how: ['بند من مذكرات التسوية المصرفية أُدخل يدوياً في الإعدادات ← تقييم النشاط والتسويات بتاريخ ' + x[0] + ' وبمبلغ ' + fm(x[2]) + '.', 'أثره: ' + eff + '. لا يغيّر الدفاتر، ويظهر في التقارير كأثر «بعد التسوية».', 'يُحذف أو يُعدَّل من نفس صفحة الإعدادات بعد قيده في سراج.'] };
     };
+
+    /* --- مطابقة صافي التحصيل في تقييم النشاط مع «التحصيل» في لوحة المؤشرات، قيداً قيداً مع السبب --- */
+    function collRecon(from, to) {
+      var key = 'crec:' + from + to;
+      if (F.cache[key]) return F.cache[key];
+      var bx = boxIds(), bset = {}, rset = collRset(null), ex = collExcl(), rv = {}, cs = {}, out = [];
+      bx.forEach(function (x) { bset[x] = 1; }); recvIds().forEach(function (x) { rv[x] = 1; }); cashIds().forEach(function (x) { cs[x] = 1; });
+      var evE = {}; cfItems(from, to).forEach(function (o) { if (isCustK(o.k) && o.v > 0) evE[o.e] = (evE[o.e] || 0) + o.v; });
+      var seen = {};
+      entriesIn(from, to).forEach(function (l0) {
+        if (seen[l0.e]) return; seen[l0.e] = 1;
+        var ls = F.D.byEntry[l0.e], dB = 0, cR = 0, sk = collExSkip(ex, ls, l0.bt), extra = {}, nonBox = {}, brBox = {};
+        ls.forEach(function (l) {
+          if (sk && sk[l.a]) return;
+          if (bx.length ? bset[l.a] : (l0.k === 'r' && l.dr)) dB += l.dr;
+          if (l.cr && rOk(rset[l.a], l0.bt)) { cR += l.cr; if (!rv[l.a]) extra[l.a] = 1; }
+          if (l.dr > 0.0005 && cs[l.a] && !bset[l.a]) nonBox[l.a] = 1;
+          if (bset[l.a] && !cs[l.a]) brBox[l.a] = 1;
+        });
+        var dash = l0.bt === '11' ? 0 : Math.max(0, Math.min(dB, cR)), ev = evE[l0.e] || 0;
+        if (Math.abs(dash - ev) < 0.005) return;
+        var why = [];
+        if (Object.keys(extra).length && dash > ev) why.push('اللوحة تحسب حساب تحصيل إضافي من الإعدادات: ' + Object.keys(extra).map(accName).join('، '));
+        if (Object.keys(nonBox).length && ev > dash) why.push('دخل حساباً نقدياً غير معرّف في «الصناديق والبنوك»: ' + Object.keys(nonBox).map(accName).join('، '));
+        if (Object.keys(brBox).length) why.push('حساب عميل أو فرع معرّف كبنك في الإعدادات: ' + Object.keys(brBox).map(accName).join('، '));
+        if (sk) why.push('مستبعد في اللوحة بقاعدة من الإعدادات');
+        if (!why.length) why.push(dash < ev ? 'اللوحة تأخذ الأقل بين المدين على الصناديق والدائن على العملاء' : 'فرق في توزيع القيد');
+        out.push({ e: l0.e, d: l0.d, doc: drDoc(l0), ed: l0.ed || l0.ld || '', dash: dash, ev: ev, diff: ev - dash, why: why.join(' · ') });
+      });
+      return (F.cache[key] = out);
+    }
+    function collReconDrill(p) {
+      var L = collRecon(p.from, p.to), g = {};
+      L.forEach(function (x) { var k = x.why.split(':')[0]; g[k] = (g[k] || 0) + x.diff; });
+      var rows = drSort(L.map(function (x) { return { d: x.d, doc: x.doc, ed: x.ed, dash: x.dash, ev: x.ev, diff: x.diff, why: x.why }; }));
+      var cols = [C('d', 'التاريخ'), C('doc', 'السند'), C('ed', 'البيان', 'long'), C('dash', 'في لوحة المؤشرات', 'money'), C('ev', 'في تقييم النشاط', 'money'), C('diff', 'الفرق', 'money'), C('why', 'السبب', 'long')];
+      return { title: 'مطابقة التحصيل مع لوحة المؤشرات', how: ['القيود التي يختلف فيها التحصيل بين اللوحة وتقييم النشاط. اللوحة: الأقل بين المدين على «الصناديق والبنوك» المعرّفة والدائن على العملاء وحسابات التحصيل الإضافية. تقييم النشاط: كل ما دخل أي حساب نقدي (صناديق ومصارف وحوالات) من حسابات العملاء والفروع.'].concat(Object.keys(g).map(function (k) { return '<b>' + esc(k) + '</b>: ' + fm(g[k]); })).concat(['<b>صافي الفرق (تقييم النشاط − اللوحة): ' + fm(sum(L, 'diff')) + '</b> في ' + fk(L.length) + ' قيد.']), cols: cols, rows: rows, total: { d: 'الإجمالي', doc: '', dash: sum(L, 'dash'), ev: sum(L, 'ev'), diff: sum(L, 'diff') } };
+    }
