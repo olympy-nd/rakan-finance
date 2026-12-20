@@ -183,7 +183,7 @@
       if (Z.ids && Z.ids.length && cov >= 100) att.push('<b>السداد للزهراء يفوق المشتريات</b> (تغطية ' + K.pc(cov) + ')، فالدين القديم يُسدَّد تدريجياً.');
       if (o.cf.net < 0) att.push('<b>صافي التدفق النقدي سالب</b> (' + K.money(o.cf.net) + '): ما خرج من النقدية أكثر مما دخل.');
       if (Math.abs(o.custTk - tk.cust) > 1) att.push('<b>فرق بين رقم الاستلام والدفاتر للعملاء:</b> المُسلَّم ' + K.money(tk.cust) + ' والدفاتر في تاريخ الاستلام ' + K.money(o.custTk) + ' (فرق ' + K.money(o.custTk - tk.cust) + ').');
-      if (Math.abs(o.stockTk - tk.stock) > 1) att.push('<b>فرق بين رقم الاستلام وأرصدة المخزون في سراج:</b> المُسلَّم ' + K.money(tk.stock) + ' وسراج في تاريخ الاستلام ' + K.money(o.stockTk) + '.');
+      if (Math.abs(o.stockTk - tk.stock) > 1) att.push('<b>المخزون المستلم ' + K.money(tk.stock) + ' والدفاتر في تاريخ الاستلام ' + K.money(o.stockTk) + ':</b> منها مبيع للفروع والموزعين حتى نهاية يوم الاستلام بالتكلفة ' + K.money(o.sbr.soldCost) + '، والباقي ' + K.money(tk.stock - o.sbr.open) + ' فرق بين الكشف وبضاعة أول المدة في سراج (كميات وأسعار) يحتاج مراجعة.');
       if (Math.abs(rcNet) > 0.0005) att.push('<b>بنود مصرفية غير مقيدة</b> صافي أثرها ' + K.money(rcNet) + ': يلزم قيدها حتى تعكس الدفاتر الوضع الفعلي.');
       var chart = K.bars(o.months.map(function (m) { return { l: MONTHS[+m.m.slice(5, 7) - 1], v: [m.sales, m.coll, m.zPay] }; }), ['المبيعات', 'صافي التحصيل', 'المدفوع للزهراء'], 'بالألف دينار شهرياً');
       return '<div class="pro">' + K.head('تقييم شامل لنشاط الشركة', 'تقرير مرفوع إلى الإدارة العامة', 'منذ استلام الإدارة الجديدة' + (tk.note ? ' — ' + K.e(tk.note) : ''), p.from, p.to) +
@@ -194,6 +194,9 @@
         K.h2(4, 'تفصيل مديونية العملاء عند الاستلام') + K.lead('كما في كشف «ثانياً: المديونية» الموقّع عند الاستلام (الصورة في آخر التقرير).') +
         K.table(['البيان', 'مدين', 'دائن'], TK_DEBT.map(function (r) { return '<tr><td>' + K.e(r[0]) + '</td><td class="m">' + K.mm(r[1]) + '</td><td class="m">' + K.mm(r[2]) + '</td></tr>'; }),
           '<tr><td>الإجمالي</td><td class="m">' + K.money(sum(TK_DEBT, 1)) + '</td><td class="m">' + K.money(sum(TK_DEBT, 2)) + '</td></tr><tr><td>صافي المديونية المستلمة</td><td class="m" colspan="2">' + K.money(sum(TK_DEBT, 1) - sum(TK_DEBT, 2)) + '</td></tr>') +
+        K.h2('أ', 'مطابقة مخزون الاستلام مع الدفاتر') + K.lead('كشف المخزون الموقّع (28/01/2026، الصور في آخر التقرير) مقارنةً بما أُدخل في سراج حتى نهاية يوم الاستلام.') +
+        K.table(['البند', 'المبلغ'], [['الكشف بالسعر السابق (' + fk(TK_STOCK.q) + ' وحدة)', TK_STOCK.old], ['يُضاف: فرق إعادة التقييم', TK_STOCK.reval], ['قيمة المخزون المستلم بعد التقييم', TK_STOCK.val, 1], ['بضاعة أول المدة في سراج (' + fk(o.sbr.openQ) + ' وحدة)', o.sbr.open], ['فرق الكشف عن سراج (كميات وأسعار)', o.sbr.open - TK_STOCK.val], ['يُطرح: المبيع حتى نهاية يوم الاستلام بالتكلفة', -o.sbr.soldCost]].map(function (r) { return '<tr' + (r[2] ? ' class="hl"' : '') + '><td' + (r[2] ? ' class="pr-lbl"' : '') + '>' + K.e(r[0]) + '</td><td class="m b">' + K.money(r[1]) + '</td></tr>'; }),
+          '<tr><td>رصيد المخزون في الدفاتر في ' + K.dmy(tk.d) + '</td><td class="m">' + K.money(o.sbr.open - o.sbr.soldCost) + '</td></tr>') +
         K.h2(5, 'مؤشرات النشاط', true) + ratT +
         K.h2(6, 'قائمة الدخل المختصرة') + plT +
         K.h2(7, 'التدفقات النقدية المختصرة', true) + cfT +
@@ -201,5 +204,6 @@
         (Math.abs(rcNet) > 0.0005 ? K.h2(8, 'بنود التسوية المصرفية غير المقيدة') + rcT : '') +
         K.h2(Math.abs(rcNet) > 0.0005 ? 9 : 8, 'الأداء شهراً بشهر', true) + mT +
         K.sig() +
+        '<h2 class="pb"><i>م</i>مرفق: كشف استلام المخزون</h2><div style="display:flex;gap:8px;justify-content:center">' + TK_STOCK.imgs.map(function (u) { return '<img src="' + u + '" alt="" style="width:48%;border:1px solid #DCE3EE;border-radius:6px">'; }).join('') + '</div>' +
         '<h2 class="pb"><i>م</i>مرفق: كشف استلام المديونية</h2><div style="text-align:center"><img src="' + TK_IMG + '" alt="" style="max-width:78%;border:1px solid #DCE3EE;border-radius:6px"></div>' + K.foot('المبيعات ومجمل الربح من فواتير سراج · صافي الربح من دليل الحسابات · ' + CF_NOTE) + '</div>';
     }

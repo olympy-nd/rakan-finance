@@ -3,7 +3,7 @@
     CAT_INFO.eval = ['التدفقات النقدية والتقييم الشامل وموقف الموردين', 'M3 3v18h18M7 15l4-4 3 3 5-6'];
 
     /* ---------- بيانات الاستلام وبنود التسوية غير المقيدة: تُحفظ مع إعدادات المناديب (ext) لأن الخادم يحفظها كما هي ---------- */
-    var EV_DEF = { tk: { d: '2026-01-31', cust: 10252271.64, stock: 22842289.627, brs: 'فرع طرابلس: 16010190001\nفرع بنغازي: 1601020', note: 'استلمت الإدارة الجديدة الشركة في يناير 2026' }, rc: [] };
+    var EV_DEF = { tk: { d: '2026-01-31', cust: 10252271.64, stock: 33562838, brs: 'فرع طرابلس: 16010190001\nفرع بنغازي: 1601020', note: 'استلمت الإدارة الجديدة الشركة في يناير 2026' }, rc: [] };
     // حساب فرع طرابلس كعميل في دفاتر الإدارة: مبيعات الإدارة له مبيعات فعلية، ويُفصل في التقارير كـ«منها فرع طرابلس»
     // الفروع كعملاء في دفاتر الإدارة: كل سطر «الاسم: رموز الحسابات» يُعامل كعميل واحد (تُدمج حساباته)
     function brList() {
@@ -32,6 +32,18 @@
     var TK_DEBT = [['مديونية الكريمية 2025', 3740603.919, 0], ['مديونية تاجوراء 2025', 3742391.971, 0], ['مديونية بنغازي 2025', 1845333.25, 0], ['مديونية سبها 2025', 606693, 0],
       ['مديونية الكريمية وتاجوراء 2026', 2697016.5, 0], ['مديونية بنغازي 2026', 130654, 0], ['تحصيلات الكريمية 2026', 0, 1817555], ['تحصيلات تاجوراء 2026', 0, 520038], ['تحصيلات بنغازي 2026', 0, 172828]];
     var TK_IMG = 'assets/takeover-debt.jpg';
+    // كشف استلام المخزون الموقّع (28/01/2026): 894,394 وحدة؛ بالسعر السابق 31,225,221، وبعد إعادة التقييم 33,562,838
+    var TK_STOCK = { q: 894394, old: 31225221, reval: 2337617, val: 33562838, d: '2026-01-28', imgs: ['assets/takeover-stock-1.jpg', 'assets/takeover-stock-2.jpg'] };
+    // من كشف الاستلام إلى رصيد المخزون في الدفاتر: بضاعة أول المدة في سراج، ثم ما بيع حتى نهاية يوم الاستلام بالتكلفة
+    function stockBridge(d) {
+      var op = 0, oq = 0, sc = 0;
+      F.D.invs.forEach(function (v) {
+        if (v.d > d) return;
+        if (v.c === OPEN_STOCK) v.lines.forEach(function (l) { op += l.tot; oq += l.qb / ((T().item[l.item] || {}).f || 1); });
+        if (v.c === SALE || v.c === SRET) v.lines.forEach(function (l) { sc += (v.c === SALE ? 1 : -1) * (l.cost || 0); });
+      });
+      return { open: op, openQ: oq, soldCost: sc };
+    }
     function evExt() {
       var x = repSet().ext || {}, tk = Object.assign({}, EV_DEF.tk, x.tk || {});
       return { tk: tk, rc: (x.rc || []).slice(), ab: Object.assign({}, x.ab || {}) };
@@ -308,7 +320,7 @@
       var rv = recvIds(), d0 = addD(from, -1);
       o.custOpen = balance(rv, null, d0).close; o.custClose = balance(rv, null, to).close;
       o.custTk = balance(rv, null, tk.d).close;
-      o.stockClose = stockTotals(to).val; o.stockBook = evStockBook(to); o.stockTkMv = stockTotals(tk.d).val; o.stockTkBook = evStockBook(tk.d); o.stockTk = o.stockTkBook !== null ? o.stockTkBook : o.stockTkMv;
+      o.stockClose = stockTotals(to).val; o.stockBook = evStockBook(to); o.stockTkMv = stockTotals(tk.d).val; o.stockTkBook = evStockBook(tk.d); o.stockTk = o.stockTkBook !== null ? o.stockTkBook : o.stockTkMv; o.sbr = stockBridge(tk.d);
       o.cashOpen = cashBal(d0); o.cashClose = cashBal(to);
       var zi = zahraIds(); o.zOpen = zi.length ? -balance(zi, null, d0).close : 0; o.zClose = zi.length ? -balance(zi, null, to).close : 0; o.zTk = zi.length ? -balance(zi, null, tk.d).close : 0;
       var py = payIds().filter(function (x) { return zi.indexOf(x) < 0; }); o.sOpen = -balance(py, null, d0).close; o.sClose = -balance(py, null, to).close;
@@ -409,6 +421,10 @@
         '<div class="scroll-x"><table class="tbl"><thead><tr><th>البيان</th><th>مدين</th><th>دائن</th></tr></thead><tbody>' + TK_DEBT.map(function (r) { return '<tr><td>' + esc(r[0]) + '</td><td class="num">' + (r[1] ? fm(r[1]) : '') + '</td><td class="num">' + (r[2] ? fm(r[2]) : '') + '</td></tr>'; }).join('') +
         '</tbody><tfoot><tr><td><b>الإجمالي</b></td><td class="num"><b>' + fm(sum(TK_DEBT, 1)) + '</b></td><td class="num"><b>' + fm(sum(TK_DEBT, 2)) + '</b></td></tr><tr><td><b>صافي المديونية</b></td><td class="num" colspan="2"><b>' + fm(sum(TK_DEBT, 1) - sum(TK_DEBT, 2)) + '</b></td></tr></tfoot></table></div>' +
         '<a href="' + TK_IMG + '" target="_blank" rel="noopener"><img src="' + TK_IMG + '" alt="كشف استلام المديونية" style="max-width:100%;width:420px;margin-top:10px;border:1px solid var(--line);border-radius:8px"></a></div>';
+      var sb0 = stockBridge(tk.d);
+      h += '<div class="card"><h2>مرجع استلام المخزون</h2><p class="small muted" style="margin:0 0 10px">كشف المخزون الموقّع بتاريخ 28/01/2026، ومطابقته مع سراج حتى نهاية يوم الاستلام.</p>' +
+        '<div class="scroll-x"><table class="tbl"><tbody>' + [['الكشف بالسعر السابق (' + fk(TK_STOCK.q) + ' وحدة)', TK_STOCK.old], ['يُضاف: فرق إعادة التقييم في الكشف', TK_STOCK.reval], ['<b>قيمة المخزون المستلم بعد التقييم</b>', TK_STOCK.val], ['بضاعة أول المدة في سراج (' + fk(sb0.openQ) + ' وحدة)', sb0.open], ['يُطرح: المبيع حتى نهاية ' + tk.d + ' بالتكلفة', -sb0.soldCost], ['<b>رصيد المخزون في الدفاتر في ' + tk.d + '</b>', sb0.open - sb0.soldCost]].map(function (r) { return '<tr><td>' + r[0] + '</td><td class="num">' + fm(r[1]) + '</td></tr>'; }).join('') + '</tbody></table></div>' +
+        '<div class="row" style="gap:8px;flex-wrap:wrap;margin-top:10px">' + TK_STOCK.imgs.map(function (u) { return '<a href="' + u + '" target="_blank" rel="noopener"><img src="' + u + '" alt="كشف استلام المخزون" style="width:200px;border:1px solid var(--line);border-radius:8px"></a>'; }).join('') + '</div></div>';
       h += '<div class="card"><h2>بنود التسوية المصرفية غير المقيدة</h2><p class="small muted" style="margin:0 0 10px">من مذكرات التسوية: تحصيلات ظهرت في المصارف ولم تُسجَّل (تُضاف لمدين الدفاتر)، ومدفوعات للزهراء ومصروفات لم تُسجَّل (تُضاف لدائن الدفاتر). لا تغيّر الدفاتر، وتظهر في التقارير كأثر «بعد التسوية».</p>' +
         (X.rc.length ? '<div class="scroll-x"><table class="tbl"><thead><tr><th>التاريخ</th><th>البند</th><th>المصرف</th><th>المبلغ</th><th>البيان</th><th></th></tr></thead><tbody>' + X.rc.map(function (x, i) {
           return '<tr><td class="num">' + esc(x.d) + '</td><td>' + esc(rcKind(x.k)[1]) + '</td><td>' + esc(x.bank || '') + '</td><td class="num">' + fm(x.v) + '</td><td>' + esc(x.note || '') + '</td><td><button class="btn ghost sm" data-rcx="' + i + '">حذف</button></td></tr>';
