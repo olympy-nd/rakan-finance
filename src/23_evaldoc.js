@@ -154,7 +154,7 @@
         var good = r.liab ? false : (r.k === 'cash');
         return '<tr' + (r.sub ? ' style="color:#5B6678"' : '') + '><td' + (r.sub ? ' style="padding-right:18px"' : ' class="pr-lbl"') + '>' + K.e(r.name) + '</td><td class="m">' + (r.tk !== null ? K.money(r.tk) : '—') + '</td><td class="m">' + (r.bk !== null ? K.money(r.bk) : '—') + '</td><td class="m b">' + K.money(r.close) + '</td><td class="m">' + (ch === null ? '—' : K.money(ch)) + '</td><td class="c">' + (ch === null || !ref ? '—' : K.dev(ch / Math.abs(ref) * 100, r.k === 'cash' ? true : r.k === 'stock' ? undefined : false)) + '</td></tr>';
       });
-      var posT = K.table(['البند', 'عند الاستلام (مُسلَّم)', 'الدفاتر عند الاستلام', 'نهاية الفترة', 'التغير', '%'], pos);
+      var posT = K.table(['البند', 'عند الاستلام (مُسلَّم)', 'الدفاتر لحظة الاستلام', 'نهاية الفترة', 'التغير', '%'], pos);
       // النشاط
       var plRows = (o.pl.rows || []).filter(function (r) { return r._lvl <= 1; }).map(function (r) { return '<tr' + (r._b ? ' class="hl"' : '') + '><td' + (r._b ? ' class="pr-lbl"' : ' style="padding-right:18px"') + '>' + K.e(r.name) + ' <span class="muted">' + K.e(r.code) + '</span></td><td class="m' + (r._b ? ' b' : '') + '">' + K.money(r.v) + '</td></tr>'; });
       var plT = K.table(['البند', 'المبلغ'], plRows, '<tr><td>' + (o.pl.net >= 0 ? 'صافي الربح' : 'صافي الخسارة') + '</td><td class="m">' + K.money(o.pl.net) + '</td></tr>');
@@ -182,15 +182,15 @@
       if (Z.ids && Z.ids.length && cov < 95) att.push('<b>مدفوعات الزهراء أقل من مشترياتها</b> (تغطية ' + K.pc(cov) + ')، فالدين للمورد الرئيسي يتراكم.');
       if (Z.ids && Z.ids.length && cov >= 100) att.push('<b>السداد للزهراء يفوق المشتريات</b> (تغطية ' + K.pc(cov) + ')، فالدين القديم يُسدَّد تدريجياً.');
       if (o.cf.net < 0) att.push('<b>صافي التدفق النقدي سالب</b> (' + K.money(o.cf.net) + '): ما خرج من النقدية أكثر مما دخل.');
-      if (Math.abs(o.custTk - tk.cust) > 1) att.push('<b>فرق بين رقم الاستلام والدفاتر للعملاء:</b> المُسلَّم ' + K.money(tk.cust) + ' والدفاتر في تاريخ الاستلام ' + K.money(o.custTk) + ' (فرق ' + K.money(o.custTk - tk.cust) + ').');
-      if (Math.abs(o.stockTk - tk.stock) > 1) att.push('<b>المخزون المستلم ' + K.money(tk.stock) + ' والدفاتر في تاريخ الاستلام ' + K.money(o.stockTk) + ':</b> منها مبيع للفروع والموزعين حتى نهاية يوم الاستلام بالتكلفة ' + K.money(o.sbr.soldCost) + '، والباقي ' + K.money(tk.stock - o.sbr.open) + ' فرق بين الكشف وبضاعة أول المدة في سراج (كميات وأسعار) يحتاج مراجعة.');
+      if (Math.abs(o.custTk - tk.cust) > 1) att.push('<b>مديونية العملاء المستلمة ' + K.money(tk.cust) + ' وما أُدخل في سراج كأرصدة افتتاحية ' + K.money(o.custTk) + ':</b> فرق ' + K.money(o.custTk - tk.cust) + '؛ يُراجع هل قُيِّدت كل مديونيات الكشف (ومنها مديونيات 2025 للكريمية وتاجوراء وبنغازي وسبها) في دفاتر الإدارة.');
+      if (Math.abs(o.stockTk - tk.stock) > 1) att.push('<b>المخزون المستلم ' + K.money(tk.stock) + ' وبضاعة أول المدة في سراج ' + K.money(o.stockTk) + ':</b> فرق ' + K.money(o.stockTk - tk.stock) + ' بين الكشف الموقّع وما أُدخل في سراج (كميات وأسعار) يحتاج مراجعة؛ أما ما وُزِّع على الفروع والعملاء من هذا المخزون فهو مبيعات الفترة.');
       if (Math.abs(rcNet) > 0.0005) att.push('<b>بنود مصرفية غير مقيدة</b> صافي أثرها ' + K.money(rcNet) + ': يلزم قيدها حتى تعكس الدفاتر الوضع الفعلي.');
       var chart = K.bars(o.months.map(function (m) { return { l: MONTHS[+m.m.slice(5, 7) - 1], v: [m.sales, m.coll, m.zPay] }; }), ['المبيعات', 'صافي التحصيل', 'المدفوع للزهراء'], 'بالألف دينار شهرياً');
       return '<div class="pro">' + K.head('تقييم شامل لنشاط الشركة', 'تقرير مرفوع إلى الإدارة العامة', 'منذ استلام الإدارة الجديدة' + (tk.note ? ' — ' + K.e(tk.note) : ''), p.from, p.to) +
         K.kpi([['صافي المبيعات', K.money(ss.net)], ['مجمل الربح', K.money(ss.profit)], ['صافي التحصيل', K.money(nc)], ['مديونية العملاء الآن', K.money(o.custClose)], ['المستحق للزهراء', K.money(zt.close)]]) +
         K.h2(1, 'الملخص التنفيذي') + K.obs(sum0) + chart +
         K.h2(2, 'نقاط تحتاج انتباه الإدارة') + K.obs(att) +
-        K.h2(3, 'المركز عند الاستلام ونهاية الفترة', true) + K.lead('«عند الاستلام» الأرقام التي سُلّمت للإدارة الجديدة (' + K.dmy(tk.d) + ')، و«الدفاتر عند الاستلام» ما في سراج في نفس التاريخ للمقارنة. للأصول (العملاء والمخزون) الزيادة تعني أموالاً محجوزة، وللخصوم (الزهراء والموردين) الزيادة تعني ديناً أكبر.') + posT +
+        K.h2(3, 'المركز عند الاستلام ونهاية الفترة', true) + K.lead('«عند الاستلام» الأرقام التي سُلّمت للإدارة الجديدة (' + K.dmy(tk.d) + ')، و«الدفاتر لحظة الاستلام» ما أُدخل في سراج كأرصدة افتتاحية قبل أي نشاط، للمقارنة. فواتير توزيع المخزون على الفروع والعملاء في يوم الاستلام تُحسب من نشاط الفترة. للأصول (العملاء والمخزون) الزيادة تعني أموالاً محجوزة، وللخصوم (الزهراء والموردين) الزيادة تعني ديناً أكبر.') + posT +
         K.h2(4, 'تفصيل مديونية العملاء عند الاستلام') + K.lead('كما في كشف «ثانياً: المديونية» الموقّع عند الاستلام (الصورة في آخر التقرير).') +
         K.table(['البيان', 'مدين', 'دائن'], TK_DEBT.map(function (r) { return '<tr><td>' + K.e(r[0]) + '</td><td class="m">' + K.mm(r[1]) + '</td><td class="m">' + K.mm(r[2]) + '</td></tr>'; }),
           '<tr><td>الإجمالي</td><td class="m">' + K.money(sum(TK_DEBT, 1)) + '</td><td class="m">' + K.money(sum(TK_DEBT, 2)) + '</td></tr><tr><td>صافي المديونية المستلمة</td><td class="m" colspan="2">' + K.money(sum(TK_DEBT, 1) - sum(TK_DEBT, 2)) + '</td></tr>') +

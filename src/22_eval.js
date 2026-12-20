@@ -35,6 +35,12 @@
     // كشف استلام المخزون الموقّع (28/01/2026): 894,394 وحدة؛ بالسعر السابق 31,225,221، وبعد إعادة التقييم 33,562,838
     var TK_STOCK = { q: 894394, old: 31225221, reval: 2337617, val: 33562838, d: '2026-01-28', imgs: ['assets/takeover-stock-1.jpg', 'assets/takeover-stock-2.jpg'] };
     // من كشف الاستلام إلى رصيد المخزون في الدفاتر: بضاعة أول المدة في سراج، ثم ما بيع حتى نهاية يوم الاستلام بالتكلفة
+    // الرصيد «لحظة الاستلام»: كل ما قبل يوم الاستلام + القيود الافتتاحية في يومه، وقبل حركات النشاط في نفس اليوم (مثل فواتير التوزيع على الفروع)
+    function tkBal(ids, d) {
+      var set = {}, v = 0; ids.forEach(function (x) { set[x] = 1; });
+      ids.forEach(function (id) { (F.D.byAcc[id] || []).forEach(function (l) { if (l.d < d || (l.d === d && l.bt === '11')) v += l.dr - l.cr; }); });
+      return v;
+    }
     function stockBridge(d) {
       var op = 0, oq = 0, sc = 0;
       F.D.invs.forEach(function (v) {
@@ -319,10 +325,10 @@
       var X = evExt(), tk = X.tk, from = p.from, to = p.to, o = { tk: tk, from: from, to: to };
       var rv = recvIds(), d0 = addD(from, -1);
       o.custOpen = balance(rv, null, d0).close; o.custClose = balance(rv, null, to).close;
-      o.custTk = balance(rv, null, tk.d).close;
-      o.stockClose = stockTotals(to).val; o.stockBook = evStockBook(to); o.stockTkMv = stockTotals(tk.d).val; o.stockTkBook = evStockBook(tk.d); o.stockTk = o.stockTkBook !== null ? o.stockTkBook : o.stockTkMv; o.sbr = stockBridge(tk.d);
+      o.custTk = tkBal(rv, tk.d); o.custTkEnd = balance(rv, null, tk.d).close;
+      o.stockClose = stockTotals(to).val; o.stockBook = evStockBook(to); o.stockTkMv = stockTotals(tk.d).val; o.stockTkBook = evStockBook(tk.d); o.sbr = stockBridge(tk.d); o.stockTk = o.sbr.open || (o.stockTkBook !== null ? o.stockTkBook : o.stockTkMv);
       o.cashOpen = cashBal(d0); o.cashClose = cashBal(to);
-      var zi = zahraIds(); o.zOpen = zi.length ? -balance(zi, null, d0).close : 0; o.zClose = zi.length ? -balance(zi, null, to).close : 0; o.zTk = zi.length ? -balance(zi, null, tk.d).close : 0;
+      var zi = zahraIds(); o.zOpen = zi.length ? -balance(zi, null, d0).close : 0; o.zClose = zi.length ? -balance(zi, null, to).close : 0; o.zTk = zi.length ? -tkBal(zi, tk.d) : 0;
       var py = payIds().filter(function (x) { return zi.indexOf(x) < 0; }); o.sOpen = -balance(py, null, d0).close; o.sClose = -balance(py, null, to).close;
       o.ss = salesStats(from, to);
       o.pl = plTree(p, 2, from, to);
@@ -330,7 +336,7 @@
       // التحصيل: كل ما دخل النقدية (الصناديق والمصارف وحسابات الحوالات) من حسابات العملاء، والمردود ما خرج لهم
       var cin = 0, cout = 0; Object.keys(o.cf.g).forEach(function (k) { if (isCustK(k)) { cin += o.cf.g[k].inn; cout += o.cf.g[k].out; } }); o.coll = cin; o.collR = cout;
       // الفروع كعملاء: نصيب كل فرع من المبيعات والتحصيل والمديونية
-      o.brs = brList().map(function (b) { var bs = salesStats(from, to, { acc: b.codes }), g = o.cf.g[b.k] || { inn: 0, out: 0 }; return { n: b.n, k: b.k, ids: b.ids, codes: b.codes, sales: bs.net, profit: bs.profit, coll: g.inn - g.out, open: balance(b.ids, null, d0).close, close: balance(b.ids, null, to).close, tk: balance(b.ids, null, tk.d).close }; });
+      o.brs = brList().map(function (b) { var bs = salesStats(from, to, { acc: b.codes }), g = o.cf.g[b.k] || { inn: 0, out: 0 }; return { n: b.n, k: b.k, ids: b.ids, codes: b.codes, sales: bs.net, profit: bs.profit, coll: g.inn - g.out, open: balance(b.ids, null, d0).close, close: balance(b.ids, null, to).close, tk: tkBal(b.ids, tk.d) }; });
       o.brOn = o.brs.length > 0; o.brSales = sum(o.brs, 'sales'); o.brClose = sum(o.brs, 'close'); o.brOpen = sum(o.brs, 'open'); o.brTk = sum(o.brs, 'tk');
       o.Z = zData(from, to);
       o.rc = { coll: rcSum(from, to, 'coll'), zahra: rcSum(from, to, 'zahra'), exp: rcSum(from, to, 'exp'), oin: rcSum(from, to, 'oin'), oout: rcSum(from, to, 'oout') };
@@ -362,7 +368,7 @@
         var o = evData(p), view = p.view || 'sum', ss = o.ss;
         var kpis = [{ l: 'صافي المبيعات', v: ss.net, t: 'money', s: o.brOn ? 'منها للفروع ' + fk(o.brSales) + ' (' + pct(o.brSales, ss.net).toFixed(0) + '%)' : ss.n + ' فاتورة' }, { l: 'مجمل الربح', v: ss.profit, t: 'money', s: pct(ss.profit, ss.net).toFixed(1) + '% هامش' }, { l: 'صافي الربح (الدفاتر)', v: o.pl.net, t: 'money', bad: o.pl.net < 0 },
           { l: 'صافي التحصيل', v: o.coll - o.collR, t: 'money' }, { l: 'المستحق للزهراء', v: o.zClose, t: 'money' }];
-        var base = { kpis: kpis, printDoc: function () { return evDocHTML(p); }, note: 'أرقام «عند الاستلام» من الإعدادات ← تقييم النشاط (أرقام ثابتة كما سلّمتها الإدارة السابقة)، وعمود «الدفاتر في تاريخ الاستلام» من قيود سراج للمقارنة · للتقرير الكامل المكتوب للإدارة اضغط «طباعة»' };
+        var base = { kpis: kpis, printDoc: function () { return evDocHTML(p); }, note: 'أرقام «عند الاستلام» من الإعدادات ← تقييم النشاط (أرقام ثابتة كما سلّمتها الإدارة السابقة)، وعمود «الدفاتر لحظة الاستلام» من سراج: القيود الافتتاحية وما قبل يوم الاستلام، قبل فواتير التوزيع على الفروع في نفس اليوم (فهي نشاط بعد الاستلام) · للتقرير الكامل المكتوب للإدارة اضغط «طباعة»' };
         if (view === 'month') {
           var rows = o.months.map(function (m) { var r0 = { _dr: 'em:' + m.m, name: monthLabel(m.m), sales: m.sales, profit: m.profit, mg: pct(m.profit, m.sales), np: m.np, coll: m.coll, cust: m.cust, zPurch: m.zPurch, zPay: m.zPay, cashNet: m.cashNet, cashClose: m.cashClose }; o.brs.forEach(function (b, i) { r0['brS' + i] = m.brS[i]; }); return r0; });
           var cols = [C('name', 'الشهر'), C('sales', 'صافي المبيعات', 'money')].concat(o.brs.map(function (b, i) { return C('brS' + i, 'منها ' + b.n, 'money'); }), [C('profit', 'مجمل الربح', 'money'), C('mg', 'الهامش', 'pct'), C('np', 'صافي الربح', 'money'), C('coll', 'صافي التحصيل', 'money'), C('cust', 'مديونية العملاء آخر الشهر', 'money'), C('zPurch', 'مشتريات الزهراء', 'money'), C('zPay', 'مدفوعات الزهراء', 'money'), C('cashNet', 'صافي التدفق النقدي', 'money'), C('cashClose', 'النقدية آخر الشهر', 'money')]);
@@ -374,7 +380,7 @@
           return withNote(Object.assign(base, { title: 'مؤشرات النشاط للفترة', cols: [C('name', 'المؤشر'), C('v', 'القيمة'), C('s', 'التفسير', 'long')], rows: r2 }), p);
         }
         var rows3 = evRows(o).map(function (r) { var ref = r.tk !== null ? r.tk : r.bk !== null ? r.bk : r.open; return { _dr: 'pos:' + r.k, _lvl: r.sub ? 1 : 0, name: r.name, tk: r.tk === null ? '' : r.tk, bk: r.bk === null ? '' : r.bk, open: r.open === null ? '' : r.open, close: r.close, ch: ref === null || ref === '' ? '' : r.close - ref, chp: ref ? (r.close - ref) / Math.abs(ref) * 100 : '' }; });
-        return withNote(Object.assign(base, { title: 'التقييم الشامل: المركز عند الاستلام ونهاية الفترة', cols: [C('name', 'البند'), C('tk', 'عند الاستلام (مُسلَّم)', 'money'), C('bk', 'الدفاتر في تاريخ الاستلام', 'money'), C('open', 'أول الفترة', 'money'), C('close', 'نهاية الفترة', 'money'), C('ch', 'التغير', 'money'), C('chp', 'التغير %', 'pct')], rows: rows3 }), p);
+        return withNote(Object.assign(base, { title: 'التقييم الشامل: المركز عند الاستلام ونهاية الفترة', cols: [C('name', 'البند'), C('tk', 'عند الاستلام (مُسلَّم)', 'money'), C('bk', 'الدفاتر لحظة الاستلام', 'money'), C('open', 'أول الفترة', 'money'), C('close', 'نهاية الفترة', 'money'), C('ch', 'التغير', 'money'), C('chp', 'التغير %', 'pct')], rows: rows3 }), p);
       } };
     function evRatios(o) {
       var ss = o.ss, nc = o.coll - o.collR, dso = ss.net > 0 ? o.custClose / (ss.net / o.days) : 0, base = nc + o.custClose;
