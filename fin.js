@@ -8774,13 +8774,14 @@
       } };
 
     /* ---------- التقييم الشامل للنشاط ---------- */
+    function evStockIds() { return Object.keys(T().acc).filter(function (id) { var a = T().acc[id]; return a.leaf && a.rootCode === '1' && /مخزون|المستودعات|بضاعة/.test(evAnc(id)); }); }
     function evStockBook(d) { var ids = Object.keys(T().acc).filter(function (id) { var a = T().acc[id]; return a.leaf && a.rootCode === '1' && /مخزون|المستودعات|بضاعة/.test(evAnc(id)); }); return ids.length ? balance(ids, null, d).close : null; }
     function evData(p) {
       var X = evExt(), tk = X.tk, from = p.from, to = p.to, o = { tk: tk, from: from, to: to };
       var rv = recvIds(), d0 = addD(from, -1);
       o.custOpen = balance(rv, null, d0).close; o.custClose = balance(rv, null, to).close;
       o.custTk = balance(rv, null, tk.d).close;
-      o.stockClose = stockTotals(to).val; o.stockBook = evStockBook(to); o.stockTk = stockTotals(tk.d).val;
+      o.stockClose = stockTotals(to).val; o.stockBook = evStockBook(to); o.stockTkMv = stockTotals(tk.d).val; o.stockTkBook = evStockBook(tk.d); o.stockTk = o.stockTkBook !== null ? o.stockTkBook : o.stockTkMv;
       o.cashOpen = cashBal(d0); o.cashClose = cashBal(to);
       var zi = zahraIds(); o.zOpen = zi.length ? -balance(zi, null, d0).close : 0; o.zClose = zi.length ? -balance(zi, null, to).close : 0; o.zTk = zi.length ? -balance(zi, null, tk.d).close : 0;
       var py = payIds().filter(function (x) { return zi.indexOf(x) < 0; }); o.sOpen = -balance(py, null, d0).close; o.sClose = -balance(py, null, to).close;
@@ -9284,6 +9285,11 @@
           var cols = DRC.mv(false).concat([C('bal', 'الرصيد', 'money')]);
           return { title: B.n + ' كعميل', how: ['حركات ' + (B.ids.length > 1 ? 'حسابات ' + esc(B.ids.map(drAcc).join(' + ')) + ' مدموجة كعميل واحد' : 'حساب ' + esc(drAcc(B.ids[0]))) + ' في دفاتر الإدارة: المدين مبيعات للفرع، والدائن ما سدّده الفرع للإدارة أو عنها.', 'الرصيد أول الفترة ' + fm(B.open) + ' ← نهاية الفترة ' + fm(B.close) + '. المبيعات للفرع من الفواتير ' + fm(B.sales) + '، والتحصيل منه ' + fm(B.coll) + '.'], cols: cols, rows: rows, total: Object.assign(drTot(rows, cols), { bal: B.close }) };
         }
+        if (k[1] === 'stockacc') {
+          var sid = evStockIds(), rs2 = sid.map(function (id) { return { code: (acc(id) || {}).code, name: accName(id), tk: balance([id], null, tk.d).close, close: balance([id], null, p.to).close, _acc: id }; }).filter(function (r) { return Math.abs(r.tk) + Math.abs(r.close) > 0.0005; });
+          var cs2 = [C('code', 'الرمز'), C('name', 'الحساب', 'long'), C('tk', 'في تاريخ الاستلام', 'money'), C('close', 'نهاية الفترة', 'money')];
+          return { title: 'حسابات المخزون في الدفاتر', how: ['أرصدة حسابات المخزون في دليل الحسابات (كل حساب نهائي في الأصول اسمه أو اسم أصله فيه «مخزون» أو «المستودعات» أو «بضاعة»).', 'في تاريخ الاستلام ' + fm(o.stockTkBook) + '، ومن حركة الأصناف ' + fm(o.stockTkMv) + '، والفرق ' + fm(o.stockTkBook - o.stockTkMv) + '.'], cols: cs2, rows: rs2, total: Object.assign(sumRow(rs2, cs2), { code: '', name: 'الإجمالي' }) };
+        }
         if (k[1] === 'stocktk' || k[1] === 'stocknow') {
           var dd = k[1] === 'stocktk' ? tk.d : p.to, sb = stockAt(dd), per = {}, nz = 0, ng = 0, firstD = '';
           F.D.moves.forEach(function (mv) { if (!firstD || mv.d < firstD) firstD = mv.d; });
@@ -9296,10 +9302,11 @@
         if (k[1] === 'stock') {
           var rs = evMonths(p.from, p.to).map(function (m) { var r = evClip(m, p.from, p.to), s = salesStats(r[0], r[1]); return { m: monthLabel(m), purch: s.purch - s.pret, cost: s.cost, end: stockTotals(r[1]).val }; });
           var cs = [C('m', 'الشهر'), C('purch', 'صافي المشتريات (فواتير)', 'money'), C('cost', 'تكلفة المبيعات', 'money'), C('end', 'المخزون آخر الشهر (حركة الأصناف)', 'money')];
-          rs.unshift({ m: 'في تاريخ الاستلام ' + tk.d + ' (اضغط للأصناف)', end: o.stockTk, _dr: 'pos:stocktk', _b: true });
+          if (o.stockTkBook !== null) rs.unshift({ m: 'في الدفاتر (حسابات المخزون) في ' + tk.d + ' — اضغط للحسابات', end: o.stockTkBook, _dr: 'pos:stockacc', _b: true });
+          rs.unshift({ m: 'من حركة الأصناف في ' + tk.d + ' — اضغط للأصناف', end: o.stockTkMv, _dr: 'pos:stocktk', _b: true });
           rs.push({ m: 'نهاية الفترة (اضغط للأصناف)', end: o.stockClose, _dr: 'pos:stocknow', _b: true });
           var tt = sumRow(rs.filter(function (r) { return !r._dr; }), cs); tt.m = 'الإجمالي'; tt.end = o.stockClose;
-          return { title: 'المخزون: كيف تغيّر', how: ['رقم الاستلام ' + fm(tk.stock) + ' ثابت من الإعدادات (كما سُلِّم). المخزون في سراج في تاريخ الاستلام من حركة الأصناف: ' + fm(o.stockTk) + '.', 'المخزون الآن = ' + (o.stockBook !== null ? 'رصيد حسابات المخزون في الدليل ' + fm(o.stockBook) + ' (ومن حركة الأصناف بالتكلفة ' + fm(o.stockClose) + ')' : 'قيمة الأصناف بالتكلفة من حركتها ' + fm(o.stockClose)) + '.', 'كل شهر: المخزون يزيد بالمشتريات وينقص بتكلفة البضاعة المباعة (ومنها ما بيع لفرع طرابلس).'], cols: cs, rows: rs, total: tt };
+          return { title: 'المخزون: كيف تغيّر', how: ['رقم الاستلام ' + fm(tk.stock) + ' ثابت من الإعدادات (كما سُلِّم). في تاريخ الاستلام: الدفاتر ' + (o.stockTkBook !== null ? fm(o.stockTkBook) : '—') + ' ومن حركة الأصناف ' + fm(o.stockTkMv) + (o.stockTkBook !== null ? ' (الفرق ' + fm(o.stockTkBook - o.stockTkMv) + ': من طريقة التقييم — الدفاتر بقيمة كل قيد، وحركة الأصناف بمتوسط التكلفة المرجّح × الكمية)' : '') + '. عمود «الدفاتر عند الاستلام» في التقرير يأخذ رقم الدفاتر.', 'المخزون الآن = ' + (o.stockBook !== null ? 'رصيد حسابات المخزون في الدليل ' + fm(o.stockBook) + ' (ومن حركة الأصناف بالتكلفة ' + fm(o.stockClose) + ')' : 'قيمة الأصناف بالتكلفة من حركتها ' + fm(o.stockClose)) + '.', 'كل شهر: المخزون يزيد بالمشتريات وينقص بتكلفة البضاعة المباعة (ومنها ما بيع لفرع طرابلس).'], cols: cs, rows: rs, total: tt };
         }
         if (k[1] === 'cash') return cfCashDrill(p, 'close');
         if (k[1] === 'zahra') return R.zahra_position.drill(p, 'z:close');

@@ -301,13 +301,14 @@
       } };
 
     /* ---------- التقييم الشامل للنشاط ---------- */
+    function evStockIds() { return Object.keys(T().acc).filter(function (id) { var a = T().acc[id]; return a.leaf && a.rootCode === '1' && /مخزون|المستودعات|بضاعة/.test(evAnc(id)); }); }
     function evStockBook(d) { var ids = Object.keys(T().acc).filter(function (id) { var a = T().acc[id]; return a.leaf && a.rootCode === '1' && /مخزون|المستودعات|بضاعة/.test(evAnc(id)); }); return ids.length ? balance(ids, null, d).close : null; }
     function evData(p) {
       var X = evExt(), tk = X.tk, from = p.from, to = p.to, o = { tk: tk, from: from, to: to };
       var rv = recvIds(), d0 = addD(from, -1);
       o.custOpen = balance(rv, null, d0).close; o.custClose = balance(rv, null, to).close;
       o.custTk = balance(rv, null, tk.d).close;
-      o.stockClose = stockTotals(to).val; o.stockBook = evStockBook(to); o.stockTk = stockTotals(tk.d).val;
+      o.stockClose = stockTotals(to).val; o.stockBook = evStockBook(to); o.stockTkMv = stockTotals(tk.d).val; o.stockTkBook = evStockBook(tk.d); o.stockTk = o.stockTkBook !== null ? o.stockTkBook : o.stockTkMv;
       o.cashOpen = cashBal(d0); o.cashClose = cashBal(to);
       var zi = zahraIds(); o.zOpen = zi.length ? -balance(zi, null, d0).close : 0; o.zClose = zi.length ? -balance(zi, null, to).close : 0; o.zTk = zi.length ? -balance(zi, null, tk.d).close : 0;
       var py = payIds().filter(function (x) { return zi.indexOf(x) < 0; }); o.sOpen = -balance(py, null, d0).close; o.sClose = -balance(py, null, to).close;
