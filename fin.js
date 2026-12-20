@@ -9188,12 +9188,14 @@
       }
       var ks = k[0] === 'ich' ? [k[1]] : CF_ORDER.filter(function (c) { return CF_CLS[c][0] === k[1]; });
       var ids = Object.keys(I.per).filter(function (a) { return ks.indexOf(cfClass(a)) >= 0 && Math.abs(I.per[a]) > 0.0005; });
-      var rows2 = ids.map(function (a) { var b = balance([a], p.from, p.to); return { code: (acc(a) || {}).code, name: accName(a), cls: CF_CLS[cfClass(a)][1], open: b.open, close: b.close, v: I.per[a], _acc: a }; }).sort(function (a, b) { return Math.abs(b.v) - Math.abs(a.v); });
-      var cols2 = [C('code', 'الرمز'), C('name', 'الحساب', 'long'), C('cls', 'البند'), C('open', 'رصيد أول المدة (مدين+)', 'money'), C('close', 'رصيد آخر المدة (مدين+)', 'money'), C('v', 'الأثر على النقدية', 'money')];
+      // أول المدة يشمل الأرصدة الافتتاحية المقيدة داخل الفترة، فيكون: الأثر = −(آخر المدة − أول المدة) بالضبط
+      var opnIn = {}; T().jl.forEach(function (l) { if (l.bt === '11' && l.d >= p.from && l.d <= p.to) opnIn[l.a] = (opnIn[l.a] || 0) + l.dr - l.cr; });
+      var rows2 = ids.map(function (a) { var b = balance([a], p.from, p.to), o0 = b.open + (opnIn[a] || 0); return { code: (acc(a) || {}).code, name: accName(a), cls: CF_CLS[cfClass(a)][1], open: o0, close: b.close, dlt: b.close - o0, v: I.per[a], _acc: a }; }).sort(function (a, b) { return Math.abs(b.v) - Math.abs(a.v); });
+      var cols2 = [C('code', 'الرمز'), C('name', 'الحساب', 'long'), C('cls', 'البند'), C('open', 'أول المدة', 'money'), C('close', 'آخر المدة', 'money'), C('dlt', 'الزيادة (النقص) في الرصيد', 'money'), C('v', 'الأثر على النقدية', 'money')];
       var tv = sum(rows2, 'v'), extra = k[1] === 'op' ? ' + صافي الربح ' + fm(I.np) + ' = ' + fm(I.np + tv) : '';
       return { title: k[0] === 'ich' ? (IND_LBL[k[1]] || CF_CLS[k[1]][1]) : CF_SEC.filter(function (s) { return s[0] === k[1]; })[0][1],
-        how: ['الأثر على النقدية = (الدائن − المدين) على هذه الحسابات في الفترة، بلا القيود الافتتاحية.', 'زيادة رصيد مدين (عملاء، مخزون، سلف) تعني نقدية محجوزة فتظهر سالبة، وزيادة رصيد دائن (موردون) تعني نقدية لم تُدفع بعد فتظهر موجبة.', '<b>المجموع ' + fm(tv) + extra + '</b>'],
-        cols: cols2, rows: rows2, total: { code: '', name: 'الإجمالي', v: tv } };
+        how: ['الأثر على النقدية = (الدائن − المدين) على هذه الحسابات في الفترة، بلا القيود الافتتاحية = عكس إشارة التغير في الرصيد (آخر المدة − أول المدة). «أول المدة» يشمل الأرصدة الافتتاحية المقيدة داخل الفترة. الأرصدة بإشارة الدفاتر: المدين موجب والدائن سالب.', 'زيادة رصيد مدين (عملاء، مخزون، سلف) تعني نقدية محجوزة فتظهر سالبة، وزيادة رصيد دائن (موردون) تعني نقدية لم تُدفع بعد فتظهر موجبة.', '<b>المجموع ' + fm(tv) + extra + '</b>'],
+        cols: cols2, rows: rows2, total: Object.assign(sumRow(rows2, cols2), { code: '', name: 'الإجمالي', cls: '' }) };
     };
 
     /* --- موقف الزهراء --- */
