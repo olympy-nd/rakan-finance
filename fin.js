@@ -8494,11 +8494,12 @@
         out.push({ i: out.length, n: n || accName(did || ids[0]), codes: cs, ids: ids, k: 'brc' + out.length, did: did || ids[0] });
       });
       // في العرض الموحّد: الفرع الذي له دفاتر في المنظومة (مثل فرع طرابلس) ليس عميلاً بل جهة داخلية، فلا يُكرَّر تحصيله
-      if (F.D.br === '*') { var sysN = {}; branches().forEach(function (b) { sysN[nrmName(b.name)] = 1; }); out = out.filter(function (b) { return !sysN[nrmName(b.n)]; }); out.forEach(function (b, i) { b.i = i; b.k = 'brc' + i; }); }
+      if (F.D.br === '*') { var sysN = {}; branches().forEach(function (b) { sysN[nrmName(b.name)] = 1; }); out = out.filter(function (b) { return !sysN[nrmName(b.n)]; }); out.forEach(function (b, i) { b.i = i; }); }
+      // مفتاح البند ثابت حسب ترتيب الفرع في الإعدادات (لا يتغير بين العروض) حتى لا يأخذ فرع اسم فرع آخر
       out.forEach(function (b) {
         CF_CLS[b.k] = ['op', 'المقبوضات من ' + b.n, b.n + ' عميل للإدارة: ما سدّده لها أو دفعه عنها'];
         IND_LBL[b.k] = 'النقص (الزيادة) في رصيد ' + b.n;
-        if (CF_ORDER.indexOf(b.k) < 0) CF_ORDER.splice(CF_ORDER.indexOf('cust') + 1 + b.i, 0, b.k);
+        if (CF_ORDER.indexOf(b.k) < 0) CF_ORDER.splice(CF_ORDER.indexOf('cust') + 1 + Number(b.k.slice(3)), 0, b.k);
       });
       return (F.cache.evBrL = out);
     }
