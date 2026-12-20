@@ -173,6 +173,21 @@
       var sysE = cfSysColl(from, to).e;
       out.forEach(function (o) { var s = sysE[o.e]; if (s) { o.sc = 1; if (o.v > 0 && s.cus[o.a] && !isCustK(o.k)) { o.k0 = o.k; o.k = 'cust'; } } else if (o.k === 'cust' && o.v > 0) o.k = 'custx'; });
       if (F.D.br === '*') out = out.concat(cfBrColl(from, to, out, sysE));
+      // بند تحصيل واحد بالصافي = رقم لوحة المؤشرات:
+      // 1) تحصيل الفروع المعاملة كعملاء (مثل بنغازي) يُضم لبند التحصيل
+      out.forEach(function (o) { if (o.sc && o.v > 0 && /^brc\d/.test(o.k) && sysE[o.e] && sysE[o.e].cus[o.a]) { o.k0 = o.k; o.k = 'cust'; } });
+      // 2) ما زاد في القيد على مبلغ التحصيل بالقاعدة يُنقل لـ«مقبوضات أخرى على حسابات العملاء»
+      var inE = {}; out.forEach(function (o) { if (o.sc && !o.gaE && o.k === 'cust' && o.v > 0) (inE[o.e] = inE[o.e] || []).push(o); });
+      Object.keys(inE).forEach(function (e) { var t = sum(inE[e], 'v'), a = sysE[e].amt; if (t - a > 0.0005) { var f = (t - a) / t; inE[e].forEach(function (o) { var x = o.v * f; o.v -= x; out.push({ e: o.e, d: o.d, no: o.no, bt: o.bt, btn: o.btn, ed: o.ed, a: o.a, v: x, k: 'custx' }); }); } });
+      // 3) تحصيل للإدارة سُجّل على حساب فرع (مثل «فرع طرابلس» المعرّف بنكاً): الفرع استلمه وحوّله ضمن تحويلاته، فيُنقل من بند الفرع إلى التحصيل (صافي النقدية لا يتغير)
+      var got = {}; out.forEach(function (o) { if (o.gaE) got[o.gaE] = (got[o.gaE] || 0) + o.v; else if (o.sc && o.k === 'cust' && o.v > 0) got[o.e] = (got[o.e] || 0) + o.v; });
+      var brAll = {}; brIds().forEach(function (x) { brAll[x] = 1; }); var itr = interIds();
+      Object.keys(sysE).forEach(function (e) {
+        var x = sysE[e], r = x.amt - (got[e] || 0), ba = x.l.acc; if (r <= 0.0005 || !(brAll[ba] || itr[ba])) return;
+        var bk = cfClass(ba), nt = ' · تحصيل للإدارة استلمه ' + accName(ba);
+        out.push({ e: e, d: x.l.d, no: x.l.no, bt: x.l.bt, btn: x.l.btn, ed: (x.l.ed || '') + nt, a: x.l.cmain, v: r, k: 'cust', gaE: e, viaBr: 1 });
+        out.push({ e: e, d: x.l.d, no: x.l.no, bt: x.l.bt, btn: x.l.btn, ed: (x.l.ed || '') + nt + ' (يُطرح من بند الفرع)', a: ba, v: -r, k: bk, viaBr: 1 });
+      });
       return (F.cache[key] = out);
     }
     // العرض الموحّد: تحصيل للإدارة سُجّل في دفاترها على حساب الفرع، واستلمه الفرع في بنكه مقابل حساب الإدارة
@@ -289,7 +304,9 @@
         });
         rows2.push({ name: 'صافي التدفق النقدي للفترة', inn: S0.inn, out: S0.out, net: S0.net, _b: true, _dr: 'net' }, { name: 'رصيد النقدية آخر المدة', net: S0.close, _b: true, _dr: 'close' });
         var CR = cfCollRec(p.from, p.to);
-        rows2.push({ name: 'مطابقة التحصيل مع لوحة المؤشرات', _b: true, _hl: true, _dr: 'crec:all' }, { name: 'التحصيل في المنظومة (نفس رقم لوحة المؤشرات)', net: CR.sys, _lvl: 1, _dr: 'crec:all' }, { name: 'منه دخل النقدية وظهر في بنود التحصيل أعلاه', net: CR.cf, _lvl: 1, _dr: 'crec:in' });
+        var viaBr = sum(S0.L.filter(function (o) { return o.viaBr && o.k === 'cust'; }), 'v');
+        rows2.push({ name: 'مطابقة التحصيل مع لوحة المؤشرات', _b: true, _hl: true, _dr: 'crec:all' }, { name: 'التحصيل في المنظومة (نفس رقم لوحة المؤشرات)', net: CR.sys, _lvl: 1, _dr: 'crec:all' }, { name: 'بند التحصيل في هذه القائمة' + (Math.abs(CR.gap) < 0.5 ? ' ✓ مطابق' : ''), net: CR.cf, _lvl: 1, _dr: 'crec:in' });
+        if (viaBr > 0.5) rows2.push({ name: 'منه تحصيل للإدارة استلمه فرع ثم حوّله ضمن تحويلاته (طُرح من بند الفرع)', net: viaBr, _lvl: 2, _dr: 'crec:via' });
         if (Math.abs(CR.gap) > 0.5) rows2.push({ name: F.D.br === '' ? 'تحصيل للإدارة دخل حساب الفرع (استلمه الفرع) أو حساباً غير نقدي' : 'تحصيل للإدارة غير نقدي (لم يدخل بنكاً ولا صندوقاً)', net: CR.gap, _lvl: 1, _dr: 'crec:gap' });
         var cols2 = [C('name', 'البند'), C('inn', 'داخل', 'money'), C('out', 'خارج', 'money'), C('net', 'الصافي', 'money'), C('n', 'عدد القيود', 'int')];
         return withNote(Object.assign(base, { title: 'قائمة التدفقات النقدية — الطريقة المباشرة', cols: cols2, rows: rows2 }), p);
