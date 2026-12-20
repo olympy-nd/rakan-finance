@@ -9334,6 +9334,8 @@
       if (k[0] === 'brx') {
         var BX = o.brs[+k[1]], cs0 = {}; cashIds().forEach(function (x) { cs0[x] = 1; });
         var bset0 = {}; BX.ids.forEach(function (x) { bset0[x] = 1; });
+        var rvS = {}; recvIds().forEach(function (x) { rvS[x] = 1; });
+        var TYN = { pay: 'أولاً: دفعات عن الإدارة (الفرع دفع من نقديته التزامات أو مصروفات للإدارة)', com: 'ثانياً: عمولات وتخفيضات منحتها الإدارة للفرع (مصروف على الإدارة، ليست سداداً)', cust: 'ثالثاً: تحويل مديونية إلى حسابات عملاء آخرين', pur: 'رابعاً: مقاصة بالمشتريات (الإدارة اشترت من الفرع)' }, TYS = { pay: 'دفع عن الإدارة', com: 'عمولات وتخفيضات', cust: 'تحويل لعميل آخر', pur: 'مقاصة مشتريات' };
         var items = [];
         BX.ids.forEach(function (id) { (F.D.byAcc[id] || []).forEach(function (l) {
           if (!(l.cr > 0.0005) || l.d < p.from || l.d > p.to || l.bt === '11') return;
@@ -9342,20 +9344,27 @@
           if (/مرتجع/.test(l.btn || '')) return;
           var cp = ent.filter(function (x) { return x.dr > 0.0005 && !bset0[x.a]; });
           var pa = cp.length ? (acc(cp[0].a) || {}).parent : '';
-          items.push({ l: l, cp: cp, pid: pa || '-' });
+          var big = cp.slice().sort(function (a, b) { return b.dr - a.dr; })[0], bn = big ? accName(big.a) + ' ' + accName((acc(big.a) || {}).parent || '') : '';
+          var ty = /شراء|مشتريات/.test((l.btn || '') + ' ' + drDoc(l)) ? 'pur' : /الوكلاء|الموزعين|تخفيض|خصم مسموح|خصومات/.test(bn) ? 'com' : big && rvS[big.a] ? 'cust' : 'pay';
+          items.push({ l: l, cp: cp, pid: pa || '-', ty: ty });
         }); });
         if (k.length === 2) {
-          var gg = {}; items.forEach(function (it) { var g = gg[it.pid] || (gg[it.pid] = { v: 0, n: 0 }); g.v += it.l.cr; g.n++; });
-          var rows0 = [{ name: '◂ كل الحركات في جدول واحد (للتصدير إلى Excel)', n: items.length, v: '', _dr: 'brx:' + k[1] + ':*', _b: true }];
-          var rows = Object.keys(gg).map(function (pid) { return { name: pid === '-' ? 'بلا حساب مقابل' : accName(pid) + ' (' + (acc(pid) || {}).code + ')', n: gg[pid].n, v: gg[pid].v, _dr: 'brx:' + k[1] + ':' + pid }; }).sort(function (a, b) { return b.v - a.v; });
-          var cols = [C('name', 'الحساب المقابل (المجموعة)', 'long'), C('n', 'عدد الحركات', 'int'), C('v', 'المبلغ', 'money')];
-          rows = rows0.concat(rows);
-          return { title: 'تسويات ' + BX.n + ' غير النقدية', how: ['كل مبلغ دائن على حساب ' + BX.n + ' خفّض دينه دون أن تدخل نقدية للإدارة: دفع عنها للزهراء أو لموظفين أو موردين، أو مصروفات وأصول قُيِّدت عليه. مرتجعات المبيع مستبعدة لأنها ليست سداداً.', 'لا تُحسب تحصيلاً في التقرير الآن. اضغط على أي مجموعة لرؤية حركاتها والحكم عليها.', '<b>المجموع ' + fm(sum(rows, function (r) { return Number(r.v) || 0; })) + '</b> من ' + fk(items.length) + ' حركة.'], cols: cols, rows: rows, total: { name: 'الإجمالي', n: items.length, v: sum(rows, function (r) { return Number(r.v) || 0; }) } };
+          var cols = [C('name', 'النوع / الحساب المقابل (المجموعة)', 'long'), C('n', 'عدد الحركات', 'int'), C('v', 'المبلغ', 'money')];
+          var rows = [{ name: '◂ كل الحركات في جدول واحد (للتصدير إلى Excel)', n: items.length, v: '', _dr: 'brx:' + k[1] + ':*', _b: true }], tot = 0, sm = [];
+          ['pay', 'com', 'cust', 'pur'].forEach(function (t) {
+            var its = items.filter(function (it) { return it.ty === t; }); if (!its.length) return;
+            var tv = sum(its, function (it) { return it.l.cr; }); tot += tv; sm.push(TYS[t] + ' ' + fm(tv));
+            rows.push({ name: TYN[t], n: its.length, v: tv, _dr: 'brx:' + k[1] + ':t' + t, _b: true });
+            var gg = {}; its.forEach(function (it) { var g = gg[it.pid] || (gg[it.pid] = { v: 0, n: 0 }); g.v += it.l.cr; g.n++; });
+            Object.keys(gg).map(function (pid) { return { name: '    ' + (pid === '-' ? 'بلا حساب مقابل' : accName(pid) + ' (' + (acc(pid) || {}).code + ')'), n: gg[pid].n, v: gg[pid].v, _dr: 'brx:' + k[1] + ':g' + t + ':' + pid }; }).sort(function (a, b) { return b.v - a.v; }).forEach(function (r) { rows.push(r); });
+          });
+          return { title: 'تسويات ' + BX.n + ' غير النقدية', how: ['كل مبلغ دائن على حساب ' + BX.n + ' خفّض دينه دون أن تدخل نقدية للإدارة. مرتجعات المبيع مستبعدة لأنها ليست سداداً. ولا شيء منها يُحسب تحصيلاً.', 'مقسّمة إلى أنواع: <b>' + esc(sm.join(' · ')) + '</b>.', 'النوع يُحدَّد من الحساب المقابل الأكبر في القيد: حسابات عمولات أو تخفيضات الوكلاء والموزعين ← عمولات؛ حساب عميل ← تحويل مديونية؛ فاتورة شراء ← مقاصة؛ والباقي دفع عن الإدارة. اضغط على أي سطر لرؤية حركاته.', '<b>المجموع ' + fm(tot) + '</b> من ' + fk(items.length) + ' حركة.'], cols: cols, rows: rows, total: { name: 'الإجمالي', n: items.length, v: tot } };
         }
-        var sel = k[2] === '*' ? items : items.filter(function (it) { return it.pid === k[2]; });
-        var rows2 = drSort(sel.map(function (it) { var l = it.l; return { d: l.d, doc: drDoc(l), grp: it.pid === '-' ? 'بلا حساب مقابل' : accName(it.pid) + ' (' + (acc(it.pid) || {}).code + ')', acc: it.cp.map(function (x) { return drAcc(x.a); }).join(' + '), ed: l.ld || l.ed || '', v: l.cr, user: l.u ? userName(l.u) : '', _acc: it.cp.length ? it.cp[0].a : '' }; }));
-        var cols2 = [C('d', 'التاريخ'), C('doc', 'السند')].concat(k[2] === '*' ? [C('grp', 'المجموعة')] : [], [C('acc', 'الحساب المقابل', 'long'), C('ed', 'البيان', 'long'), C('v', 'المبلغ', 'money'), C('user', 'المستخدم')]);
-        return { title: 'تسويات ' + BX.n + ': ' + (k[2] === '*' ? 'كل الحركات' : k[2] === '-' ? 'بلا حساب مقابل' : accName(k[2])), how: ['الحركات الدائنة على حساب ' + BX.n + ' مقابل هذه المجموعة. اضغط على أي حركة لفتح كشف حسابها.'], cols: cols2, rows: rows2, total: { d: 'الإجمالي', doc: '', v: sum(rows2, 'v') } };
+        var k2 = k.slice(2).join(':'), tyF = /^t/.test(k2) ? k2.slice(1) : /^g/.test(k2) ? k2.slice(1, k2.indexOf(':')) : '', pidF = /^g/.test(k2) ? k2.slice(k2.indexOf(':') + 1) : /^t/.test(k2) || k2 === '*' ? null : k2;
+        var sel = items.filter(function (it) { return (!tyF || it.ty === tyF) && (pidF === null || it.pid === pidF); });
+        var rows2 = drSort(sel.map(function (it) { var l = it.l; return { d: l.d, doc: drDoc(l), grp: it.pid === '-' ? 'بلا حساب مقابل' : accName(it.pid) + ' (' + (acc(it.pid) || {}).code + ')', acc: it.cp.map(function (x) { return drAcc(x.a); }).join(' + '), ed: l.ld || l.ed || '', ty: TYS[it.ty], v: l.cr, user: l.u ? userName(l.u) : '', _acc: it.cp.length ? it.cp[0].a : '' }; }));
+        var cols2 = [C('d', 'التاريخ'), C('doc', 'السند')].concat(!tyF ? [C('ty', 'النوع')] : [], pidF === null ? [C('grp', 'المجموعة')] : [], [C('acc', 'الحساب المقابل', 'long'), C('ed', 'البيان', 'long'), C('v', 'المبلغ', 'money'), C('user', 'المستخدم')]);
+        return { title: 'تسويات ' + BX.n + ': ' + (k2 === '*' ? 'كل الحركات' : (tyF ? TYS[tyF] : '') + (pidF === null ? '' : (tyF ? ' · ' : '') + (pidF === '-' ? 'بلا حساب مقابل' : accName(pidF)))), how: ['الحركات الدائنة على حساب ' + BX.n + ' مقابل هذه المجموعة. اضغط على أي حركة لفتح كشف حسابها.'], cols: cols2, rows: rows2, total: { d: 'الإجمالي', doc: '', v: sum(rows2, 'v') } };
       }
       if (k[0] === 'pos') {
         if (k[1] === 'cust') return custTable(recvIds(), 'مديونية العملاء: لكل حساب', ['رقم الاستلام ' + fm(tk.cust) + ' ثابت من كشف الاستلام الموقّع (' + fm(sum(TK_DEBT, 1)) + ' مدين − ' + fm(sum(TK_DEBT, 2)) + ' تحصيلات).', 'الدفاتر لحظة الاستلام ' + fm(o.custTk) + ' (القيود الافتتاحية وكل ما قبل ' + tk.d + '، قبل فواتير التوزيع في نفس اليوم؛ وبعدها ' + fm(o.custTkEnd) + ')، ونهاية الفترة ' + fm(o.custClose) + ': مجموع أرصدة كل حسابات العملاء في الدليل' + (bi.length ? '، ومنها حسابات الفروع' : '') + '.']);
@@ -9365,7 +9374,7 @@
           var bxIdx = k[1].slice(2);
           rows.forEach(function (r) { run += (Number(r.inn) || 0) - (Number(r.out) || 0); r.bal = run; });
           var cols = DRC.mv(false).concat([C('bal', 'الرصيد', 'money')]);
-          rows.unshift({ d: '', doc: '', acc: '◂ تسويات الفرع غير النقدية (اضغط)', ed: 'ما خفّض دين الفرع دون نقدية: دفعات عن الإدارة للزهراء والموظفين والموردين وغيرها', _dr: 'brx:' + bxIdx, _b: true });
+          rows.unshift({ d: '', doc: '', acc: '◂ تسويات الفرع غير النقدية (اضغط)', ed: 'ما خفّض دين الفرع دون نقدية، مقسّماً: دفع عن الإدارة · عمولات وتخفيضات · تحويل لعميل آخر · مقاصة مشتريات', _dr: 'brx:' + bxIdx, _b: true });
           return { title: B.n + ' كعميل', how: ['حركات ' + (B.ids.length > 1 ? 'حسابات ' + esc(B.ids.map(drAcc).join(' + ')) + ' مدموجة كعميل واحد' : 'حساب ' + esc(drAcc(B.ids[0]))) + ' في دفاتر الإدارة: المدين مبيعات للفرع، والدائن ما سدّده الفرع للإدارة أو عنها.', 'الرصيد أول الفترة ' + fm(B.open) + ' ← نهاية الفترة ' + fm(B.close) + '. المبيعات للفرع من الفواتير ' + fm(B.sales) + '، والتحصيل منه ' + fm(B.coll) + '.'], cols: cols, rows: rows, total: Object.assign(drTot(rows, cols), { bal: B.close }) };
         }
         if (k[1] === 'stockacc') {
