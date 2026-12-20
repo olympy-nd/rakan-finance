@@ -134,7 +134,7 @@
     }
     function drTopCust(p, f, xset, title, how) {
       var g = {};
-      facts('s', p.from, p.to, f).forEach(function (x) { var ck = x.v.ck; if (xset && xset[ck]) return; var r = g[ck] || (g[ck] = { name: x.v.name, net: 0, profit: 0, inv: {}, _acc: acc(ck) ? ck : '' }); r.net += x.s * x.val; r.profit += x.s * x.profit; r.inv[x.v.id] = 1; });
+      facts('s', p.from, p.to, f).forEach(function (x) { var ck = x.v.ck; if (xset && xset[ck]) return; ck = brDisp(ck); var r = g[ck] || (g[ck] = { name: acc(ck) ? accName(ck) : x.v.name, net: 0, profit: 0, inv: {}, _acc: acc(ck) ? ck : '' }); r.net += x.s * x.val; r.profit += x.s * x.profit; r.inv[x.v.id] = 1; });
       var rows = Object.keys(g).map(function (k) { var r = g[k]; return { name: r.name, net: r.net, profit: r.profit, mg: pct(r.profit, r.net), n: Object.keys(r.inv).length, _acc: r._acc }; }).sort(function (a, b) { return b.net - a.net; });
       var cols = [C('name', 'العميل', 'long'), C('net', 'صافي المبيعات', 'money'), C('profit', 'مجمل الربح', 'money'), C('mg', 'الهامش', 'pct'), C('n', 'الفواتير', 'int')];
       var t = sumRow(rows, cols); t.name = 'الإجمالي'; t.mg = pct(t.profit, t.net);

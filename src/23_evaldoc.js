@@ -78,10 +78,10 @@
       var ks2 = CF_ORDER.filter(function (k) { return S0.g[k]; });
       var mcat = K.table(['البند'].concat(ms.map(function (m) { return MONTHS[+m.slice(5, 7) - 1]; }), ['الإجمالي']), ks2.map(function (k) { return '<tr><td class="pr-lbl">' + K.e(CF_CLS[k][1]) + '</td>' + mcls.map(function (o) { return '<td class="m">' + (Math.abs(o[k]) > 0.0005 ? '<span class="num" dir="ltr">' + K.n0(Math.round(o[k])) + '</span>' : '—') + '</td>'; }).join('') + '<td class="m b"><span class="num" dir="ltr">' + K.n0(Math.round(g(k))) + '</span></td></tr>'; }), null, 'd');
       // أهم الحسابات المقابلة
-      var accAll = {}; S0.L.forEach(function (o) { accAll[o.a] = (accAll[o.a] || 0) + o.v; });
+      var accAll = {}; S0.L.forEach(function (o) { var da = brDisp(o.a); accAll[da] = (accAll[da] || 0) + o.v; });
       var topIn = Object.keys(accAll).filter(function (a) { return accAll[a] > 0; }).sort(function (a, b) { return accAll[b] - accAll[a]; }).slice(0, 8);
       var topOut = Object.keys(accAll).filter(function (a) { return accAll[a] < 0; }).sort(function (a, b) { return accAll[a] - accAll[b]; }).slice(0, 8);
-      var tl = function (list) { return K.table(['الحساب', 'البند', 'المبلغ'], list.map(function (a) { return '<tr><td>' + K.e(accName(a)) + ' <span class="muted">' + K.e((acc(a) || {}).code) + '</span></td><td>' + K.e(CF_CLS[cfClass(a)][1]) + '</td><td class="m b">' + K.money(Math.abs(accAll[a])) + '</td></tr>'; })); };
+      var tl = function (list) { return K.table(['الحساب', 'البند', 'المبلغ'], list.map(function (a) { return '<tr><td>' + K.e(accName(a)) + ' <span class="muted">' + K.e((acc(a) || {}).code) + '</span></td><td>' + K.e(CF_CLS[cfClass(F.D.byAcc[a] ? a : (brList().filter(function (b) { return b.did === a; })[0] || { ids: [a] }).ids[0])][1]) + '</td><td class="m b">' + K.money(Math.abs(accAll[a])) + '</td></tr>'; })); };
       // الملخص المكتوب
       var opN = secNet.op, srcs = CF_ORDER.filter(function (k) { return g(k) > 0; }).sort(function (a, b) { return g(b) - g(a); }), uses = CF_ORDER.filter(function (k) { return g(k) < 0; }).sort(function (a, b) { return g(a) - g(b); });
       var MA = M.filter(function (x) { return x.inn + x.out > 0.0005; }), best = MA.slice().sort(function (a, b) { return b.net - a.net; })[0], worst = MA.slice().sort(function (a, b) { return a.net - b.net; })[0];
