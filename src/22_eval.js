@@ -250,7 +250,31 @@
       var open = cashBal(addD(from, -1)), close = cashBal(to);
       var cs = {}; cashIds().forEach(function (x) { cs[x] = 1; });
       var opn = sum(T().jl.filter(function (l) { return l.bt === '11' && l.d >= from && l.d <= to && cs[l.a]; }), function (l) { return l.dr - l.cr; });
-      return { g: g, inn: inn, out: out, net: inn - out, open: open + opn, close: close, L: L };
+      var R0 = { g: g, inn: inn, out: out, net: inn - out, open: open + opn, close: close, L: L };
+      cfBrCollView(R0, from, to);
+      return R0;
+    }
+    // عرض «الإدارة العامة»: تحصيل كل فرع له دفاتر في المنظومة (مثل فرع طرابلس) يظهر تحصيلاً بإجماليه كما في تقييم النشاط،
+    // ويقابله سطر «ما احتفظ به الفرع أو صرفه من تحصيله» = تحصيله − صافي ما حوّله للإدارة؛ فصافي النقدية لا يتغير
+    function cfBrCollView(R0, from, to) {
+      R0.brv = [];
+      if (F.D.br !== '') return;
+      var sysB = {}; branches().forEach(function (b) { if (b.code) sysB[nrmName(b.name)] = b; });
+      brList().forEach(function (b) {
+        var sb = sysB[nrmName(b.n)], x = R0.g[b.k]; if (!sb) return;
+        var tc = withBr(sb.code, function () { return collections(from, to); }), net = x ? x.inn - x.out : 0;
+        if (!(tc > 0.0005) && !x) return;
+        var kc = 'brcol' + b.k.slice(3), kr = 'brret' + b.k.slice(3);
+        CF_CLS[kc] = ['op', 'تحصيل ' + b.n + ' من عملائه', 'بقاعدة التحصيل نفسها في دفاتر ' + b.n + ' (مثل لوحة المؤشرات)؛ الفرع يورّد تحصيله للإدارة'];
+        CF_CLS[kr] = ['op', 'ناقص: ما احتفظ به ' + b.n + ' أو صرفه من تحصيله', 'تحصيل الفرع − صافي ما حوّله للإدارة نقداً (' + fm(net) + '): صرفه الفرع عن الإدارة أو على نشاطه أو بقي رصيداً لديه'];
+        [kc, kr].forEach(function (k, j) { if (CF_ORDER.indexOf(k) < 0) CF_ORDER.splice(CF_ORDER.indexOf('cust') + 1 + j, 0, k); });
+        if (x) { R0.inn -= x.inn; R0.out -= x.out; delete R0.g[b.k]; }
+        R0.g[kc] = { k: kc, inn: tc, out: 0, n: {}, acc: {}, syn: 1 };
+        R0.g[kr] = { k: kr, inn: 0, out: tc - net, n: {}, acc: {}, syn: 1 };
+        if (tc - net < 0) { R0.g[kr].out = 0; R0.g[kr].inn = net - tc; }
+        R0.inn += tc + R0.g[kr].inn; R0.out += R0.g[kr].out;
+        R0.brv.push({ b: b, code: sb.code, tc: tc, net: net, xin: x ? x.inn : 0, xout: x ? x.out : 0, kc: kc, kr: kr });
+      });
     }
 
     /* ---------- أدوات العرض ---------- */
@@ -299,7 +323,8 @@
           rows2.push({ name: sec[1], inn: si, out: so, net: si - so, _b: true, _hl: true, _dr: 'sec:' + sec[0] });
           ks.forEach(function (k) {
             var g = S0.g[k];
-            rows2.push({ name: CF_CLS[k][1], inn: g.inn, out: g.out, net: g.inn - g.out, n: Object.keys(g.n).length, _lvl: 1, _b: view === 'acc', _dr: 'cls:' + k });
+            if (k === 'cust' && S0.brv.length) rows2.push({ name: 'إجمالي التحصيل (الإدارة العامة + الفروع)', inn: g.inn + sum(S0.brv, 'tc'), out: g.out, net: g.inn - g.out + sum(S0.brv, 'tc'), _lvl: 1, _b: true, _dr: 'crec:all' });
+            rows2.push({ name: k === 'cust' && S0.brv.length ? 'تحصيل الإدارة العامة' : CF_CLS[k][1], inn: g.inn, out: g.out, net: g.inn - g.out, n: Object.keys(g.n).length, _lvl: 1, _b: view === 'acc', _dr: 'cls:' + k });
             if (view === 'acc') Object.keys(g.acc).sort(function (a, b) { return Math.abs(g.acc[b]) - Math.abs(g.acc[a]); }).forEach(function (a) {
               var v = g.acc[a]; rows2.push({ name: accName(a) + ' (' + (acc(a) || {}).code + ')', net: v, inn: v > 0 ? v : '', out: v < 0 ? -v : '', _lvl: 2, _acc: a, _dr: 'cacc:' + a });
             });
@@ -309,6 +334,8 @@
         var CR = cfCollRec(p.from, p.to);
         var viaBr = sum(S0.L.filter(function (o) { return o.viaBr && o.k === 'cust'; }), 'v');
         rows2.push({ name: 'مطابقة التحصيل مع لوحة المؤشرات', _b: true, _hl: true, _dr: 'crec:all' }, { name: 'التحصيل في المنظومة (نفس رقم لوحة المؤشرات)', net: CR.sys, _lvl: 1, _dr: 'crec:all' }, { name: 'بند التحصيل في هذه القائمة' + (Math.abs(CR.gap) < 0.5 ? ' ✓ مطابق' : ''), net: CR.cf, _lvl: 1, _dr: 'crec:in' });
+        S0.brv.forEach(function (v) { rows2.push({ name: 'تحصيل ' + v.b.n + ' (من دفاتره)', net: v.tc, _lvl: 1, _dr: 'cls:' + v.kc }); });
+        if (S0.brv.length) rows2.push({ name: 'إجمالي التحصيل (مثل تقييم النشاط)', net: CR.sys + sum(S0.brv, 'tc'), _lvl: 1, _b: true });
         if (viaBr > 0.5) rows2.push({ name: 'منه تحصيل للإدارة استلمه فرع ثم حوّله ضمن تحويلاته (طُرح من بند الفرع)', net: viaBr, _lvl: 2, _dr: 'crec:via' });
         if (Math.abs(CR.gap) > 0.5) rows2.push({ name: F.D.br === '' ? 'تحصيل للإدارة دخل حساب الفرع (استلمه الفرع) أو حساباً غير نقدي' : 'تحصيل للإدارة غير نقدي (لم يدخل بنكاً ولا صندوقاً)', net: CR.gap, _lvl: 1, _dr: 'crec:gap' });
         var cols2 = [C('name', 'البند'), C('inn', 'داخل', 'money'), C('out', 'خارج', 'money'), C('net', 'الصافي', 'money'), C('n', 'عدد القيود', 'int')];
@@ -430,7 +457,7 @@
       var CA = collAll(from, to); o.coll = CA.tot; o.collParts = CA.parts; o.collR = 0;
       var cin = 0, cout = 0; Object.keys(o.cf.g).forEach(function (k) { if (isCustK(k)) { cin += o.cf.g[k].inn; cout += o.cf.g[k].out; } }); o.collCash = cin - cout;
       // الفروع كعملاء: نصيب كل فرع من المبيعات والتحصيل والمديونية
-      o.brs = brList().map(function (b) { var bs = salesStats(from, to, { acc: b.codes }), g = o.cf.g[b.k] || { inn: 0, out: 0 }; return { n: b.n, k: b.k, ids: b.ids, codes: b.codes, sales: bs.net, profit: bs.profit, coll: g.inn - g.out, open: balance(b.ids, null, d0).close, close: balance(b.ids, null, to).close, tk: tkBal(b.ids, tk.d) }; });
+      o.brs = brList().map(function (b) { var bs = salesStats(from, to, { acc: b.codes }), bi0 = {}; b.ids.forEach(function (x) { bi0[x] = 1; }); var g = { inn: sum(o.cf.L.filter(function (q) { return bi0[q.a]; }), 'v'), out: 0 }; return { n: b.n, k: b.k, ids: b.ids, codes: b.codes, sales: bs.net, profit: bs.profit, coll: g.inn - g.out, open: balance(b.ids, null, d0).close, close: balance(b.ids, null, to).close, tk: tkBal(b.ids, tk.d) }; });
       o.brOn = o.brs.length > 0; o.brSales = sum(o.brs, 'sales'); o.brClose = sum(o.brs, 'close'); o.brOpen = sum(o.brs, 'open'); o.brTk = sum(o.brs, 'tk');
       o.Z = zData(from, to);
       o.rc = { coll: rcSum(from, to, 'coll'), zahra: rcSum(from, to, 'zahra'), exp: rcSum(from, to, 'exp'), oin: rcSum(from, to, 'oin'), oout: rcSum(from, to, 'oout') };
