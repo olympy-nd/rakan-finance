@@ -252,23 +252,28 @@
     function collRecon(from, to) {
       var key = 'crec:' + from + to;
       if (F.cache[key]) return F.cache[key];
-      var bx = boxIds(), bset = {}, rset = collRset(null), ex = collExcl(), rv = {}, cs = {}, out = [];
+      var bx = boxIds(), bset = {}, rset = collRset(null), ex = collExcl(), rv = {}, cs = {}, out = [], brs0 = {};
+      brIds().forEach(function (x) { brs0[x] = 1; });
       bx.forEach(function (x) { bset[x] = 1; }); recvIds().forEach(function (x) { rv[x] = 1; }); cashIds().forEach(function (x) { cs[x] = 1; });
       var evE = {}; cfItems(from, to).forEach(function (o) { if (isCustK(o.k) && o.v > 0) evE[o.e] = (evE[o.e] || 0) + o.v; });
       var seen = {};
       entriesIn(from, to).forEach(function (l0) {
         if (seen[l0.e]) return; seen[l0.e] = 1;
-        var ls = F.D.byEntry[l0.e], dB = 0, cR = 0, sk = collExSkip(ex, ls, l0.bt), extra = {}, nonBox = {}, brBox = {};
+        var ls = F.D.byEntry[l0.e], dB = 0, cR = 0, sk = collExSkip(ex, ls, l0.bt), extra = {}, nonBox = {}, brBox = {}, brCr = 0;
+        if (sk && !Object.keys(sk).length) sk = null;
         ls.forEach(function (l) {
           if (sk && sk[l.a]) return;
           if (bx.length ? bset[l.a] : (l0.k === 'r' && l.dr)) dB += l.dr;
           if (l.cr && rOk(rset[l.a], l0.bt)) { cR += l.cr; if (!rv[l.a]) extra[l.a] = 1; }
           if (l.dr > 0.0005 && cs[l.a] && !bset[l.a]) nonBox[l.a] = 1;
-          if (bset[l.a] && !cs[l.a]) brBox[l.a] = 1;
+          if (bset[l.a] && !cs[l.a] && l.dr > 0.0005) brBox[l.a] = 1;
+          if (l.cr > 0.0005 && brs0[l.a]) brCr += l.cr;
         });
-        var dash = l0.bt === '11' ? 0 : Math.max(0, Math.min(dB, cR)), ev = evE[l0.e] || 0;
+        var dash = Math.max(0, Math.min(dB, cR)), ev = evE[l0.e] || 0;
         if (Math.abs(dash - ev) < 0.005) return;
         var why = [];
+        if (l0.bt === '11' && dash > ev) why.push('قيد افتتاحي: اللوحة تحسبه تحصيلاً، وتقييم النشاط يعدّه رصيد بداية');
+        if (brCr > 0.0005 && ev > dash) why.push('تحصيل من فرع كعميل للإدارة: اللوحة لا تحسبه');
         if (Object.keys(extra).length && dash > ev) why.push('اللوحة تحسب حساب تحصيل إضافي من الإعدادات: ' + Object.keys(extra).map(accName).join('، '));
         if (Object.keys(nonBox).length && ev > dash) why.push('دخل حساباً نقدياً غير معرّف في «الصناديق والبنوك»: ' + Object.keys(nonBox).map(accName).join('، '));
         if (Object.keys(brBox).length) why.push('حساب عميل أو فرع معرّف كبنك في الإعدادات: ' + Object.keys(brBox).map(accName).join('، '));
