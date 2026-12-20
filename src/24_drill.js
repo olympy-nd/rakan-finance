@@ -166,14 +166,16 @@
         }); });
         if (k.length === 2) {
           var gg = {}; items.forEach(function (it) { var g = gg[it.pid] || (gg[it.pid] = { v: 0, n: 0 }); g.v += it.l.cr; g.n++; });
+          var rows0 = [{ name: '◂ كل الحركات في جدول واحد (للتصدير إلى Excel)', n: items.length, v: '', _dr: 'brx:' + k[1] + ':*', _b: true }];
           var rows = Object.keys(gg).map(function (pid) { return { name: pid === '-' ? 'بلا حساب مقابل' : accName(pid) + ' (' + (acc(pid) || {}).code + ')', n: gg[pid].n, v: gg[pid].v, _dr: 'brx:' + k[1] + ':' + pid }; }).sort(function (a, b) { return b.v - a.v; });
           var cols = [C('name', 'الحساب المقابل (المجموعة)', 'long'), C('n', 'عدد الحركات', 'int'), C('v', 'المبلغ', 'money')];
-          return { title: 'تسويات ' + BX.n + ' غير النقدية', how: ['كل مبلغ دائن على حساب ' + BX.n + ' خفّض دينه دون أن تدخل نقدية للإدارة: دفع عنها للزهراء أو لموظفين أو موردين، أو مصروفات وأصول قُيِّدت عليه. مرتجعات المبيع مستبعدة لأنها ليست سداداً.', 'لا تُحسب تحصيلاً في التقرير الآن. اضغط على أي مجموعة لرؤية حركاتها والحكم عليها.', '<b>المجموع ' + fm(sum(rows, 'v')) + '</b> من ' + fk(items.length) + ' حركة.'], cols: cols, rows: rows, total: { name: 'الإجمالي', n: items.length, v: sum(rows, 'v') } };
+          rows = rows0.concat(rows);
+          return { title: 'تسويات ' + BX.n + ' غير النقدية', how: ['كل مبلغ دائن على حساب ' + BX.n + ' خفّض دينه دون أن تدخل نقدية للإدارة: دفع عنها للزهراء أو لموظفين أو موردين، أو مصروفات وأصول قُيِّدت عليه. مرتجعات المبيع مستبعدة لأنها ليست سداداً.', 'لا تُحسب تحصيلاً في التقرير الآن. اضغط على أي مجموعة لرؤية حركاتها والحكم عليها.', '<b>المجموع ' + fm(sum(rows, function (r) { return Number(r.v) || 0; })) + '</b> من ' + fk(items.length) + ' حركة.'], cols: cols, rows: rows, total: { name: 'الإجمالي', n: items.length, v: sum(rows, function (r) { return Number(r.v) || 0; }) } };
         }
-        var sel = items.filter(function (it) { return it.pid === k[2]; });
-        var rows2 = drSort(sel.map(function (it) { var l = it.l; return { d: l.d, doc: drDoc(l), acc: it.cp.map(function (x) { return drAcc(x.a); }).join(' + '), ed: l.ld || l.ed || '', v: l.cr, user: l.u ? userName(l.u) : '', _acc: it.cp.length ? it.cp[0].a : '' }; }));
-        var cols2 = [C('d', 'التاريخ'), C('doc', 'السند'), C('acc', 'الحساب المقابل', 'long'), C('ed', 'البيان', 'long'), C('v', 'المبلغ', 'money'), C('user', 'المستخدم')];
-        return { title: 'تسويات ' + BX.n + ': ' + (k[2] === '-' ? 'بلا حساب مقابل' : accName(k[2])), how: ['الحركات الدائنة على حساب ' + BX.n + ' مقابل هذه المجموعة. اضغط على أي حركة لفتح كشف حسابها.'], cols: cols2, rows: rows2, total: { d: 'الإجمالي', doc: '', v: sum(rows2, 'v') } };
+        var sel = k[2] === '*' ? items : items.filter(function (it) { return it.pid === k[2]; });
+        var rows2 = drSort(sel.map(function (it) { var l = it.l; return { d: l.d, doc: drDoc(l), grp: it.pid === '-' ? 'بلا حساب مقابل' : accName(it.pid) + ' (' + (acc(it.pid) || {}).code + ')', acc: it.cp.map(function (x) { return drAcc(x.a); }).join(' + '), ed: l.ld || l.ed || '', v: l.cr, user: l.u ? userName(l.u) : '', _acc: it.cp.length ? it.cp[0].a : '' }; }));
+        var cols2 = [C('d', 'التاريخ'), C('doc', 'السند')].concat(k[2] === '*' ? [C('grp', 'المجموعة')] : [], [C('acc', 'الحساب المقابل', 'long'), C('ed', 'البيان', 'long'), C('v', 'المبلغ', 'money'), C('user', 'المستخدم')]);
+        return { title: 'تسويات ' + BX.n + ': ' + (k[2] === '*' ? 'كل الحركات' : k[2] === '-' ? 'بلا حساب مقابل' : accName(k[2])), how: ['الحركات الدائنة على حساب ' + BX.n + ' مقابل هذه المجموعة. اضغط على أي حركة لفتح كشف حسابها.'], cols: cols2, rows: rows2, total: { d: 'الإجمالي', doc: '', v: sum(rows2, 'v') } };
       }
       if (k[0] === 'pos') {
         if (k[1] === 'cust') return custTable(recvIds(), 'مديونية العملاء: لكل حساب', ['رقم الاستلام ' + fm(tk.cust) + ' ثابت من كشف الاستلام الموقّع (' + fm(sum(TK_DEBT, 1)) + ' مدين − ' + fm(sum(TK_DEBT, 2)) + ' تحصيلات).', 'الدفاتر لحظة الاستلام ' + fm(o.custTk) + ' (القيود الافتتاحية وكل ما قبل ' + tk.d + '، قبل فواتير التوزيع في نفس اليوم؛ وبعدها ' + fm(o.custTkEnd) + ')، ونهاية الفترة ' + fm(o.custClose) + ': مجموع أرصدة كل حسابات العملاء في الدليل' + (bi.length ? '، ومنها حسابات الفروع' : '') + '.']);
