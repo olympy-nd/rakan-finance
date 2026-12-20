@@ -8485,7 +8485,8 @@
       String(txt || '').split(/\n+/).forEach(function (line) {
         var j = line.indexOf(':'), n = j >= 0 ? line.slice(0, j).trim() : '', cs = (j >= 0 ? line.slice(j + 1) : line).split(/[,،\s]+/).filter(Boolean);
         if (!cs.length) return;
-        var ids = Object.keys(accIdSet(cs)); if (!ids.length) return;
+        // حسابات الفروع كعملاء موجودة في دفاتر الإدارة العامة فقط؛ نفس الرمز في دفاتر فرع آخر حساب مختلف
+        var ids = Object.keys(accIdSet(cs)).filter(function (x) { return !(acc(x) || {}).br; }); if (!ids.length) return;
         var did = cs.length === 1 && F.D.byCode[cs[0]] ? F.D.byCode[cs[0]].id : '', par = ids.map(function (x) { return (acc(x) || {}).parent; });
         if ((!did || ids.length > 1 && did === ids[0]) && par.every(function (x) { return x && x === par[0]; }) && ids.length > 1) did = par[0];
         out.push({ i: out.length, n: n || accName(did || ids[0]), codes: cs, ids: ids, k: 'brc' + out.length, did: did || ids[0] });
@@ -9391,7 +9392,7 @@
         if (a === 'profit') return drSalesMonths(p, null, 'مجمل الربح وهامشه', ['مجمل الربح = صافي المبيعات − تكلفة البضاعة المباعة (تكلفة كل صنف وقت بيعه من سراج).', 'الهامش = مجمل الربح ÷ صافي المبيعات.']);
         if (a === 'np') return R.cf_indirect.drill(p, 'np');
         if (a === 'collrec') return collReconDrill(p);
-        if (a === 'coll') { var L = cfSummary(p.from, p.to).L.filter(function (x) { return isCustK(x.k); }), c0 = DRC.mv(true), r0 = cfItemRows(L); r0.unshift({ d: '', doc: '', cls: '', acc: '◂ مطابقة مع «التحصيل» في لوحة المؤشرات (اضغط)', ed: 'القيود التي يختلف فيها الرقمان وسبب كل فرق', _dr: 'act:collrec', _b: true }); return { title: 'صافي التحصيل من العملاء', how: ['كل ما دخل النقدية (الصناديق والمصارف وحسابات الحوالات) من حسابات العملاء' + (o.brOn ? ' ومن حسابات الفروع' : '') + '، مطروحاً منه ما رُدّ لهم.', '<b>داخل ' + fm(o.coll) + ' − مردود ' + fm(o.collR) + ' = ' + fm(nc) + '</b>'], cols: c0, rows: r0, total: drTot(r0, c0) }; }
+        if (a === 'coll') { var L = cfSummary(p.from, p.to).L.filter(function (x) { return isCustK(x.k); }), c0 = DRC.mv(true), r0 = cfItemRows(L); return { title: 'صافي التحصيل من العملاء', how: ['كل ما دخل النقدية (الصناديق والمصارف وحسابات الحوالات) من حسابات العملاء' + (o.brOn ? ' ومن حسابات الفروع' : '') + '، مطروحاً منه ما رُدّ لهم.', '<b>داخل ' + fm(o.coll) + ' − مردود ' + fm(o.collR) + ' = ' + fm(nc) + '</b>'], cols: c0, rows: r0, total: drTot(r0, c0) }; }
         if (/^br\d+$/.test(a)) return R.eval_overview.drill(p, 'pos:' + a);
         if (a === 'oth') { var x = {}; bi.forEach(function (i) { x[i] = 1; }); return drTopCust(p, null, x, 'المبيعات للعملاء الآخرين', ['صافي المبيعات لكل عميل من الفواتير، بعد استبعاد الفروع.']); }
         var cogsD = ss.cost / o.days, dso = ss.net > 0 ? o.custClose / (ss.net / o.days) : 0;

@@ -12,7 +12,8 @@
       String(txt || '').split(/\n+/).forEach(function (line) {
         var j = line.indexOf(':'), n = j >= 0 ? line.slice(0, j).trim() : '', cs = (j >= 0 ? line.slice(j + 1) : line).split(/[,،\s]+/).filter(Boolean);
         if (!cs.length) return;
-        var ids = Object.keys(accIdSet(cs)); if (!ids.length) return;
+        // حسابات الفروع كعملاء موجودة في دفاتر الإدارة العامة فقط؛ نفس الرمز في دفاتر فرع آخر حساب مختلف
+        var ids = Object.keys(accIdSet(cs)).filter(function (x) { return !(acc(x) || {}).br; }); if (!ids.length) return;
         var did = cs.length === 1 && F.D.byCode[cs[0]] ? F.D.byCode[cs[0]].id : '', par = ids.map(function (x) { return (acc(x) || {}).parent; });
         if ((!did || ids.length > 1 && did === ids[0]) && par.every(function (x) { return x && x === par[0]; }) && ids.length > 1) did = par[0];
         out.push({ i: out.length, n: n || accName(did || ids[0]), codes: cs, ids: ids, k: 'brc' + out.length, did: did || ids[0] });
