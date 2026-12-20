@@ -8562,7 +8562,9 @@
       if (F.cache.evCash) return F.cache.evCash;
       var set = {}, rv = {};
       recvIds().forEach(function (x) { rv[x] = 1; });
-      boxIds().forEach(function (x) { set[x] = 1; });
+      // حساب عميل أو فرع (مثل فرع طرابلس) لا يُعد نقدية حتى لو أُضيف إلى «الصناديق والبنوك» في الإعدادات
+      var brx = {}; brIds().forEach(function (x) { brx[x] = 1; });
+      boxIds().forEach(function (x) { if (!rv[x] && !brx[x]) set[x] = 1; });
       Object.keys(T().acc).forEach(function (id) { var a = T().acc[id]; if (a.leaf && a.rootCode === '1' && !a.pl && !rv[id] && cashBankKind(id)) set[id] = 1; });
       return (F.cache.evCash = Object.keys(set));
     }
