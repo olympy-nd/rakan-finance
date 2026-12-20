@@ -3,7 +3,7 @@
     CAT_INFO.eval = ['التدفقات النقدية والتقييم الشامل وموقف الموردين', 'M3 3v18h18M7 15l4-4 3 3 5-6'];
 
     /* ---------- بيانات الاستلام وبنود التسوية غير المقيدة: تُحفظ مع إعدادات المناديب (ext) لأن الخادم يحفظها كما هي ---------- */
-    var EV_DEF = { tk: { d: '2026-01-31', cust: 10252271.64, stock: 33562838, brs: 'فرع طرابلس: 16010190001\nفرع بنغازي: 16010200001، 16010200002', note: 'استلمت الإدارة الجديدة الشركة في يناير 2026' }, rc: [] };
+    var EV_DEF = { tk: { d: '2026-01-31', cust: 10252271.64, stock: 33562838, brs: 'فرع طرابلس: 16010190001\nفرع بنغازي: 1601020', note: 'استلمت الإدارة الجديدة الشركة في يناير 2026' }, rc: [] };
     // حساب فرع طرابلس كعميل في دفاتر الإدارة: مبيعات الإدارة له مبيعات فعلية، ويُفصل في التقارير كـ«منها فرع طرابلس»
     // الفروع كعملاء في دفاتر الإدارة: كل سطر «الاسم: رموز الحسابات» يُعامل كعميل واحد (تُدمج حساباته)
     function brList() {
@@ -13,7 +13,9 @@
         var j = line.indexOf(':'), n = j >= 0 ? line.slice(0, j).trim() : '', cs = (j >= 0 ? line.slice(j + 1) : line).split(/[,،\s]+/).filter(Boolean);
         if (!cs.length) return;
         var ids = Object.keys(accIdSet(cs)); if (!ids.length) return;
-        out.push({ i: out.length, n: n || accName(ids[0]), codes: cs, ids: ids, k: 'brc' + out.length });
+        var did = cs.length === 1 && F.D.byCode[cs[0]] ? F.D.byCode[cs[0]].id : '', par = ids.map(function (x) { return (acc(x) || {}).parent; });
+        if ((!did || ids.length > 1 && did === ids[0]) && par.every(function (x) { return x && x === par[0]; }) && ids.length > 1) did = par[0];
+        out.push({ i: out.length, n: n || accName(did || ids[0]), codes: cs, ids: ids, k: 'brc' + out.length, did: did || ids[0] });
       });
       out.forEach(function (b) {
         CF_CLS[b.k] = ['op', 'المقبوضات من ' + b.n, b.n + ' عميل للإدارة: ما سدّده لها أو دفعه عنها'];
@@ -22,6 +24,8 @@
       });
       return (F.cache.evBrL = out);
     }
+    // حساب العرض لكل حساب من حسابات الفروع: يُجمع تحت الحساب التجميعي للفرع (مثل 1601020 فرع بنغازي)
+    function brDisp(id) { if (!F.cache.evBrD) { var m = {}; brList().forEach(function (b) { b.ids.forEach(function (x) { m[x] = b.did; }); }); F.cache.evBrD = m; } return F.cache.evBrD[id] || id; }
     function brIds() { var o = []; brList().forEach(function (b) { o = o.concat(b.ids); }); return o; }
     function isCustK(k) { return k === 'cust' || /^brc\d/.test(k); }
     // تفصيل مديونية العملاء عند الاستلام كما في كشف الاستلام الموقّع (assets/takeover-debt.jpg)
@@ -137,7 +141,7 @@
     }
     function cfSummary(from, to) {
       var L = cfItems(from, to), g = {}, inn = 0, out = 0;
-      L.forEach(function (o) { var r = g[o.k] || (g[o.k] = { k: o.k, inn: 0, out: 0, n: {}, acc: {} }); if (o.v > 0) { r.inn += o.v; inn += o.v; } else { r.out -= o.v; out -= o.v; } r.n[o.e] = 1; r.acc[o.a] = (r.acc[o.a] || 0) + o.v; });
+      L.forEach(function (o) { var r = g[o.k] || (g[o.k] = { k: o.k, inn: 0, out: 0, n: {}, acc: {} }), da = brDisp(o.a); if (o.v > 0) { r.inn += o.v; inn += o.v; } else { r.out -= o.v; out -= o.v; } r.n[o.e] = 1; r.acc[da] = (r.acc[da] || 0) + o.v; });
       var open = cashBal(addD(from, -1)), close = cashBal(to);
       var cs = {}; cashIds().forEach(function (x) { cs[x] = 1; });
       var opn = sum(T().jl.filter(function (l) { return l.bt === '11' && l.d >= from && l.d <= to && cs[l.a]; }), function (l) { return l.dr - l.cr; });

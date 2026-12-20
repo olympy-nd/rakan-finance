@@ -40,7 +40,7 @@
     }
 
     /* --- التدفقات النقدية --- */
-    function cfItemRows(L) { return drSort(L.map(function (o) { return { d: o.d, doc: drDoc(o), cls: CF_CLS[o.k][1], acc: drAcc(o.a), ed: o.ed, inn: o.v > 0 ? o.v : '', out: o.v < 0 ? -o.v : '', _acc: o.a }; })); }
+    function cfItemRows(L) { return drSort(L.map(function (o) { return { d: o.d, doc: drDoc(o), cls: CF_CLS[o.k][1], acc: drAcc(brDisp(o.a)) + (brDisp(o.a) !== o.a ? ' · ' + accName(o.a) : ''), ed: o.ed, inn: o.v > 0 ? o.v : '', out: o.v < 0 ? -o.v : '', _acc: o.a }; })); }
     var CF_HOW = 'يُحسب من كل قيد فيه حركة على حساب نقدي (صندوق أو مصرف أو حوالات). صافي النقدية في القيد يساوي مجموع (الدائن − المدين) على بقية حساباته، فيُنسب كل مبلغ لحسابه المقابل: الموجب دخل النقدية، والسالب خرج منها.';
     function cfCashDrill(p, when) {
       var d = when === 'open' ? addD(p.from, -1) : p.to, ids = cashIds();
@@ -63,7 +63,7 @@
       }
       if (k[0] === 'cls') { L = S0.L.filter(function (o) { return o.k === k[1]; }); title = CF_CLS[k[1]][1]; how = [CF_HOW, 'هذا البند يجمع ما قابل حسابات «' + CF_CLS[k[1]][1] + '»' + (CF_CLS[k[1]][2] ? ' (' + CF_CLS[k[1]][2] + ')' : '') + '.'];
       } else if (k[0] === 'sec') { L = S0.L.filter(function (o) { return CF_CLS[o.k][0] === k[1]; }); title = CF_SEC.filter(function (s) { return s[0] === k[1]; })[0][1]; how = [CF_HOW, 'هذا المجموع يضم البنود: ' + CF_ORDER.filter(function (c) { return CF_CLS[c][0] === k[1] && S0.g[c]; }).map(function (c) { return CF_CLS[c][1]; }).join('، ') + '.'];
-      } else if (k[0] === 'cacc') { L = S0.L.filter(function (o) { return o.a === k[1]; }); title = 'حركة النقدية مقابل ' + drAcc(k[1]); how = [CF_HOW, 'هنا كل قيد دخلت أو خرجت فيه نقدية مقابل هذا الحساب. لفتح كشف الحساب كاملاً اضغط على أي سطر.'];
+      } else if (k[0] === 'cacc') { L = S0.L.filter(function (o) { return brDisp(o.a) === k[1]; }); title = 'حركة النقدية مقابل ' + drAcc(k[1]); how = [CF_HOW, 'هنا كل قيد دخلت أو خرجت فيه نقدية مقابل هذا الحساب. لفتح كشف الحساب كاملاً اضغط على أي سطر.'];
       } else { L = S0.L; title = 'صافي التدفق النقدي'; how = [CF_HOW, 'صافي التدفق = كل ما دخل − كل ما خرج = رصيد آخر المدة − رصيد أول المدة (' + fm(S0.close) + ' − ' + fm(S0.open) + ').']; }
       var inn = sum(L, function (o) { return o.v > 0 ? o.v : 0; }), out = -sum(L, function (o) { return o.v < 0 ? o.v : 0; }), ne = {}; L.forEach(function (o) { ne[o.e] = 1; });
       how.push('<b>داخل ' + fm(inn) + ' · خارج ' + fm(out) + ' · الصافي ' + fm(inn - out) + '</b> من ' + fk(Object.keys(ne).length) + ' قيد.');
@@ -82,10 +82,11 @@
         return { title: 'صافي الربح (الخسارة) للفترة', how: ['صافي الربح = مجموع (الدائن − المدين) على حسابات الموارد (4) والاستخدامات (3) في الفترة، بلا القيود الافتتاحية.', 'الموجب إيراد، والسالب مصروف أو تكلفة. <b>المجموع ' + fm(I.np) + '</b>.'], cols: cols, rows: rows, total: { code: '', name: 'صافي الربح', v: I.np } };
       }
       var ks = k[0] === 'ich' ? [k[1]] : CF_ORDER.filter(function (c) { return CF_CLS[c][0] === k[1]; });
-      var ids = Object.keys(I.per).filter(function (a) { return ks.indexOf(cfClass(a)) >= 0 && Math.abs(I.per[a]) > 0.0005; });
+      var gp = {}; Object.keys(I.per).forEach(function (a) { if (ks.indexOf(cfClass(a)) < 0) return; var dd = brDisp(a); (gp[dd] = gp[dd] || []).push(a); });
+      var ids = Object.keys(gp).filter(function (a) { return Math.abs(sum(gp[a], function (x) { return I.per[x]; })) > 0.0005; });
       // أول المدة يشمل الأرصدة الافتتاحية المقيدة داخل الفترة، فيكون: الأثر = −(آخر المدة − أول المدة) بالضبط
       var opnIn = {}; T().jl.forEach(function (l) { if (l.bt === '11' && l.d >= p.from && l.d <= p.to) opnIn[l.a] = (opnIn[l.a] || 0) + l.dr - l.cr; });
-      var rows2 = ids.map(function (a) { var b = balance([a], p.from, p.to), o0 = b.open + (opnIn[a] || 0); return { code: (acc(a) || {}).code, name: accName(a), cls: CF_CLS[cfClass(a)][1], open: o0, close: b.close, dlt: b.close - o0, v: I.per[a], _acc: a }; }).sort(function (a, b) { return Math.abs(b.v) - Math.abs(a.v); });
+      var rows2 = ids.map(function (a) { var g0 = gp[a], b = balance(g0, p.from, p.to), o0 = b.open + sum(g0, function (x) { return opnIn[x] || 0; }); return { code: (acc(a) || {}).code, name: accName(a) + (g0.length > 1 || g0[0] !== a ? ' (' + g0.length + ' حساب مدموج)' : ''), cls: CF_CLS[cfClass(g0[0])][1], open: o0, close: b.close, dlt: b.close - o0, v: sum(g0, function (x) { return I.per[x]; }), _acc: a }; }).sort(function (a, b) { return Math.abs(b.v) - Math.abs(a.v); });
       var cols2 = [C('code', 'الرمز'), C('name', 'الحساب', 'long'), C('cls', 'البند'), C('open', 'أول المدة', 'money'), C('close', 'آخر المدة', 'money'), C('dlt', 'الزيادة (النقص) في الرصيد', 'money'), C('v', 'الأثر على النقدية', 'money')];
       var tv = sum(rows2, 'v'), extra = k[1] === 'op' ? ' + صافي الربح ' + fm(I.np) + ' = ' + fm(I.np + tv) : '';
       return { title: k[0] === 'ich' ? (IND_LBL[k[1]] || CF_CLS[k[1]][1]) : CF_SEC.filter(function (s) { return s[0] === k[1]; })[0][1],
@@ -143,7 +144,8 @@
       var o = evData(p), k = key.split(':'), ss = o.ss, tk = o.tk, d0 = addD(p.from, -1), nc = o.coll - o.collR, stockNow = o.stockBook !== null ? o.stockBook : o.stockClose;
       var bi = brIds(), bset = {}; bi.forEach(function (x) { bset[x] = 1; });
       var custTable = function (ids, title, how) {
-        var rows = ids.map(function (id) { var a = balance([id], null, tk.d).close, b = balance([id], null, d0).close, c = balance([id], null, p.to).close; return { code: (acc(id) || {}).code, name: accName(id), tk: a, open: b, close: c, ch: c - a, _acc: id }; })
+        var grp = {}; ids.forEach(function (id) { var dd = brDisp(id); (grp[dd] = grp[dd] || []).push(id); });
+        var rows = Object.keys(grp).map(function (id) { var g0 = grp[id], a = balance(g0, null, tk.d).close, b = balance(g0, null, d0).close, c = balance(g0, null, p.to).close; return { code: (acc(id) || {}).code, name: accName(id) + (g0.length > 1 || g0[0] !== id ? ' (' + g0.length + ' حساب مدموج)' : ''), tk: a, open: b, close: c, ch: c - a, _acc: id }; })
           .filter(function (r) { return Math.abs(r.tk) + Math.abs(r.close) + Math.abs(r.open) > 0.0005; }).sort(function (a, b) { return Math.abs(b.close) - Math.abs(a.close); });
         var cols = [C('code', 'الرمز'), C('name', 'الحساب', 'long'), C('tk', 'في تاريخ الاستلام', 'money'), C('open', 'أول الفترة', 'money'), C('close', 'نهاية الفترة', 'money'), C('ch', 'التغير منذ الاستلام', 'money')];
         return { title: title, how: how, cols: cols, rows: rows, total: Object.assign(sumRow(rows, cols), { code: '', name: 'الإجمالي (' + fk(rows.length) + ' حساب)' }) };
