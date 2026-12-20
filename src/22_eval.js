@@ -392,7 +392,7 @@
         ['مجمل الربح وهامشه', fm(ss.profit) + ' · ' + pct(ss.profit, ss.net).toFixed(1) + '%', 'المبيعات ناقص تكلفة البضاعة المباعة من فواتير سراج', 'profit'],
         ['صافي الربح (الدفاتر)', fm(o.pl.net), 'الموارد (4) ناقص الاستخدامات (3) في دليل الحسابات', 'np'],
         ['صافي التحصيل من العملاء', fm(nc), pct(nc, ss.net).toFixed(1) + '% من صافي المبيعات', 'coll'],
-      ].concat(o.brs.map(function (b, i) { return [b.n + ' كعميل', fm(b.sales) + ' مبيعات · ' + fm(b.coll) + ' تحصيل', pct(b.sales, ss.net).toFixed(1) + '% من المبيعات · رصيده الآن ' + fm(b.close) + ' (' + pct(b.close, o.custClose).toFixed(1) + '% من مديونية العملاء)', 'br' + i]; }),
+      ].concat(o.brs.map(function (b, i) { return [b.n + ' كعميل', fm(b.sales) + ' مبيعات · ' + fm(b.coll) + ' تحصيل نقدي', pct(b.sales, ss.net).toFixed(1) + '% من المبيعات · رصيده الآن ' + fm(b.close) + ' (' + pct(b.close, o.custClose).toFixed(1) + '% من مديونية العملاء)', 'br' + i]; }),
         o.brOn ? [['المبيعات للعملاء الآخرين', fm(ss.net - o.brSales), 'بعد استبعاد المبيعات للفروع', 'oth']] : [], [
         ['كفاءة التحصيل', pct(nc, base).toFixed(1) + '%', 'التحصيل ÷ (التحصيل + مديونية العملاء الآن): كم حُصّل من كل ما كان على العملاء', 'eff'],
         ['متوسط فترة التحصيل', Math.round(dso) + ' يوم', 'مديونية العملاء الآن ÷ متوسط المبيعات اليومية', 'dso'],
