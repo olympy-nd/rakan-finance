@@ -8490,6 +8490,8 @@
         if ((!did || ids.length > 1 && did === ids[0]) && par.every(function (x) { return x && x === par[0]; }) && ids.length > 1) did = par[0];
         out.push({ i: out.length, n: n || accName(did || ids[0]), codes: cs, ids: ids, k: 'brc' + out.length, did: did || ids[0] });
       });
+      // في العرض الموحّد: الفرع الذي له دفاتر في المنظومة (مثل فرع طرابلس) ليس عميلاً بل جهة داخلية، فلا يُكرَّر تحصيله
+      if (F.D.br === '*') { var sysN = {}; branches().forEach(function (b) { sysN[nrmName(b.name)] = 1; }); out = out.filter(function (b) { return !sysN[nrmName(b.n)]; }); out.forEach(function (b, i) { b.i = i; b.k = 'brc' + i; }); }
       out.forEach(function (b) {
         CF_CLS[b.k] = ['op', 'المقبوضات من ' + b.n, b.n + ' عميل للإدارة: ما سدّده لها أو دفعه عنها'];
         IND_LBL[b.k] = 'النقص (الزيادة) في رصيد ' + b.n;
@@ -8499,6 +8501,18 @@
     }
     // حساب العرض لكل حساب من حسابات الفروع: يُجمع تحت الحساب التجميعي للفرع (مثل 1601020 فرع بنغازي)
     function brDisp(id) { if (!F.cache.evBrD) { var m = {}; brList().forEach(function (b) { b.ids.forEach(function (x) { m[x] = b.did; }); }); F.cache.evBrD = m; } return F.cache.evBrD[id] || id; }
+    // الحسابات الجارية الداخلية في العرض الموحّد: حساب الفرع في دفاتر الإدارة، وحساب الإدارة في دفاتر الفرع
+    function interIds() {
+      if (F.cache.evInter) return F.cache.evInter;
+      var o = {};
+      if (F.D.br === '*') {
+        var sysN = {}; branches().forEach(function (b) { if (b.code) sysN[nrmName(b.name)] = 1; });
+        var tk = evExt().tk, txt = tk.brs !== undefined ? tk.brs : '';
+        String(txt || '').split(/\n+/).forEach(function (line) { var j = line.indexOf(':'); if (j < 0 || !sysN[nrmName(line.slice(0, j))]) return; Object.keys(accIdSet(line.slice(j + 1).split(/[,،\s]+/).filter(Boolean))).forEach(function (x) { o[x] = 1; }); });
+        Object.keys(T().acc).forEach(function (id) { var a = T().acc[id]; if (a.leaf && a.br && /الادارة العامة|الإدارة العامة/.test(a.name || '')) o[id] = 1; });
+      }
+      return (F.cache.evInter = o);
+    }
     function brIds() { var o = []; brList().forEach(function (b) { o = o.concat(b.ids); }); return o; }
     function isCustK(k) { return k === 'cust' || /^brc\d/.test(k); }
     // تفصيل مديونية العملاء عند الاستلام كما في كشف الاستلام الموقّع (assets/takeover-debt.jpg)
@@ -8591,7 +8605,8 @@
       var a = acc(id), k;
       if (!F.cache.evSets) { var s = { rv: {}, z: {}, py: {}, br: {} }; brList().forEach(function (b) { b.ids.forEach(function (x) { s.br[x] = b.k; }); }); recvIds().forEach(function (x) { s.rv[x] = 1; }); zahraIds().forEach(function (x) { s.z[x] = 1; }); payIds().forEach(function (x) { s.py[x] = 1; }); F.cache.evSets = s; }
       var S0 = F.cache.evSets, nm = evAnc(id), rc = a ? String(a.rootCode) : '';
-      if (S0.z[id]) k = 'zahra';
+      if (interIds()[id]) k = 'br';
+      else if (S0.z[id]) k = 'zahra';
       else if (S0.br[id]) k = S0.br[id];
       else if (S0.rv[id]) k = 'cust';
       else if (S0.py[id]) k = 'supp';
