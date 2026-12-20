@@ -61,7 +61,16 @@
         var cl = DRC.mv(false).concat([C('bal', 'الرصيد', 'money')]);
         return { title: drAcc(k[1]), how: ['حركات هذا الحساب النقدي في الفترة كما في الدفاتر.', 'آخر المدة = أول المدة ' + fm(b1.open) + ' + داخل ' + fm(b1.dr) + ' − خارج ' + fm(b1.cr) + ' = ' + fm(b1.close) + '.', 'التحويل بينه وبين حساب نقدي آخر يظهر هنا، لكنه لا يدخل في صافي التدفق لأنه لا يغيّر مجموع النقدية.'], cols: cl, rows: rl, total: Object.assign(drTot(rl, cl), { bal: b1.close }) };
       }
-      if (k[0] === 'cls') { L = S0.L.filter(function (o) { return o.k === k[1]; }); title = CF_CLS[k[1]][1]; how = [CF_HOW, 'هذا البند يجمع ما قابل حسابات «' + CF_CLS[k[1]][1] + '»' + (CF_CLS[k[1]][2] ? ' (' + CF_CLS[k[1]][2] + ')' : '') + '.'];
+      if (k[0] === 'crec') {
+        var CR = cfCollRec(p.from, p.to);
+        if (k[1] === 'gap') {
+          var rg = drSort(CR.rows.map(function (r) { var l = r.l; return { d: l.d, doc: drDoc(l), acc: drAcc(l.acc), cust: (l.cust || []).map(drAcc).join(' + '), ed: l.ed, sys: r.sys, cf: r.cf, gap: r.gap, _acc: l.acc }; }));
+          var cg = [C('d', 'التاريخ'), C('doc', 'السند'), C('acc', 'الحساب الذي دخله المبلغ', 'long'), C('cust', 'العميل', 'long'), C('ed', 'البيان', 'long'), C('sys', 'في المنظومة', 'money'), C('cf', 'في القائمة', 'money'), C('gap', 'الفرق', 'money')];
+          return { title: 'تحصيل لم يدخل النقدية في القائمة', how: ['سندات تحسبها المنظومة تحصيلاً لأن المبلغ دخل حساباً معرّفاً في «الصناديق والبنوك»، لكن هذا الحساب ليس نقدية في القائمة (مثل حساب عميل أو فرع معرّف كبنك)، فلا يظهر هنا كتدفق نقدي.', '<b>المجموع ' + fm(CR.gap) + '</b> من ' + fk(CR.rows.length) + ' سند.'], cols: cg, rows: rg, total: { d: 'الإجمالي', sys: sum(rg, 'sys'), cf: sum(rg, 'cf'), gap: sum(rg, 'gap') } };
+        }
+        L = S0.L.filter(function (o) { return o.sc && o.v > 0 && isCustK(o.k); }); title = k[1] === 'in' ? 'التحصيل الذي دخل النقدية' : 'مطابقة التحصيل';
+        how = ['بند التحصيل في القائمة مبني على قاعدة «التحصيل» نفسها في لوحة المؤشرات: سندات دخل فيها مبلغ «الصناديق والبنوك» مقابل حساب عميل أو حساب من «حسابات التحصيل الإضافية».', 'التحصيل في المنظومة ' + fm(CR.sys) + ' = ما دخل النقدية هنا ' + fm(CR.cf) + (Math.abs(CR.gap) > 0.5 ? ' + ما دخل حساباً ليس نقدية في القائمة ' + fm(CR.gap) : '') + '.', 'بند «المقبوضات من العملاء» قد يختلف قليلاً لأنه يطرح ما رُدّ للعملاء.'];
+      } else if (k[0] === 'cls') { L = S0.L.filter(function (o) { return o.k === k[1]; }); title = CF_CLS[k[1]][1]; how = [CF_HOW, 'هذا البند يجمع ما قابل حسابات «' + CF_CLS[k[1]][1] + '»' + (CF_CLS[k[1]][2] ? ' (' + CF_CLS[k[1]][2] + ')' : '') + '.'];
       } else if (k[0] === 'sec') { L = S0.L.filter(function (o) { return CF_CLS[o.k][0] === k[1]; }); title = CF_SEC.filter(function (s) { return s[0] === k[1]; })[0][1]; how = [CF_HOW, 'هذا المجموع يضم البنود: ' + CF_ORDER.filter(function (c) { return CF_CLS[c][0] === k[1] && S0.g[c]; }).map(function (c) { return CF_CLS[c][1]; }).join('، ') + '.'];
       } else if (k[0] === 'cacc') { L = S0.L.filter(function (o) { return brDisp(o.a) === k[1]; }); title = 'حركة النقدية مقابل ' + drAcc(k[1]); how = [CF_HOW, 'هنا كل قيد دخلت أو خرجت فيه نقدية مقابل هذا الحساب. لفتح كشف الحساب كاملاً اضغط على أي سطر.'];
       } else { L = S0.L; title = 'صافي التدفق النقدي'; how = [CF_HOW, 'صافي التدفق = كل ما دخل − كل ما خرج = رصيد آخر المدة − رصيد أول المدة (' + fm(S0.close) + ' − ' + fm(S0.open) + ').']; }

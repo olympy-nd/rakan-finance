@@ -120,7 +120,8 @@
     }
     function zahraIds() { if (F.cache.evZ) return F.cache.evZ; var r = payDefAcc(); return (F.cache.evZ = r ? leavesOf(descend(r)) : []); }
     var CF_CLS = {
-      cust: ['op', 'المقبوضات من العملاء', 'تحصيلات العملاء نقداً وبالمصارف، مطروحاً منها ما رُدّ لهم'],
+      cust: ['op', 'المقبوضات من العملاء (التحصيل)', 'التحصيل بقاعدة المنظومة نفسها (مثل لوحة المؤشرات) مما دخل النقدية، مطروحاً منه ما رُدّ للعملاء'],
+      custx: ['op', 'مقبوضات أخرى على حسابات العملاء', 'نقدية دخلت مقابل حسابات العملاء لكنها خارج قاعدة التحصيل في المنظومة (مثل خزينة غير معرّفة في «الصناديق والبنوك»)'],
       sales: ['op', 'المبيعات النقدية والإيرادات الأخرى', 'ما دخل مباشرةً على حسابات الإيرادات'],
       zahra: ['op', 'المدفوع لشركة الزهراء', 'المورد الرئيسي: حساب الشركة وحساب سلفها'],
       supp: ['op', 'المدفوع للموردين الآخرين', ''],
@@ -133,7 +134,7 @@
       br: ['fin', 'الحسابات الجارية مع الفروع والإدارة', 'تحويلات بين الإدارة العامة والفروع'],
       eq: ['fin', 'رأس المال والشركاء والقروض', '']
     };
-    var CF_ORDER = ['cust', 'sales', 'zahra', 'supp', 'stock', 'exp', 'adv', 'oca', 'ocl', 'fixed', 'br', 'eq'];
+    var CF_ORDER = ['cust', 'custx', 'sales', 'zahra', 'supp', 'stock', 'exp', 'adv', 'oca', 'ocl', 'fixed', 'br', 'eq'];
     var CF_SEC = [['op', 'التدفقات من الأنشطة التشغيلية'], ['inv', 'التدفقات من الأنشطة الاستثمارية'], ['fin', 'التدفقات من الأنشطة التمويلية']];
     function cfClass(id) {
       var c = F.cache.evCls || (F.cache.evCls = {});
@@ -141,7 +142,7 @@
       var a = acc(id), k;
       if (!F.cache.evSets) { var s = { rv: {}, z: {}, py: {}, br: {} }; brList().forEach(function (b) { b.ids.forEach(function (x) { s.br[x] = b.k; }); }); recvIds().forEach(function (x) { s.rv[x] = 1; }); zahraIds().forEach(function (x) { s.z[x] = 1; }); payIds().forEach(function (x) { s.py[x] = 1; }); F.cache.evSets = s; }
       var S0 = F.cache.evSets, nm = evAnc(id), rc = a ? String(a.rootCode) : '';
-      if (interIds()[id]) k = 'br';
+      if (interIds()[id] || (F.D.br && F.D.br !== '*' && a && /الادارة العامة|الإدارة العامة/.test(a.name || ''))) k = 'br';
       else if (S0.z[id]) k = 'zahra';
       else if (S0.br[id]) k = S0.br[id];
       else if (S0.rv[id]) k = 'cust';
@@ -168,7 +169,22 @@
         ls.forEach(function (l) { if (!cs[l.a]) agg[l.a] = (agg[l.a] || 0) + (l.cr - l.dr); });
         Object.keys(agg).forEach(function (a) { if (Math.abs(agg[a]) > 0.0005) out.push({ e: l0.e, d: l0.d, no: l0.no, bt: l0.bt, btn: l0.btn || '', ed: l0.ed || '', a: a, v: agg[a], k: cfClass(a) }); });
       });
+      // مطابقة مع قاعدة التحصيل في المنظومة: ما تحسبه المنظومة تحصيلاً يُنسب لبند التحصيل (ومنه حسابات التحصيل الإضافية)، وما عداه من حسابات العملاء بند مستقل
+      var sysE = cfSysColl(from, to).e;
+      out.forEach(function (o) { var s = sysE[o.e]; if (s) { o.sc = 1; if (o.v > 0 && s.cus[o.a] && !isCustK(o.k)) { o.k0 = o.k; o.k = 'cust'; } } else if (o.k === 'cust' && o.v > 0) o.k = 'custx'; });
       return (F.cache[key] = out);
+    }
+    function cfSysColl(from, to) {
+      var key = 'cfsc:' + from + to; if (F.cache[key]) return F.cache[key];
+      var e = {}, tot = 0; collLines(from, to).forEach(function (c) { var x = e[c.e] || (e[c.e] = { amt: 0, cus: c.cus, l: c }); x.amt += c.amt; tot += c.amt; });
+      return (F.cache[key] = { e: e, tot: tot });
+    }
+    // مطابقة بند التحصيل في القائمة مع التحصيل في لوحة المؤشرات، لكل قيد
+    function cfCollRec(from, to) {
+      var SC = cfSysColl(from, to), L = cfItems(from, to), cfE = {}, rows = [], inCf = 0;
+      L.forEach(function (o) { if (o.sc && o.v > 0 && isCustK(o.k) && SC.e[o.e].cus[o.a]) cfE[o.e] = (cfE[o.e] || 0) + o.v; });
+      Object.keys(SC.e).forEach(function (e) { var s = SC.e[e], c = Math.min(cfE[e] || 0, s.amt); inCf += c; if (s.amt - c > 0.0005) rows.push({ e: e, l: s.l, sys: s.amt, cf: c, gap: s.amt - c }); });
+      return { sys: SC.tot, cf: inCf, gap: SC.tot - inCf, rows: rows };
     }
     function cashBal(d) { return d ? balance(cashIds(), null, d).close : 0; }
     // الطريقة غير المباشرة: صافي الربح + التغير في كل حساب غير نقدي (من نفس القيود، بلا القيود الافتتاحية)
@@ -245,6 +261,9 @@
           });
         });
         rows2.push({ name: 'صافي التدفق النقدي للفترة', inn: S0.inn, out: S0.out, net: S0.net, _b: true, _dr: 'net' }, { name: 'رصيد النقدية آخر المدة', net: S0.close, _b: true, _dr: 'close' });
+        var CR = cfCollRec(p.from, p.to);
+        rows2.push({ name: 'مطابقة التحصيل مع لوحة المؤشرات', _b: true, _hl: true, _dr: 'crec:all' }, { name: 'التحصيل في المنظومة (نفس رقم لوحة المؤشرات)', net: CR.sys, _lvl: 1, _dr: 'crec:all' }, { name: 'منه دخل النقدية وظهر في بنود التحصيل أعلاه', net: CR.cf, _lvl: 1, _dr: 'crec:in' });
+        if (Math.abs(CR.gap) > 0.5) rows2.push({ name: 'تحصيل دخل حساباً ليس من النقدية في هذه القائمة', net: CR.gap, _lvl: 1, _dr: 'crec:gap' });
         var cols2 = [C('name', 'البند'), C('inn', 'داخل', 'money'), C('out', 'خارج', 'money'), C('net', 'الصافي', 'money'), C('n', 'عدد القيود', 'int')];
         return withNote(Object.assign(base, { title: 'قائمة التدفقات النقدية — الطريقة المباشرة', cols: cols2, rows: rows2 }), p);
       } };
