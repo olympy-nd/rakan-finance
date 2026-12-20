@@ -8640,8 +8640,10 @@
         var ls = F.D.byEntry[l0.e] || [], cash = 0;
         ls.forEach(function (l) { if (cs[l.a]) cash += l.dr - l.cr; });
         if (Math.abs(cash) < 0.0005) return;
-        var agg = {};
-        ls.forEach(function (l) { if (!cs[l.a]) agg[l.a] = (agg[l.a] || 0) + (l.cr - l.dr); });
+        var agg = {}, pr = {};
+        // سطران متجاوران غير نقديين بنفس المبلغ (مدين/دائن) داخل قيد نقدي = قيد غير نقدي مدمج (مثل تخفيض لعميل)، لا يُنسب للنقدية
+        for (var i = 0; i + 1 < ls.length; i++) { var x = ls[i], y = ls[i + 1]; if (pr[i] || cs[x.a] || cs[y.a] || x.a === y.a) continue; if ((x.dr > 0.0005 && Math.abs(x.dr - y.cr) < 0.0005 && !(y.dr > 0.0005)) || (x.cr > 0.0005 && Math.abs(x.cr - y.dr) < 0.0005 && !(y.cr > 0.0005))) { pr[i] = pr[i + 1] = 1; i++; } }
+        ls.forEach(function (l, i) { if (!cs[l.a] && !pr[i]) agg[l.a] = (agg[l.a] || 0) + (l.cr - l.dr); });
         Object.keys(agg).forEach(function (a) { if (Math.abs(agg[a]) > 0.0005) out.push({ e: l0.e, d: l0.d, no: l0.no, bt: l0.bt, btn: l0.btn || '', ed: l0.ed || '', a: a, v: agg[a], k: cfClass(a) }); });
       });
       // مطابقة مع قاعدة التحصيل في المنظومة: ما تحسبه المنظومة تحصيلاً يُنسب لبند التحصيل (ومنه حسابات التحصيل الإضافية)، وما عداه من حسابات العملاء بند مستقل
