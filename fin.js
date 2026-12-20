@@ -8481,6 +8481,8 @@
     // الفروع كعملاء في دفاتر الإدارة: كل سطر «الاسم: رموز الحسابات» يُعامل كعميل واحد (تُدمج حساباته)
     function brList() {
       if (F.cache.evBrL) return F.cache.evBrL;
+      // تخص دفاتر الإدارة العامة (والموحّد)؛ في عرض فرع بمفرده لا توجد فروع كعملاء
+      if (F.D.br && F.D.br !== '*') return (F.cache.evBrL = []);
       var tk = evExt().tk, txt = tk.brs !== undefined ? tk.brs : (tk.bracc ? 'فرع طرابلس: ' + tk.bracc : ''), out = [];
       String(txt || '').split(/\n+/).forEach(function (line) {
         var j = line.indexOf(':'), n = j >= 0 ? line.slice(0, j).trim() : '', cs = (j >= 0 ? line.slice(j + 1) : line).split(/[,،\s]+/).filter(Boolean);
