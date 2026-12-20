@@ -9341,6 +9341,16 @@
         var cl = DRC.mv(false).concat([C('bal', 'الرصيد', 'money')]);
         return { title: drAcc(k[1]), how: ['حركات هذا الحساب النقدي في الفترة كما في الدفاتر.', 'آخر المدة = أول المدة ' + fm(b1.open) + ' + داخل ' + fm(b1.dr) + ' − خارج ' + fm(b1.cr) + ' = ' + fm(b1.close) + '.', 'التحويل بينه وبين حساب نقدي آخر يظهر هنا، لكنه لا يدخل في صافي التدفق لأنه لا يغيّر مجموع النقدية.'], cols: cl, rows: rl, total: Object.assign(drTot(rl, cl), { bal: b1.close }) };
       }
+      // تفاصيل حركة نقدية فرع (من دفاتره) داخل قائمة الإدارة العامة
+      if (k[0] === 'brcls' || k[0] === 'brall' || k[0] === 'brcash') {
+        var bc = k[1], bn = brName(bc), r0 = withBr(bc, function () {
+          var x = k[0] === 'brcash' ? cfCashDrill(p, 'close') : R.cf_direct.drill(p, k[0] === 'brall' ? 'net' : 'cls:' + k[2]);
+          (x.rows || []).forEach(function (r) { delete r._acc; delete r._dr; });
+          return x;
+        });
+        r0.title = bn + ' — ' + r0.title; r0.how = ['من دفاتر ' + bn + ' نفسها.'].concat(r0.how || []);
+        return r0;
+      }
       if (k[0] === 'cls' && /^br(col|ret)/.test(k[1])) {
         var V = S0.brv.filter(function (v) { return v.kc === k[1] || v.kr === k[1]; })[0];
         if (!V) return { title: '', how: ['لا بيانات'], cols: [C('name', '')], rows: [] };
@@ -9352,11 +9362,11 @@
         }
         var TS = withBr(V.code, function () { return cfSummary(p.from, p.to); }), rr = [];
         rr.push({ name: 'تحصيل ' + V.b.n + ' من عملائه', v: V.tc, _b: true, _dr: 'cls:' + V.kc });
-        rr.push({ name: 'ناقص: صافي ما وصل الإدارة نقداً من الفرع (في دفاتر الإدارة: داخل ' + fm(V.xin) + ' − خارج ' + fm(V.xout) + ')', v: -V.net });
-        rr.push({ name: '= ما احتفظ به الفرع أو صرفه من تحصيله', v: V.tc - V.net, _b: true, _hl: true });
-        rr.push({ name: 'للاطلاع — حركة نقدية ' + V.b.n + ' في دفاتره خلال الفترة:', _b: true });
-        CF_ORDER.forEach(function (kk) { var g = TS.g[kk]; if (!g || kk === 'cust') return; rr.push({ name: '    ' + CF_CLS[kk][1], v: g.inn - g.out }); });
-        rr.push({ name: '    التغير في رصيد نقدية الفرع (يُطرح ما بقي لديه)', v: -(TS.close - TS.open) });
+        rr.push({ name: 'ناقص: صافي ما وصل الإدارة نقداً من الفرع (في دفاتر الإدارة: داخل ' + fm(V.xin) + ' − خارج ' + fm(V.xout) + ')', v: -V.net, _dr: 'cls:' + V.b.k });
+        rr.push({ name: '= ما احتفظ به الفرع أو صرفه من تحصيله', v: V.tc - V.net, _b: true, _hl: true, _dr: 'brall:' + V.code });
+        rr.push({ name: 'حركة نقدية ' + V.b.n + ' في دفاتره خلال الفترة (اضغط أي سطر):', _b: true, _dr: 'brall:' + V.code });
+        CF_ORDER.forEach(function (kk) { var g = TS.g[kk]; if (!g || kk === 'cust') return; rr.push({ name: '    ' + CF_CLS[kk][1], v: g.inn - g.out, _dr: 'brcls:' + V.code + ':' + kk }); });
+        rr.push({ name: '    التغير في رصيد نقدية الفرع (يُطرح ما بقي لديه)', v: -(TS.close - TS.open), _dr: 'brcash:' + V.code });
         return { title: 'ما احتفظ به ' + V.b.n + ' أو صرفه من تحصيله', how: ['هذا السطر يوازن القائمة: تحصيل الفرع الكامل يظهر مقبوضاً، ثم يُطرح منه ما لم يصل الإدارة نقداً، فيبقى صافي النقدية كما هو.', 'ما لم يصل الإدارة يشمل: ما دفعه الفرع عن الإدارة (الزهراء والرواتب وغيرها)، ومصروفات الفرع وسلفه، ورصيد نقديته آخر المدة، والفرق بين قيود الفرع والإدارة على الحساب الجاري.'], cols: [C('name', 'البند', 'long'), C('v', 'المبلغ', 'money')], rows: rr };
       }
       if (k[0] === 'crec') {
