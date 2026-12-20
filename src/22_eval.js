@@ -3,10 +3,27 @@
     CAT_INFO.eval = ['التدفقات النقدية والتقييم الشامل وموقف الموردين', 'M3 3v18h18M7 15l4-4 3 3 5-6'];
 
     /* ---------- بيانات الاستلام وبنود التسوية غير المقيدة: تُحفظ مع إعدادات المناديب (ext) لأن الخادم يحفظها كما هي ---------- */
-    var EV_DEF = { tk: { d: '2026-01-31', cust: 10252271.64, stock: 33562838, bracc: '16010190001', note: 'استلمت الإدارة الجديدة الشركة في يناير 2026' }, rc: [] };
+    var EV_DEF = { tk: { d: '2026-01-31', cust: 10252271.64, stock: 33562838, brs: 'فرع طرابلس: 16010190001\nفرع بنغازي: 16010200001، 16010200002', note: 'استلمت الإدارة الجديدة الشركة في يناير 2026' }, rc: [] };
     // حساب فرع طرابلس كعميل في دفاتر الإدارة: مبيعات الإدارة له مبيعات فعلية، ويُفصل في التقارير كـ«منها فرع طرابلس»
-    function brIds() { if (F.cache.evBr) return F.cache.evBr; var c = String(evExt().tk.bracc || '').trim(); return (F.cache.evBr = c ? Object.keys(accIdSet(c.split(/[,\s]+/))) : []); }
-    function brCodes() { return String(evExt().tk.bracc || '').trim().split(/[,\s]+/).filter(Boolean); }
+    // الفروع كعملاء في دفاتر الإدارة: كل سطر «الاسم: رموز الحسابات» يُعامل كعميل واحد (تُدمج حساباته)
+    function brList() {
+      if (F.cache.evBrL) return F.cache.evBrL;
+      var tk = evExt().tk, txt = tk.brs !== undefined ? tk.brs : (tk.bracc ? 'فرع طرابلس: ' + tk.bracc : ''), out = [];
+      String(txt || '').split(/\n+/).forEach(function (line) {
+        var j = line.indexOf(':'), n = j >= 0 ? line.slice(0, j).trim() : '', cs = (j >= 0 ? line.slice(j + 1) : line).split(/[,،\s]+/).filter(Boolean);
+        if (!cs.length) return;
+        var ids = Object.keys(accIdSet(cs)); if (!ids.length) return;
+        out.push({ i: out.length, n: n || accName(ids[0]), codes: cs, ids: ids, k: 'brc' + out.length });
+      });
+      out.forEach(function (b) {
+        CF_CLS[b.k] = ['op', 'المقبوضات من ' + b.n, b.n + ' عميل للإدارة: ما سدّده لها أو دفعه عنها'];
+        IND_LBL[b.k] = 'النقص (الزيادة) في رصيد ' + b.n;
+        if (CF_ORDER.indexOf(b.k) < 0) CF_ORDER.splice(CF_ORDER.indexOf('cust') + 1 + b.i, 0, b.k);
+      });
+      return (F.cache.evBrL = out);
+    }
+    function brIds() { var o = []; brList().forEach(function (b) { o = o.concat(b.ids); }); return o; }
+    function isCustK(k) { return k === 'cust' || /^brc\d/.test(k); }
     // تفصيل مديونية العملاء عند الاستلام كما في كشف الاستلام الموقّع (assets/takeover-debt.jpg)
     var TK_DEBT = [['مديونية الكريمية 2025', 3740603.919, 0], ['مديونية تاجوراء 2025', 3742391.971, 0], ['مديونية بنغازي 2025', 1845333.25, 0], ['مديونية سبها 2025', 606693, 0],
       ['مديونية الكريمية وتاجوراء 2026', 2697016.5, 0], ['مديونية بنغازي 2026', 130654, 0], ['تحصيلات الكريمية 2026', 0, 1817555], ['تحصيلات تاجوراء 2026', 0, 520038], ['تحصيلات بنغازي 2026', 0, 172828]];
@@ -57,7 +74,6 @@
     function zahraIds() { if (F.cache.evZ) return F.cache.evZ; var r = payDefAcc(); return (F.cache.evZ = r ? leavesOf(descend(r)) : []); }
     var CF_CLS = {
       cust: ['op', 'المقبوضات من العملاء', 'تحصيلات العملاء نقداً وبالمصارف، مطروحاً منها ما رُدّ لهم'],
-      brc: ['op', 'المقبوضات من فرع طرابلس', 'الفرع عميل للإدارة: ما سدّده لها أو دفعه عنها'],
       sales: ['op', 'المبيعات النقدية والإيرادات الأخرى', 'ما دخل مباشرةً على حسابات الإيرادات'],
       zahra: ['op', 'المدفوع لشركة الزهراء', 'المورد الرئيسي: حساب الشركة وحساب سلفها'],
       supp: ['op', 'المدفوع للموردين الآخرين', ''],
@@ -70,16 +86,16 @@
       br: ['fin', 'الحسابات الجارية مع الفروع والإدارة', 'تحويلات بين الإدارة العامة والفروع'],
       eq: ['fin', 'رأس المال والشركاء والقروض', '']
     };
-    var CF_ORDER = ['cust', 'brc', 'sales', 'zahra', 'supp', 'stock', 'exp', 'adv', 'oca', 'ocl', 'fixed', 'br', 'eq'];
+    var CF_ORDER = ['cust', 'sales', 'zahra', 'supp', 'stock', 'exp', 'adv', 'oca', 'ocl', 'fixed', 'br', 'eq'];
     var CF_SEC = [['op', 'التدفقات من الأنشطة التشغيلية'], ['inv', 'التدفقات من الأنشطة الاستثمارية'], ['fin', 'التدفقات من الأنشطة التمويلية']];
     function cfClass(id) {
       var c = F.cache.evCls || (F.cache.evCls = {});
       if (c[id]) return c[id];
       var a = acc(id), k;
-      if (!F.cache.evSets) { var s = { rv: {}, z: {}, py: {}, br: {} }; brIds().forEach(function (x) { s.br[x] = 1; }); recvIds().forEach(function (x) { s.rv[x] = 1; }); zahraIds().forEach(function (x) { s.z[x] = 1; }); payIds().forEach(function (x) { s.py[x] = 1; }); F.cache.evSets = s; }
+      if (!F.cache.evSets) { var s = { rv: {}, z: {}, py: {}, br: {} }; brList().forEach(function (b) { b.ids.forEach(function (x) { s.br[x] = b.k; }); }); recvIds().forEach(function (x) { s.rv[x] = 1; }); zahraIds().forEach(function (x) { s.z[x] = 1; }); payIds().forEach(function (x) { s.py[x] = 1; }); F.cache.evSets = s; }
       var S0 = F.cache.evSets, nm = evAnc(id), rc = a ? String(a.rootCode) : '';
       if (S0.z[id]) k = 'zahra';
-      else if (S0.br[id]) k = 'brc';
+      else if (S0.br[id]) k = S0.br[id];
       else if (S0.rv[id]) k = 'cust';
       else if (S0.py[id]) k = 'supp';
       else if (rc === '4') k = 'sales';
@@ -185,7 +201,7 @@
         return withNote(Object.assign(base, { title: 'قائمة التدفقات النقدية — الطريقة المباشرة', cols: cols2, rows: rows2 }), p);
       } };
 
-    var IND_LBL = { cust: 'النقص (الزيادة) في مديونية العملاء', brc: 'النقص (الزيادة) في رصيد فرع طرابلس', zahra: 'الزيادة (النقص) في المستحق لشركة الزهراء', supp: 'الزيادة (النقص) في المستحق للموردين الآخرين', stock: 'النقص (الزيادة) في المخزون',
+    var IND_LBL = { cust: 'النقص (الزيادة) في مديونية العملاء', zahra: 'الزيادة (النقص) في المستحق لشركة الزهراء', supp: 'الزيادة (النقص) في المستحق للموردين الآخرين', stock: 'النقص (الزيادة) في المخزون',
       adv: 'النقص (الزيادة) في السلف والعُهد', oca: 'النقص (الزيادة) في الأرصدة المدينة الأخرى', ocl: 'الزيادة (النقص) في الأرصدة الدائنة الأخرى', fixed: 'شراء الأصول الثابتة (صافي)',
       br: 'صافي الحسابات الجارية مع الفروع والإدارة', eq: 'رأس المال والشركاء والقروض', exp: 'تسويات أخرى', sales: 'تسويات أخرى' };
     R.cf_indirect = { cat: 'eval', year: true, name: 'قائمة التدفقات النقدية — الطريقة غير المباشرة', desc: 'تبدأ بصافي الربح وتسوّيه بالتغير في العملاء والمخزون والموردين والسلف حتى تصل لصافي التغير في النقدية',
@@ -295,18 +311,18 @@
       o.pl = plTree(p, 2, from, to);
       o.cf = cfSummary(from, to); o.ind = cfIndirect(from, to);
       // التحصيل: كل ما دخل النقدية (الصناديق والمصارف وحسابات الحوالات) من حسابات العملاء، والمردود ما خرج لهم
-      var gc = o.cf.g.cust || { inn: 0, out: 0 }, gb = o.cf.g.brc || { inn: 0, out: 0 }; o.coll = gc.inn + gb.inn; o.collR = gc.out + gb.out;
-      // فرع طرابلس كعميل: نصيبه من المبيعات والتحصيل والمديونية
-      var bi = brIds(); o.br = { on: bi.length > 0, name: bi.length ? accName(bi[0]) : '' };
-      if (o.br.on) { var bs = salesStats(from, to, { acc: brCodes() }); o.br.sales = bs.net; o.br.profit = bs.profit; o.br.cost = bs.cost; o.br.n = bs.n; o.br.coll = gb.inn - gb.out; o.br.open = balance(bi, null, d0).close; o.br.close = balance(bi, null, to).close; o.br.tk = balance(bi, null, tk.d).close; }
+      var cin = 0, cout = 0; Object.keys(o.cf.g).forEach(function (k) { if (isCustK(k)) { cin += o.cf.g[k].inn; cout += o.cf.g[k].out; } }); o.coll = cin; o.collR = cout;
+      // الفروع كعملاء: نصيب كل فرع من المبيعات والتحصيل والمديونية
+      o.brs = brList().map(function (b) { var bs = salesStats(from, to, { acc: b.codes }), g = o.cf.g[b.k] || { inn: 0, out: 0 }; return { n: b.n, k: b.k, ids: b.ids, codes: b.codes, sales: bs.net, profit: bs.profit, coll: g.inn - g.out, open: balance(b.ids, null, d0).close, close: balance(b.ids, null, to).close, tk: balance(b.ids, null, tk.d).close }; });
+      o.brOn = o.brs.length > 0; o.brSales = sum(o.brs, 'sales'); o.brClose = sum(o.brs, 'close'); o.brOpen = sum(o.brs, 'open'); o.brTk = sum(o.brs, 'tk');
       o.Z = zData(from, to);
       o.rc = { coll: rcSum(from, to, 'coll'), zahra: rcSum(from, to, 'zahra'), exp: rcSum(from, to, 'exp'), oin: rcSum(from, to, 'oin'), oout: rcSum(from, to, 'oout') };
       o.days = Math.max(1, Math.round((d2t(to) - d2t(from)) / 864e5) + 1);
       o.months = evMonths(from, to).map(function (m) {
-        var r = evClip(m, from, to), s = salesStats(r[0], r[1]), cf = cfSummary(r[0], r[1]), pl = plTree(p, 1, r[0], r[1]), cg0 = cf.g.cust || { inn: 0, out: 0 }, cb = cf.g.brc || { inn: 0, out: 0 }, cg = { inn: cg0.inn + cb.inn, out: cg0.out + cb.out };
-        var bS = o.br.on ? salesStats(r[0], r[1], { acc: brCodes() }).net : 0;
+        var r = evClip(m, from, to), s = salesStats(r[0], r[1]), cf = cfSummary(r[0], r[1]), pl = plTree(p, 1, r[0], r[1]), cg = { inn: 0, out: 0 }; Object.keys(cf.g).forEach(function (k) { if (isCustK(k)) { cg.inn += cf.g[k].inn; cg.out += cf.g[k].out; } });
+        var bS = o.brs.map(function (b) { return salesStats(r[0], r[1], { acc: b.codes }).net; });
         var zm = (o.Z.months || []).filter(function (x) { return x.m === m; })[0] || {};
-        return { m: m, sales: s.net, profit: s.profit, coll: cg.inn - cg.out, brSales: bS, brColl: cb.inn - cb.out, np: pl.net, cashNet: cf.net, cashClose: cf.close, zPurch: zm.purch || 0, zPay: zm.pay || 0, cust: balance(rv, null, r[1]).close };
+        return { m: m, sales: s.net, profit: s.profit, coll: cg.inn - cg.out, brS: bS, brSales: sum(bS, function (x) { return x; }), np: pl.net, cashNet: cf.net, cashClose: cf.close, zPurch: zm.purch || 0, zPay: zm.pay || 0, cust: balance(rv, null, r[1]).close };
       });
       return o;
     }
@@ -314,25 +330,25 @@
       var stockNow = o.stockBook !== null ? o.stockBook : o.stockClose;
       return [
         { k: 'cust', name: 'مديونية العملاء', tk: o.tk.cust, bk: o.custTk, open: o.custOpen, close: o.custClose },
-        o.br.on ? { k: 'brc', name: '— منها ' + o.br.name, tk: null, bk: o.br.tk, open: o.br.open, close: o.br.close, sub: true } : null,
-        o.br.on ? { k: 'oth', name: '— منها العملاء الآخرون', tk: null, bk: o.custTk - o.br.tk, open: o.custOpen - o.br.open, close: o.custClose - o.br.close, sub: true } : null,
+      ].concat(o.brs.map(function (b, i) { return { k: 'br' + i, name: '— منها ' + b.n, tk: null, bk: b.tk, open: b.open, close: b.close, sub: true }; }),
+        o.brOn ? [{ k: 'oth', name: '— منها العملاء الآخرون', tk: null, bk: o.custTk - o.brTk, open: o.custOpen - o.brOpen, close: o.custClose - o.brClose, sub: true }] : [], [
         { k: 'stock', name: 'المخزون (بالتكلفة)', tk: o.tk.stock, bk: o.stockTk, open: null, close: stockNow },
         { k: 'cash', name: 'النقدية والمصارف', tk: null, bk: null, open: o.cashOpen, close: o.cashClose },
         { k: 'zahra', name: 'المستحق لشركة الزهراء', tk: null, bk: o.zTk, open: o.zOpen, close: o.zClose, liab: true },
         { k: 'supp', name: 'المستحق للموردين الآخرين', tk: null, bk: null, open: o.sOpen, close: o.sClose, liab: true }
-      ].filter(Boolean);
+      ]);
     }
     R.eval_overview = { cat: 'eval', year: true, name: 'التقييم الشامل للنشاط منذ الاستلام', desc: 'وضع الشركة عند استلام الإدارة الجديدة مقارنةً بنهاية الفترة: العملاء والمخزون والنقدية والزهراء، والمبيعات والربح والتحصيل والتدفقات، مع ملخص مكتوب للإدارة',
       params: ['period'],
       sel: [['view', 'العرض', [['sum', 'المركز: عند الاستلام ← الآن'], ['act', 'مؤشرات النشاط'], ['month', 'الأداء شهرياً']]]],
       run: function (p) {
         var o = evData(p), view = p.view || 'sum', ss = o.ss;
-        var kpis = [{ l: 'صافي المبيعات', v: ss.net, t: 'money', s: o.br.on ? 'منها لفرع طرابلس ' + fk(o.br.sales) + ' (' + pct(o.br.sales, ss.net).toFixed(0) + '%)' : ss.n + ' فاتورة' }, { l: 'مجمل الربح', v: ss.profit, t: 'money', s: pct(ss.profit, ss.net).toFixed(1) + '% هامش' }, { l: 'صافي الربح (الدفاتر)', v: o.pl.net, t: 'money', bad: o.pl.net < 0 },
+        var kpis = [{ l: 'صافي المبيعات', v: ss.net, t: 'money', s: o.brOn ? 'منها للفروع ' + fk(o.brSales) + ' (' + pct(o.brSales, ss.net).toFixed(0) + '%)' : ss.n + ' فاتورة' }, { l: 'مجمل الربح', v: ss.profit, t: 'money', s: pct(ss.profit, ss.net).toFixed(1) + '% هامش' }, { l: 'صافي الربح (الدفاتر)', v: o.pl.net, t: 'money', bad: o.pl.net < 0 },
           { l: 'صافي التحصيل', v: o.coll - o.collR, t: 'money' }, { l: 'المستحق للزهراء', v: o.zClose, t: 'money' }];
         var base = { kpis: kpis, printDoc: function () { return evDocHTML(p); }, note: 'أرقام «عند الاستلام» من الإعدادات ← تقييم النشاط (أرقام ثابتة كما سلّمتها الإدارة السابقة)، وعمود «الدفاتر في تاريخ الاستلام» من قيود سراج للمقارنة · للتقرير الكامل المكتوب للإدارة اضغط «طباعة»' };
         if (view === 'month') {
-          var rows = o.months.map(function (m) { return { _dr: 'em:' + m.m, name: monthLabel(m.m), sales: m.sales, brSales: m.brSales, profit: m.profit, mg: pct(m.profit, m.sales), np: m.np, coll: m.coll, cust: m.cust, zPurch: m.zPurch, zPay: m.zPay, cashNet: m.cashNet, cashClose: m.cashClose }; });
-          var cols = [C('name', 'الشهر'), C('sales', 'صافي المبيعات', 'money')].concat(o.br.on ? [C('brSales', 'منها لفرع طرابلس', 'money')] : [], [C('profit', 'مجمل الربح', 'money'), C('mg', 'الهامش', 'pct'), C('np', 'صافي الربح', 'money'), C('coll', 'صافي التحصيل', 'money'), C('cust', 'مديونية العملاء آخر الشهر', 'money'), C('zPurch', 'مشتريات الزهراء', 'money'), C('zPay', 'مدفوعات الزهراء', 'money'), C('cashNet', 'صافي التدفق النقدي', 'money'), C('cashClose', 'النقدية آخر الشهر', 'money')]);
+          var rows = o.months.map(function (m) { var r0 = { _dr: 'em:' + m.m, name: monthLabel(m.m), sales: m.sales, profit: m.profit, mg: pct(m.profit, m.sales), np: m.np, coll: m.coll, cust: m.cust, zPurch: m.zPurch, zPay: m.zPay, cashNet: m.cashNet, cashClose: m.cashClose }; o.brs.forEach(function (b, i) { r0['brS' + i] = m.brS[i]; }); return r0; });
+          var cols = [C('name', 'الشهر'), C('sales', 'صافي المبيعات', 'money')].concat(o.brs.map(function (b, i) { return C('brS' + i, 'منها ' + b.n, 'money'); }), [C('profit', 'مجمل الربح', 'money'), C('mg', 'الهامش', 'pct'), C('np', 'صافي الربح', 'money'), C('coll', 'صافي التحصيل', 'money'), C('cust', 'مديونية العملاء آخر الشهر', 'money'), C('zPurch', 'مشتريات الزهراء', 'money'), C('zPay', 'مدفوعات الزهراء', 'money'), C('cashNet', 'صافي التدفق النقدي', 'money'), C('cashClose', 'النقدية آخر الشهر', 'money')]);
           var t = sumRow(rows, cols); t.mg = pct(t.profit, t.sales); t.cust = o.custClose; t.cashClose = o.cashClose;
           return withNote(Object.assign(base, { title: 'الأداء الشهري منذ الاستلام', cols: cols, rows: rows, total: t, chart: { type: 'bar', x: 'name', y: ['sales', 'coll'], yl: ['المبيعات', 'التحصيل'] } }), p);
         }
@@ -351,14 +367,14 @@
         ['مجمل الربح وهامشه', fm(ss.profit) + ' · ' + pct(ss.profit, ss.net).toFixed(1) + '%', 'المبيعات ناقص تكلفة البضاعة المباعة من فواتير سراج', 'profit'],
         ['صافي الربح (الدفاتر)', fm(o.pl.net), 'الموارد (4) ناقص الاستخدامات (3) في دليل الحسابات', 'np'],
         ['صافي التحصيل من العملاء', fm(nc), pct(nc, ss.net).toFixed(1) + '% من صافي المبيعات', 'coll'],
-        o.br.on ? ['فرع طرابلس كعميل', fm(o.br.sales) + ' مبيعات · ' + fm(o.br.coll) + ' تحصيل', pct(o.br.sales, ss.net).toFixed(1) + '% من المبيعات · رصيده الآن ' + fm(o.br.close) + ' (' + pct(o.br.close, o.custClose).toFixed(1) + '% من مديونية العملاء)', 'br'] : null,
-        o.br.on ? ['المبيعات للعملاء الآخرين', fm(ss.net - o.br.sales), 'بعد استبعاد المبيعات لفرع طرابلس', 'oth'] : null,
+      ].concat(o.brs.map(function (b, i) { return [b.n + ' كعميل', fm(b.sales) + ' مبيعات · ' + fm(b.coll) + ' تحصيل', pct(b.sales, ss.net).toFixed(1) + '% من المبيعات · رصيده الآن ' + fm(b.close) + ' (' + pct(b.close, o.custClose).toFixed(1) + '% من مديونية العملاء)', 'br' + i]; }),
+        o.brOn ? [['المبيعات للعملاء الآخرين', fm(ss.net - o.brSales), 'بعد استبعاد المبيعات للفروع', 'oth']] : [], [
         ['كفاءة التحصيل', pct(nc, base).toFixed(1) + '%', 'التحصيل ÷ (التحصيل + مديونية العملاء الآن): كم حُصّل من كل ما كان على العملاء', 'eff'],
         ['متوسط فترة التحصيل', Math.round(dso) + ' يوم', 'مديونية العملاء الآن ÷ متوسط المبيعات اليومية', 'dso'],
         ['تغطية المخزون', cogsD > 0 ? Math.round(stockNow / cogsD) + ' يوم' : '—', 'المخزون الآن ÷ متوسط تكلفة المبيعات اليومية', 'stock'],
         ['مشتريات الزهراء ومدفوعاتها', fm(o.Z.t ? o.Z.t.purch : 0) + ' / ' + fm(o.Z.t ? o.Z.t.pay : 0), 'تغطية المدفوعات ' + (o.Z.t ? pct(o.Z.t.pay, o.Z.t.purch - o.Z.t.ret).toFixed(1) : 0) + '% من صافي المشتريات', 'z'],
         ['صافي التدفق النقدي', fm(o.cf.net), 'داخل ' + fm(o.cf.inn) + ' · خارج ' + fm(o.cf.out), 'cf']
-      ].filter(Boolean);
+      ]);
     }
 
     /* ---------- بنود التسوية غير المقيدة: تقرير ---------- */
@@ -382,7 +398,7 @@
         '<div class="form"><div class="field"><label class="lbl" for="evd">تاريخ الاستلام</label><input class="input" type="date" id="evd" value="' + esc(tk.d) + '"></div>' +
         '<div class="field"><label class="lbl" for="evc">مديونية العملاء عند الاستلام</label><input class="input num" id="evc" inputmode="decimal" value="' + esc(tk.cust) + '"></div>' +
         '<div class="field"><label class="lbl" for="evs">قيمة المخزون عند الاستلام</label><input class="input num" id="evs" inputmode="decimal" value="' + esc(tk.stock) + '"></div>' +
-        '<div class="field"><label class="lbl" for="evb">حساب فرع طرابلس كعميل (رمز الحساب)</label><input class="input num" id="evb" value="' + esc(tk.bracc || '') + '"><div class="small muted">' + esc(brIds().map(accName).join('، ') || 'غير موجود في دليل هذا الفرع') + '</div></div>' +
+        '<div class="field"><label class="lbl" for="evb">الفروع كعملاء في دفاتر الإدارة</label><textarea class="input" id="evb" rows="3" style="min-height:70px">' + esc(tk.brs !== undefined ? tk.brs : '') + '</textarea><div class="small muted">كل فرع في سطر: «الاسم: رموز حساباته» (عدة حسابات بفاصلة تُدمج كعميل واحد). ' + esc(brList().map(function (b) { return b.n + ' ← ' + b.ids.map(accName).join(' + '); }).join(' · ') || 'لا توجد حسابات مطابقة في دليل هذا الفرع') + '</div></div>' +
         '<div class="field"><label class="lbl" for="evn">ملاحظة</label><input class="input" id="evn" value="' + esc(tk.note || '') + '"></div></div></div>';
       h += '<div class="card"><h2>مرجع استلام المديونية</h2><p class="small muted" style="margin:0 0 10px">كشف «ثانياً: المديونية» الموقّع عند الاستلام. صافي المديونية = إجمالي المدين − التحصيلات.</p>' +
         '<div class="scroll-x"><table class="tbl"><thead><tr><th>البيان</th><th>مدين</th><th>دائن</th></tr></thead><tbody>' + TK_DEBT.map(function (r) { return '<tr><td>' + esc(r[0]) + '</td><td class="num">' + (r[1] ? fm(r[1]) : '') + '</td><td class="num">' + (r[2] ? fm(r[2]) : '') + '</td></tr>'; }).join('') +
@@ -406,7 +422,7 @@
     function bindEvalSettings(m) {
       var X = F.evDraft || (F.evDraft = evExt()), dirty = function () { F.evDirty = true; };
       var num = function (v) { return Number(String(v).replace(/[,\s]/g, '')) || 0; };
-      [['#evd', 'd'], ['#evn', 'note'], ['#evb', 'bracc']].forEach(function (f) { var el = q(f[0], m); if (el) el.onchange = function () { X.tk[f[1]] = el.value; dirty(); A.render(); }; });
+      [['#evd', 'd'], ['#evn', 'note'], ['#evb', 'brs']].forEach(function (f) { var el = q(f[0], m); if (el) el.onchange = function () { X.tk[f[1]] = el.value; dirty(); A.render(); }; });
       [['#evc', 'cust'], ['#evs', 'stock']].forEach(function (f) { var el = q(f[0], m); if (el) el.onchange = function () { X.tk[f[1]] = num(el.value); dirty(); A.render(); }; });
       qa('[data-rcx]', m).forEach(function (b) { b.onclick = function () { X.rc.splice(Number(b.dataset.rcx), 1); dirty(); A.render(); }; });
       var ad = q('[data-rcadd2]', m); if (ad) ad.onclick = function () {
