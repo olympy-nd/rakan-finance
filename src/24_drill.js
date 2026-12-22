@@ -149,6 +149,7 @@
         ret: ['ret', 'مرتجعات الشراء', 'كل سطر مدين على حسابي الزهراء من نوع «مرتجع شراء».'], othD: ['othD', 'قيود مدينة أخرى', 'مبالغ مدينة لم تُعدّ دفعات: رد قيمة في نفس القيد أو تحويل بين حسابي الزهراء.'], opn: ['opn', 'الأرصدة الافتتاحية المقيدة في الفترة', 'القيود الافتتاحية على حسابي الزهراء.'],
         pay: ['pay', 'المدفوعات للزهراء', PAY_NOTE] };
       if (cats[k[1]] && k[0] === 'z') { var c = cats[k[1]]; rows = zRows(Z, [c[0]]); title = c[1]; how.push(c[2]); }
+      else if (k[0] === 'zao') { rows = zRows(Z, ['opn'], function (o) { return o.a === k[1]; }); title = 'الأرصدة الافتتاحية — ' + accName(k[1]); how.push('القيود الافتتاحية المقيدة على هذا الحساب داخل الفترة.'); }
       else if (k[0] === 'zvia') { rows = zRows(Z, ['pay'], function (o) { return o.via === key.slice(5); }); title = 'المدفوعات: ' + key.slice(5); how.push('الدفعات التي كان حسابها المقابل من هذا النوع.', PAY_NOTE); }
       else if (k[0] === 'zm') { var a0 = k[1] + '-01', b0 = monthEnd(k[1]); rows = zRows(Z, ['opn', 'purch', 'othC', 'ret', 'pay', 'othD'], function (o) { return o.d >= a0 && o.d <= b0; }); title = 'حركة الزهراء — ' + monthLabel(k[1]); how.push('آخر الشهر = أول الشهر + المشتريات + الدائن الآخر − المرتجعات − المدفوعات − المدين الآخر.'); }
       else if (k[0] === 'za') { rows = zRows(Z, ['opn', 'purch', 'othC', 'ret', 'pay', 'othD'], function (o) { return o.a === k[1]; }); title = 'حركة ' + drAcc(k[1]); }
