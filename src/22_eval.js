@@ -74,19 +74,19 @@
       });
       return { open: op, openQ: oq, soldCost: sc };
     }
+    // إعدادات تقييم النشاط: تُحفظ في الخادم بمفتاح «evext» (إعدادات المنظومة)؛ وإن لم يدعمه الخادم بعد فعلى هذا الجهاز
+    function evExtLocal() { try { return JSON.parse(localStorage.getItem('rk.evExt') || 'null'); } catch (e) { return null; } }
     function evExt() {
-      var x = repSet().ext || {}, tk = Object.assign({}, EV_DEF.tk, x.tk || {});
+      var x = (F.config && F.config.evext) || evExtLocal() || repSet().ext || {}, tk = Object.assign({}, EV_DEF.tk, x.tk || {});
       return { tk: tk, rc: (x.rc || []).slice(), ab: Object.assign({}, x.ab || {}) };
     }
     function evExtSave(ext) {
-      var RS = JSON.parse(JSON.stringify(repSet() || {}));
-      RS.ext = ext;
-      return call('fin_settings_save', { settings: { reps: RS } }).then(function (r) {
-        var local = !('reps' in (r.settings || {}));
-        if (local) { try { localStorage.setItem('rk.finReps', JSON.stringify(RS)); } catch (e) {} } else { try { localStorage.removeItem('rk.finReps'); } catch (e) {} }
-        F.meta.settings = r.settings; S.set('fin:meta', F.meta); resetCache();
-        return local;
-      });
+      var keep = function () { try { localStorage.setItem('rk.evExt', JSON.stringify(ext)); } catch (e) {} };
+      return call('fin_config_save', { key: 'evext', value: ext }).then(function (r) {
+        F.config = (r && r.config) || F.config; if (!F.config.evext) { keep(); resetCache(); return true; }
+        try { localStorage.removeItem('rk.evExt'); } catch (e) {}
+        resetCache(); return false;
+      }, function () { keep(); resetCache(); return true; });
     }
     var RC_KINDS = [['coll', 'تحصيلات غير مقيدة (تُضاف لمدين الدفاتر)', 1], ['zahra', 'مدفوعات للزهراء غير مقيدة (تُضاف لدائن الدفاتر)', -1], ['exp', 'مصروفات غير مقيدة (تُضاف لدائن الدفاتر)', -1], ['oin', 'إيداعات أخرى غير مقيدة', 1], ['oout', 'مسحوبات أخرى غير مقيدة', -1], ['zbr', 'تحصيلات الفرع في مصارف الزهراء (تخفّض دين الفرع ودين الإدارة للزهراء)', 0]];
     function rcKind(k) { return RC_KINDS.filter(function (x) { return x[0] === k; })[0] || RC_KINDS[0]; }
