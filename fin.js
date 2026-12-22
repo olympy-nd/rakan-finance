@@ -8583,12 +8583,12 @@
       return out;
     }
     // الرصيد الفعلي: الفرق عن الدفاتر تفسّره مذكرة التسوية المصرفية، فيُعرض «تسويات المذكرة» لا «فرقاً»
+    // أرصدة المصارف حسب كشوف المصارف فقط (الرصيد الحقيقي)
     function abHTML(K) {
       var L = abList(); if (!L.length) return '';
-      var tv = sum(L, 'v'), tb = sum(L, 'bk');
-      return K.lead('الرصيد الفعلي من كشوف المصارف. ما بينه وبين رصيد الدفاتر بنود موضّحة في مذكرات التسوية المصرفية (حوالات وتحصيلات ومدفوعات لم تُقيَّد بعد أو لم تظهر في الكشف).') +
-        K.table(['المصرف', 'التاريخ', 'رصيد الدفاتر', 'بنود مذكرة التسوية', 'الرصيد حسب كشف المصرف'], L.map(function (x) { return '<tr><td class="pr-lbl">' + K.e(accName(x.a)) + (x.ids.length > 1 ? '<div class="sm muted">مع ' + K.e(x.ids.slice(1).map(accName).join('، ')) + '</div>' : '') + '</td><td class="c">' + K.dmy(x.d) + '</td><td class="m">' + K.money(x.bk) + '</td><td class="m">' + K.money(x.diff) + '</td><td class="m b">' + K.money(x.v) + '</td></tr>'; }),
-          '<tr><td colspan="2">الإجمالي</td><td class="m">' + K.money(tb) + '</td><td class="m">' + K.money(tv - tb) + '</td><td class="m">' + K.money(tv) + '</td></tr>');
+      return K.lead('الرصيد الحقيقي لكل مصرف كما في كشف المصرف.') +
+        K.table(['المصرف', 'تاريخ الكشف', 'الرصيد حسب كشف المصرف'], L.map(function (x) { return '<tr><td class="pr-lbl">' + K.e(accName(x.a)) + '</td><td class="c">' + K.dmy(x.d) + '</td><td class="m b">' + K.money(x.v) + '</td></tr>'; }),
+          '<tr><td colspan="2">الإجمالي</td><td class="m">' + K.money(sum(L, 'v')) + '</td></tr>');
     }
     function rcSum(from, to, k) { return sum(rcIn(from, to).filter(function (x) { return !k || x.k === k; }), function (x) { return Number(x.v) || 0; }); }
 
@@ -8784,7 +8784,7 @@
             .filter(function (r) { return Math.abs(r.open) + r.dr + r.cr > 0.0005; }).sort(function (a, b) { return String(a.code).localeCompare(String(b.code)); });
           var c0 = [C('code', 'الرمز'), C('name', 'الحساب'), C('kind', 'النوع'), C('open', 'أول المدة', 'money'), C('dr', 'داخل', 'money'), C('cr', 'خارج', 'money'), C('close', 'آخر المدة', 'money')];
           var abm = {}; abList().forEach(function (x) { abm[x.a] = x; });
-          if (Object.keys(abm).length) { rows0.forEach(function (r) { var x = abm[r._acc]; if (x) { r.ad = x.d; r.av = x.v; r.abk = x.bk; r.adf = x.diff; } }); c0 = c0.concat([C('ad', 'تاريخ كشف المصرف'), C('abk', 'الدفاتر في تاريخه', 'money'), C('adf', 'بنود مذكرة التسوية', 'money'), C('av', 'الرصيد حسب كشف المصرف', 'money')]); }
+          if (Object.keys(abm).length) { rows0.forEach(function (r) { var x = abm[r._acc]; if (x) { r.ad = x.d; r.av = x.v; r.abk = x.bk; r.adf = x.diff; } }); c0 = c0.concat([C('ad', 'تاريخ كشف المصرف'), C('av', 'الرصيد حسب كشف المصرف', 'money')]); }
           var t0 = sumRow(rows0, c0); t0.ad = ''; return withNote(Object.assign(base, { title: 'حسابات النقدية المحسوبة في التدفقات', cols: c0, rows: rows0, total: t0 }), p);
         }
         if (view === 'month') {
@@ -9011,14 +9011,31 @@
     /* ---------- بنود التسوية غير المقيدة: تقرير ---------- */
     R.recon_items = { cat: 'eval', year: true, name: 'بنود التسوية المصرفية غير المقيدة', desc: 'ما ظهر في كشوف المصارف ولم يُقيَّد في الدفاتر بعد: تحصيلات تُضاف لمدين الدفاتر، ومدفوعات للزهراء ومصروفات تُضاف لدائنها — تُدخل من الإعدادات ← تقييم النشاط',
       params: ['period'],
+      sel: [['view', 'العرض', [['detail', 'تفصيلي'], ['sum', 'ملخص حسب البند'], ['bank', 'ملخص حسب المصرف']]]],
       run: function (p) {
         var L = rcIn(p.from, p.to);
         if (!L.length) return emptyR('لا توجد بنود تسوية في هذه الفترة. أضفها من الإعدادات ← تقييم النشاط والتسويات.');
+        var view = p.view || 'detail', K0 = RC_KINDS.map(function (k) { return { k: k[0], n: k[1], sg: k[2], v: rcSum(p.from, p.to, k[0]), c: L.filter(function (x) { return x.k === k[0]; }).length }; }).filter(function (k) { return k.c; });
+        var effect = function (k) { return k === 'coll' ? 'يزيد النقدية ويخفض مديونية العملاء' : k === 'zahra' ? 'يخفض النقدية ويخفض المستحق للزهراء' : k === 'exp' ? 'يخفض النقدية ويخفض الربح' : k === 'zbr' ? 'لا يمس النقدية: يخفض دين الفرع للإدارة والمستحق للزهراء' : 'يغيّر النقدية'; };
+        var kp = K0.map(function (k) { return { l: k.n.replace(/ \(.*\)/, ''), v: k.v, t: 'money', s: k.c + ' بند' }; });
+        if (view === 'sum') {
+          var rs = K0.map(function (k) { return { name: k.n, n: k.c, v: k.v, eff: effect(k.k), _dr: 'rk:' + k.k }; });
+          var net = sum(K0.filter(function (k) { return k.sg; }), function (k) { return k.sg * k.v; });
+          rs.push({ name: 'صافي الأثر على النقدية', v: net, _b: true, _hl: true });
+          return withNote({ title: 'بنود التسوية غير المقيدة — ملخص حسب البند', cols: [C('name', 'البند'), C('n', 'عدد البنود', 'int'), C('v', 'المبلغ', 'money'), C('eff', 'أثره عند القيد')], rows: rs, kpis: kp, note: 'اضغط أي بند لتفاصيله · تُدخل من الإعدادات ← تقييم النشاط والتسويات' }, p);
+        }
+        if (view === 'bank') {
+          var gb = {}; L.forEach(function (x) { var bk = x.bank || 'بدون مصرف', g = gb[bk] || (gb[bk] = { name: bk, n: 0 }); g[x.k] = (g[x.k] || 0) + Number(x.v); g.n++; });
+          var rb = Object.keys(gb).map(function (k) { var g = gb[k]; g._dr = 'rb:' + k; return g; }).sort(function (a, b) { return a.name.localeCompare(b.name); });
+          var cb = [C('name', 'المصرف'), C('n', 'عدد البنود', 'int')].concat(K0.map(function (k) { return C(k.k, k.n.replace(/ \(.*\)/, ''), 'money'); }));
+          var tb = sumRow(rb, cb); tb.name = 'الإجمالي';
+          return withNote({ title: 'بنود التسوية غير المقيدة — ملخص حسب المصرف', cols: cb, rows: rb, total: tb, kpis: kp, note: 'اضغط أي مصرف لتفاصيله' }, p);
+        }
         var rows = L.slice().sort(function (a, b) { return a.d < b.d ? -1 : 1; }).map(function (x) { var k = rcKind(x.k); return { _dr: 'rc:' + x.d + '|' + x.k + '|' + x.v, d: x.d, kind: k[1], bank: x.bank || '', note: x.note || '', inn: k[2] > 0 ? Number(x.v) : '', out: k[2] < 0 ? Number(x.v) : '', xf: k[2] === 0 ? Number(x.v) : '' }; });
         var cols = [C('d', 'التاريخ'), C('kind', 'البند'), C('bank', 'المصرف'), C('inn', 'يُضاف لمدين الدفاتر', 'money'), C('out', 'يُضاف لدائن الدفاتر', 'money'), C('xf', 'تسوية فرع ↔ الزهراء (لا تمس النقدية)', 'money'), C('note', 'البيان', 'long')];
         var t = sumRow(rows, cols); t.d = 'الإجمالي';
         return withNote({ title: 'بنود التسوية المصرفية غير المقيدة', cols: cols, rows: rows, total: t,
-          kpis: RC_KINDS.map(function (k) { return { l: k[1].replace(/ \(.*\)/, ''), v: rcSum(p.from, p.to, k[0]), t: 'money' }; }).filter(function (k) { return Math.abs(k.v) > 0.0005; }),
+          kpis: kp,
           note: 'تُدخل يدوياً من منظومة التسويات المصرفية · تؤثر في تقارير التدفقات والتقييم وموقف الزهراء كبند «بعد التسوية» ولا تغيّر الدفاتر · «تحصيلات الفرع في مصارف الزهراء»: سجّلها الفرع تحصيلاً، ويلزم في الإدارة قيد يخفّض دين الفرع ويخفّض المستحق للزهراء بنفس المبلغ' }, p);
       } };
 
@@ -9242,6 +9259,8 @@
       var cfRows = CF_SEC.map(function (sec) { var ks = CF_ORDER.filter(function (k) { return CF_CLS[k][0] === sec[0] && o.cf.g[k]; }); if (!ks.length) return ''; return '<tr class="sec"><td>' + K.e(sec[1]) + '</td><td class="m">' + K.money(sum(ks, function (k) { return o.cf.g[k].inn - o.cf.g[k].out; })) + '</td></tr>' + ks.map(function (k) { return '<tr><td style="padding-right:18px">' + K.e(CF_CLS[k][1]) + '</td><td class="m">' + K.money(o.cf.g[k].inn - o.cf.g[k].out) + '</td></tr>'; }).join(''); });
       var cfT = K.table(['البند', 'الصافي'], ['<tr class="hl"><td class="pr-lbl">النقدية أول المدة</td><td class="m b">' + K.money(o.cf.open) + '</td></tr>'].concat(cfRows), '<tr><td>النقدية آخر المدة</td><td class="m">' + K.money(o.cf.close) + '</td></tr>');
       var rcT = K.table(['البند', 'المبلغ', 'أثره'], RC_KINDS.filter(function (k) { return Math.abs(o.rc[k[0]]) > 0.0005; }).map(function (k) { return '<tr><td>' + K.e(k[1]) + '</td><td class="m b">' + K.money(o.rc[k[0]]) + '</td><td class="muted">' + (k[0] === 'coll' ? 'يزيد النقدية ويخفض مديونية العملاء' : k[0] === 'zahra' ? 'يخفض النقدية ويخفض المستحق للزهراء' : k[0] === 'exp' ? 'يخفض النقدية ويخفض الربح' : k[0] === 'zbr' ? 'لا يمس النقدية: يخفض دين الفرع للإدارة ويخفض المستحق للزهراء' : 'يغيّر النقدية') + '</td></tr>'; }), '<tr><td>صافي الأثر على النقدية</td><td class="m">' + K.money(rcNet) + '</td><td></td></tr>');
+      var rcL = rcIn(p.from, p.to).slice().sort(function (a, b) { return a.d < b.d ? -1 : (a.d > b.d ? 1 : (a.k < b.k ? -1 : 1)); });
+      rcT = K.lead('<b>ملخص حسب البند</b>') + rcT + K.lead('<b>التفصيل</b>') + K.table(['التاريخ', 'البند', 'المصرف', 'المبلغ'], rcL.map(function (x) { return '<tr><td class="c">' + K.dmy(x.d) + '</td><td>' + K.e(rcKind(x.k)[1].replace(/ \(.*\)/, '')) + '</td><td>' + K.e(x.bank || '') + '</td><td class="m">' + K.money(Number(x.v)) + '</td></tr>'; }), '<tr><td colspan="3">الإجمالي</td><td class="m">' + K.money(sum(rcL, function (x) { return Number(x.v); })) + '</td></tr>', 'sm');
       // الملخص المكتوب والملاحظات
       var sum0 = [
         '<b>المبيعات والربح:</b> حققت الشركة من ' + K.dmy(p.from) + ' إلى ' + K.dmy(p.to) + ' صافي مبيعات ' + K.money(ss.net) + ' بمتوسط شهري ' + K.money(avgS) + '، ومجمل ربح ' + K.money(ss.profit) + ' بهامش ' + K.pc(pct(ss.profit, ss.net)) + '، وصافي ' + (o.pl.net >= 0 ? 'ربح' : 'خسارة') + ' دفتري ' + K.money(Math.abs(o.pl.net)) + '.',
@@ -9279,8 +9298,8 @@
         K.h2(6, 'قائمة الدخل المختصرة') + plT +
         K.h2(7, 'التدفقات النقدية المختصرة', true) + cfT +
         (abList().length ? '<div class="lead" style="margin-top:8px"><b>أرصدة المصارف حسب الكشوف</b></div>' + abHTML(K) : '') +
-        (Math.abs(rcNet) > 0.0005 ? K.h2(8, 'بنود التسوية المصرفية غير المقيدة') + rcT : '') +
-        K.h2(Math.abs(rcNet) > 0.0005 ? 9 : 8, 'الأداء شهراً بشهر', true) + mT +
+        (rcIn(p.from, p.to).length ? K.h2(8, 'بنود التسوية المصرفية غير المقيدة') + rcT : '') +
+        K.h2(rcIn(p.from, p.to).length ? 9 : 8, 'الأداء شهراً بشهر', true) + mT +
         K.sig() +
         '<h2 class="pb"><i>م</i>مرفق: كشف استلام المخزون</h2><div style="display:flex;gap:8px;justify-content:center">' + TK_STOCK.imgs.map(function (u) { return '<img src="' + u + '" alt="" style="width:48%;border:1px solid #DCE3EE;border-radius:6px">'; }).join('') + '</div>' +
         '<h2 class="pb"><i>م</i>مرفق: كشف استلام المديونية</h2><div style="text-align:center"><img src="' + TK_IMG + '" alt="" style="max-width:78%;border:1px solid #DCE3EE;border-radius:6px"></div>' + K.foot('المبيعات ومجمل الربح من فواتير سراج · صافي الربح من دليل الحسابات · ' + CF_NOTE) + '</div>';
@@ -9583,8 +9602,13 @@
       return null;
     };
     R.recon_items.drill = function (p, key) {
+      if (/^r[kb]:/.test(key)) {
+        var byK = key.slice(0, 2) === 'rk', val = key.slice(3), L = rcIn(p.from, p.to).filter(function (x) { return byK ? x.k === val : (x.bank || 'بدون مصرف') === val; });
+        var rows = L.sort(function (a, b) { return a.d < b.d ? -1 : 1; }).map(function (x) { return { d: x.d, kind: rcKind(x.k)[1].replace(/ \(.*\)/, ''), bank: x.bank || '', note: x.note || '', v: Number(x.v) }; });
+        return { title: byK ? rcKind(val)[1] : 'بنود ' + val, how: ['من الإعدادات ← تقييم النشاط والتسويات.', '<b>المجموع ' + fm(sum(rows, 'v')) + '</b> من ' + rows.length + ' بند.'], cols: [C('d', 'التاريخ'), C('kind', 'البند'), C('bank', 'المصرف'), C('note', 'البيان', 'long'), C('v', 'المبلغ', 'money')], rows: rows, total: { d: 'الإجمالي', v: sum(rows, 'v') } };
+      }
       var x = key.slice(3).split('|'), k = rcKind(x[1]);
-      var eff = { coll: 'يزيد النقدية ويخفض مديونية العملاء عند قيده', zahra: 'يخفض النقدية ويخفض المستحق للزهراء عند قيده', exp: 'يخفض النقدية ويخفض الربح عند قيده', oin: 'يزيد النقدية', oout: 'يخفض النقدية' }[x[1]];
+      var eff = { coll: 'يزيد النقدية ويخفض مديونية العملاء عند قيده', zahra: 'يخفض النقدية ويخفض المستحق للزهراء عند قيده', exp: 'يخفض النقدية ويخفض الربح عند قيده', oin: 'يزيد النقدية', oout: 'يخفض النقدية', zbr: 'لا يمس النقدية: يخفض دين الفرع للإدارة والمستحق للزهراء عند قيده' }[x[1]];
       return { title: k[1], how: ['بند من مذكرات التسوية المصرفية أُدخل يدوياً في الإعدادات ← تقييم النشاط والتسويات بتاريخ ' + x[0] + ' وبمبلغ ' + fm(x[2]) + '.', 'أثره: ' + eff + '. لا يغيّر الدفاتر، ويظهر في التقارير كأثر «بعد التسوية».', 'يُحذف أو يُعدَّل من نفس صفحة الإعدادات بعد قيده في سراج.'] };
     };
 

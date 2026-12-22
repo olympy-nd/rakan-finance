@@ -295,8 +295,13 @@
       return null;
     };
     R.recon_items.drill = function (p, key) {
+      if (/^r[kb]:/.test(key)) {
+        var byK = key.slice(0, 2) === 'rk', val = key.slice(3), L = rcIn(p.from, p.to).filter(function (x) { return byK ? x.k === val : (x.bank || 'بدون مصرف') === val; });
+        var rows = L.sort(function (a, b) { return a.d < b.d ? -1 : 1; }).map(function (x) { return { d: x.d, kind: rcKind(x.k)[1].replace(/ \(.*\)/, ''), bank: x.bank || '', note: x.note || '', v: Number(x.v) }; });
+        return { title: byK ? rcKind(val)[1] : 'بنود ' + val, how: ['من الإعدادات ← تقييم النشاط والتسويات.', '<b>المجموع ' + fm(sum(rows, 'v')) + '</b> من ' + rows.length + ' بند.'], cols: [C('d', 'التاريخ'), C('kind', 'البند'), C('bank', 'المصرف'), C('note', 'البيان', 'long'), C('v', 'المبلغ', 'money')], rows: rows, total: { d: 'الإجمالي', v: sum(rows, 'v') } };
+      }
       var x = key.slice(3).split('|'), k = rcKind(x[1]);
-      var eff = { coll: 'يزيد النقدية ويخفض مديونية العملاء عند قيده', zahra: 'يخفض النقدية ويخفض المستحق للزهراء عند قيده', exp: 'يخفض النقدية ويخفض الربح عند قيده', oin: 'يزيد النقدية', oout: 'يخفض النقدية' }[x[1]];
+      var eff = { coll: 'يزيد النقدية ويخفض مديونية العملاء عند قيده', zahra: 'يخفض النقدية ويخفض المستحق للزهراء عند قيده', exp: 'يخفض النقدية ويخفض الربح عند قيده', oin: 'يزيد النقدية', oout: 'يخفض النقدية', zbr: 'لا يمس النقدية: يخفض دين الفرع للإدارة والمستحق للزهراء عند قيده' }[x[1]];
       return { title: k[1], how: ['بند من مذكرات التسوية المصرفية أُدخل يدوياً في الإعدادات ← تقييم النشاط والتسويات بتاريخ ' + x[0] + ' وبمبلغ ' + fm(x[2]) + '.', 'أثره: ' + eff + '. لا يغيّر الدفاتر، ويظهر في التقارير كأثر «بعد التسوية».', 'يُحذف أو يُعدَّل من نفس صفحة الإعدادات بعد قيده في سراج.'] };
     };
 

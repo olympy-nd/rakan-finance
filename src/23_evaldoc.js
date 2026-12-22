@@ -165,6 +165,8 @@
       var cfRows = CF_SEC.map(function (sec) { var ks = CF_ORDER.filter(function (k) { return CF_CLS[k][0] === sec[0] && o.cf.g[k]; }); if (!ks.length) return ''; return '<tr class="sec"><td>' + K.e(sec[1]) + '</td><td class="m">' + K.money(sum(ks, function (k) { return o.cf.g[k].inn - o.cf.g[k].out; })) + '</td></tr>' + ks.map(function (k) { return '<tr><td style="padding-right:18px">' + K.e(CF_CLS[k][1]) + '</td><td class="m">' + K.money(o.cf.g[k].inn - o.cf.g[k].out) + '</td></tr>'; }).join(''); });
       var cfT = K.table(['البند', 'الصافي'], ['<tr class="hl"><td class="pr-lbl">النقدية أول المدة</td><td class="m b">' + K.money(o.cf.open) + '</td></tr>'].concat(cfRows), '<tr><td>النقدية آخر المدة</td><td class="m">' + K.money(o.cf.close) + '</td></tr>');
       var rcT = K.table(['البند', 'المبلغ', 'أثره'], RC_KINDS.filter(function (k) { return Math.abs(o.rc[k[0]]) > 0.0005; }).map(function (k) { return '<tr><td>' + K.e(k[1]) + '</td><td class="m b">' + K.money(o.rc[k[0]]) + '</td><td class="muted">' + (k[0] === 'coll' ? 'يزيد النقدية ويخفض مديونية العملاء' : k[0] === 'zahra' ? 'يخفض النقدية ويخفض المستحق للزهراء' : k[0] === 'exp' ? 'يخفض النقدية ويخفض الربح' : k[0] === 'zbr' ? 'لا يمس النقدية: يخفض دين الفرع للإدارة ويخفض المستحق للزهراء' : 'يغيّر النقدية') + '</td></tr>'; }), '<tr><td>صافي الأثر على النقدية</td><td class="m">' + K.money(rcNet) + '</td><td></td></tr>');
+      var rcL = rcIn(p.from, p.to).slice().sort(function (a, b) { return a.d < b.d ? -1 : (a.d > b.d ? 1 : (a.k < b.k ? -1 : 1)); });
+      rcT = K.lead('<b>ملخص حسب البند</b>') + rcT + K.lead('<b>التفصيل</b>') + K.table(['التاريخ', 'البند', 'المصرف', 'المبلغ'], rcL.map(function (x) { return '<tr><td class="c">' + K.dmy(x.d) + '</td><td>' + K.e(rcKind(x.k)[1].replace(/ \(.*\)/, '')) + '</td><td>' + K.e(x.bank || '') + '</td><td class="m">' + K.money(Number(x.v)) + '</td></tr>'; }), '<tr><td colspan="3">الإجمالي</td><td class="m">' + K.money(sum(rcL, function (x) { return Number(x.v); })) + '</td></tr>', 'sm');
       // الملخص المكتوب والملاحظات
       var sum0 = [
         '<b>المبيعات والربح:</b> حققت الشركة من ' + K.dmy(p.from) + ' إلى ' + K.dmy(p.to) + ' صافي مبيعات ' + K.money(ss.net) + ' بمتوسط شهري ' + K.money(avgS) + '، ومجمل ربح ' + K.money(ss.profit) + ' بهامش ' + K.pc(pct(ss.profit, ss.net)) + '، وصافي ' + (o.pl.net >= 0 ? 'ربح' : 'خسارة') + ' دفتري ' + K.money(Math.abs(o.pl.net)) + '.',
@@ -202,8 +204,8 @@
         K.h2(6, 'قائمة الدخل المختصرة') + plT +
         K.h2(7, 'التدفقات النقدية المختصرة', true) + cfT +
         (abList().length ? '<div class="lead" style="margin-top:8px"><b>أرصدة المصارف حسب الكشوف</b></div>' + abHTML(K) : '') +
-        (Math.abs(rcNet) > 0.0005 ? K.h2(8, 'بنود التسوية المصرفية غير المقيدة') + rcT : '') +
-        K.h2(Math.abs(rcNet) > 0.0005 ? 9 : 8, 'الأداء شهراً بشهر', true) + mT +
+        (rcIn(p.from, p.to).length ? K.h2(8, 'بنود التسوية المصرفية غير المقيدة') + rcT : '') +
+        K.h2(rcIn(p.from, p.to).length ? 9 : 8, 'الأداء شهراً بشهر', true) + mT +
         K.sig() +
         '<h2 class="pb"><i>م</i>مرفق: كشف استلام المخزون</h2><div style="display:flex;gap:8px;justify-content:center">' + TK_STOCK.imgs.map(function (u) { return '<img src="' + u + '" alt="" style="width:48%;border:1px solid #DCE3EE;border-radius:6px">'; }).join('') + '</div>' +
         '<h2 class="pb"><i>م</i>مرفق: كشف استلام المديونية</h2><div style="text-align:center"><img src="' + TK_IMG + '" alt="" style="max-width:78%;border:1px solid #DCE3EE;border-radius:6px"></div>' + K.foot('المبيعات ومجمل الربح من فواتير سراج · صافي الربح من دليل الحسابات · ' + CF_NOTE) + '</div>';
