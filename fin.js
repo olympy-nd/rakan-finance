@@ -8572,14 +8572,14 @@
     // الأرصدة الفعلية للخزائن والمصارف (من كشوف المصارف): مرجع إضافي فقط، لا يغيّر أرقام الدفاتر في أي تقرير
     function abList() {
       var ab = evExt().ab, out = [];
-      Object.keys(ab).forEach(function (id) { var x = ab[id]; if (!acc(id) || x === null || x.v === '' || x.v === undefined || !x.d) return; var bk = balance([id], null, x.d).close; out.push({ a: id, d: x.d, v: Number(x.v) || 0, bk: bk, diff: (Number(x.v) || 0) - bk }); });
+      Object.keys(ab).forEach(function (id) { var x = ab[id]; if (!acc(id) || x === null || x.v === '' || x.v === undefined || !x.d) return; var ids = [id].concat((x.with || []).filter(function (w) { return acc(w); })), bk = balance(ids, null, x.d).close; out.push({ a: id, ids: ids, d: x.d, v: Number(x.v) || 0, bk: bk, diff: (Number(x.v) || 0) - bk }); });
       return out;
     }
     function abHTML(K) {
       var L = abList(); if (!L.length) return '';
       var d = L.reduce(function (m, x) { return x.d > m ? x.d : m; }, ''), tv = sum(L, 'v'), tb = sum(L, 'bk'), rcn = rcSum('', d, 'coll') + rcSum('', d, 'oin') - rcSum('', d, 'zahra') - rcSum('', d, 'exp') - rcSum('', d, 'oout');
       return K.lead('الرصيد الفعلي من كشوف المصارف وجرد الخزائن مقارنةً برصيد الدفاتر في نفس التاريخ. الفرق تفسّره البنود غير المقيدة، وما يبقى يحتاج مراجعة.') +
-        K.table(['الحساب', 'التاريخ', 'رصيد الدفاتر', 'الرصيد الفعلي', 'الفرق'], L.map(function (x) { return '<tr><td class="pr-lbl">' + K.e(accName(x.a)) + '</td><td class="c">' + K.dmy(x.d) + '</td><td class="m">' + K.money(x.bk) + '</td><td class="m b">' + K.money(x.v) + '</td><td class="m">' + K.money(x.diff) + '</td></tr>'; }),
+        K.table(['الحساب', 'التاريخ', 'رصيد الدفاتر', 'الرصيد الفعلي', 'الفرق'], L.map(function (x) { return '<tr><td class="pr-lbl">' + K.e(accName(x.a)) + (x.ids.length > 1 ? '<div class="sm muted">مع ' + K.e(x.ids.slice(1).map(accName).join('، ')) + '</div>' : '') + '</td><td class="c">' + K.dmy(x.d) + '</td><td class="m">' + K.money(x.bk) + '</td><td class="m b">' + K.money(x.v) + '</td><td class="m">' + K.money(x.diff) + '</td></tr>'; }),
           '<tr><td colspan="2">الإجمالي</td><td class="m">' + K.money(tb) + '</td><td class="m">' + K.money(tv) + '</td><td class="m">' + K.money(tv - tb) + '</td></tr>' +
           (Math.abs(rcn) > 0.0005 ? '<tr><td colspan="4">يفسّره: صافي البنود غير المقيدة حتى ' + K.dmy(d) + '</td><td class="m">' + K.money(rcn) + '</td></tr><tr><td colspan="4">فرق غير مفسَّر يحتاج مراجعة</td><td class="m">' + K.money(tv - tb - rcn) + '</td></tr>' : ''));
     }
@@ -9939,7 +9939,7 @@
     try { st.finParams = JSON.parse(localStorage.getItem('rk.finParams') || '{}'); } catch (e) { st.finParams = {}; }
 
     // للاختبارات: الوصول للمحرّك
-    window.__rkfin = { F: F, R: R, call: call, collExclSave: collExclSave, collRecon: collRecon, exportXLSX: exportXLSX, openDrill: openDrill, cfItems: cfItems, cfSummary: cfSummary, cfIndirect: cfIndirect, cashIds: cashIds, cfClass: cfClass, zData: zData, evData: evData, evExt: evExt, evalSettingsHTML: evalSettingsHTML, payItems: payItems, repsSettingsHTML: repsSettingsHTML, parseCatText: parseCatText, custTreeAccs: custTreeAccs, iclTree: iclTree, resetCache: resetCache, cgOf: cgOf, runCustom: runCustom, runPair: runPair, runFree: runFree, applyView: applyView, CATS: CATS, repCat: repCat, repCollections: repCollections, SRC: SRC, normAr: normAr, build: rebuild, buildOne: build, useBr: useBr, setBr: setBr, withBr: withBr, branches: branches, recvIds: recvIds, runCur: runCur, balance: balance, salesStats: salesStats, evalFormula: evalFormula, tryFormula: tryFormula, evalList: evalList,
+    window.__rkfin = { F: F, R: R, call: call, evExtSave: evExtSave, collExclSave: collExclSave, collRecon: collRecon, exportXLSX: exportXLSX, openDrill: openDrill, cfItems: cfItems, cfSummary: cfSummary, cfIndirect: cfIndirect, cashIds: cashIds, cfClass: cfClass, zData: zData, evData: evData, evExt: evExt, evalSettingsHTML: evalSettingsHTML, payItems: payItems, repsSettingsHTML: repsSettingsHTML, parseCatText: parseCatText, custTreeAccs: custTreeAccs, iclTree: iclTree, resetCache: resetCache, cgOf: cgOf, runCustom: runCustom, runPair: runPair, runFree: runFree, applyView: applyView, CATS: CATS, repCat: repCat, repCollections: repCollections, SRC: SRC, normAr: normAr, build: rebuild, buildOne: build, useBr: useBr, setBr: setBr, withBr: withBr, branches: branches, recvIds: recvIds, runCur: runCur, balance: balance, salesStats: salesStats, evalFormula: evalFormula, tryFormula: tryFormula, evalList: evalList,
       stockTotals: stockTotals, collections: collections, collSplit: collSplit, termsToF: termsToF, fToTerms: fToTerms, itemText: function (x) { return itemText(x); }, fltOptions: function (d) { return fltOptions(d); }, dailyData: function () { return dailyData(); }, cards: cards, dailyDef: dailyDef, T: T, evalList: evalList, costAt: costAt, hasPrevYear: hasPrevYear, repKeys: repKeys, prevRange: prevRange, stockAt: stockAt, itemName: itemName, balance: balance };
   };
 })();

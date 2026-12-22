@@ -94,14 +94,14 @@
     // الأرصدة الفعلية للخزائن والمصارف (من كشوف المصارف): مرجع إضافي فقط، لا يغيّر أرقام الدفاتر في أي تقرير
     function abList() {
       var ab = evExt().ab, out = [];
-      Object.keys(ab).forEach(function (id) { var x = ab[id]; if (!acc(id) || x === null || x.v === '' || x.v === undefined || !x.d) return; var bk = balance([id], null, x.d).close; out.push({ a: id, d: x.d, v: Number(x.v) || 0, bk: bk, diff: (Number(x.v) || 0) - bk }); });
+      Object.keys(ab).forEach(function (id) { var x = ab[id]; if (!acc(id) || x === null || x.v === '' || x.v === undefined || !x.d) return; var ids = [id].concat((x.with || []).filter(function (w) { return acc(w); })), bk = balance(ids, null, x.d).close; out.push({ a: id, ids: ids, d: x.d, v: Number(x.v) || 0, bk: bk, diff: (Number(x.v) || 0) - bk }); });
       return out;
     }
     function abHTML(K) {
       var L = abList(); if (!L.length) return '';
       var d = L.reduce(function (m, x) { return x.d > m ? x.d : m; }, ''), tv = sum(L, 'v'), tb = sum(L, 'bk'), rcn = rcSum('', d, 'coll') + rcSum('', d, 'oin') - rcSum('', d, 'zahra') - rcSum('', d, 'exp') - rcSum('', d, 'oout');
       return K.lead('الرصيد الفعلي من كشوف المصارف وجرد الخزائن مقارنةً برصيد الدفاتر في نفس التاريخ. الفرق تفسّره البنود غير المقيدة، وما يبقى يحتاج مراجعة.') +
-        K.table(['الحساب', 'التاريخ', 'رصيد الدفاتر', 'الرصيد الفعلي', 'الفرق'], L.map(function (x) { return '<tr><td class="pr-lbl">' + K.e(accName(x.a)) + '</td><td class="c">' + K.dmy(x.d) + '</td><td class="m">' + K.money(x.bk) + '</td><td class="m b">' + K.money(x.v) + '</td><td class="m">' + K.money(x.diff) + '</td></tr>'; }),
+        K.table(['الحساب', 'التاريخ', 'رصيد الدفاتر', 'الرصيد الفعلي', 'الفرق'], L.map(function (x) { return '<tr><td class="pr-lbl">' + K.e(accName(x.a)) + (x.ids.length > 1 ? '<div class="sm muted">مع ' + K.e(x.ids.slice(1).map(accName).join('، ')) + '</div>' : '') + '</td><td class="c">' + K.dmy(x.d) + '</td><td class="m">' + K.money(x.bk) + '</td><td class="m b">' + K.money(x.v) + '</td><td class="m">' + K.money(x.diff) + '</td></tr>'; }),
           '<tr><td colspan="2">الإجمالي</td><td class="m">' + K.money(tb) + '</td><td class="m">' + K.money(tv) + '</td><td class="m">' + K.money(tv - tb) + '</td></tr>' +
           (Math.abs(rcn) > 0.0005 ? '<tr><td colspan="4">يفسّره: صافي البنود غير المقيدة حتى ' + K.dmy(d) + '</td><td class="m">' + K.money(rcn) + '</td></tr><tr><td colspan="4">فرق غير مفسَّر يحتاج مراجعة</td><td class="m">' + K.money(tv - tb - rcn) + '</td></tr>' : ''));
     }
