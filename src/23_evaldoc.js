@@ -136,11 +136,12 @@
       if (CR.length) {
         var byM = {}; CR.forEach(function (x) { (byM[x.d.slice(0, 7)] = byM[x.d.slice(0, 7)] || []).push(x); });
         var multi = pn0.length > 1;
-        h += '<section class="aps" id="ap-coll"><h2' + pb(99) + '><i>م</i>ملحق: التحصيل تفصيلياً ' + back + '</h2>' + K.lead('بقاعدة «التحصيل» في لوحة المؤشرات' + (multi ? '، للإدارة العامة وتحصيل كل فرع من عملائه' : '') + '. اضغط أي شهر لسنداته، أو <a class="dl" href="#ap-call">اعرض كل السندات كاملة</a>.') +
+        var collTabs = function (k) { return '<div class="ap-tabs"><a class="dl' + (k === 0 ? ' on' : '') + '" href="#ap-coll">حسب الشهر</a><a class="dl' + (k === 1 ? ' on' : '') + '" href="#ap-call">كل الحركات تفصيلياً (' + fk(CR.length) + ' سند)</a></div>'; };
+        h += '<section class="aps" id="ap-coll"><h2' + pb(99) + '><i>م</i>ملحق: التحصيل تفصيلياً ' + back + '</h2>' + K.lead('بقاعدة «التحصيل» في لوحة المؤشرات' + (multi ? '، للإدارة العامة وتحصيل كل فرع من عملائه' : '') + '. اضغط أي شهر لسنداته.') + collTabs(0) +
           K.table(['الشهر'].concat(multi ? pn0.map(function (x) { return x.n; }) : [], ['الإجمالي', 'عدد السندات']), ZC0.ms.filter(function (m) { return m.tot; }).map(function (m) { return '<tr><td class="pr-lbl"><a class="dl" href="#ap-cm-' + m.m + '">' + K.e(monthLabel(m.m)) + '</a></td>' + (multi ? m.parts.map(function (x) { return '<td class="m">' + K.mm(x.v) + '</td>'; }).join('') : '') + '<td class="m b">' + K.money(m.tot) + '</td><td class="c">' + fk((byM[m.m] || []).length) + '</td></tr>'; }),
             '<tr><td>الإجمالي</td>' + (multi ? pn0.map(function (x) { return '<td class="m">' + K.money(x.v) + '</td>'; }).join('') : '') + '<td class="m">' + K.money(ZC0.CA.tot) + '</td><td class="c">' + fk(CR.length) + '</td></tr>', 'ap') + '</section>';
         // كل السندات في جدول واحد: يُملأ في الملف التفاعلي من أقسام الأشهر (data-join) فلا تتكرر البيانات داخل الملف
-        h += '<section class="aps" id="ap-call" data-join="ap-cm-"><h2><i>م</i>التحصيل — كل السندات (' + fk(CR.length) + ') <a class="dl ap-back" href="#ap-coll">↩ التحصيل</a></h2>' +
+        h += '<section class="aps" id="ap-call" data-join="ap-cm-"><h2><i>م</i>التحصيل — كل السندات (' + fk(CR.length) + ') <a class="dl ap-back" href="#ap-coll">↩ التحصيل</a></h2>' + collTabs(1) +
           K.table(['التاريخ', 'السند'].concat(multi ? ['الجهة'] : [], ['الصندوق / البنك', 'العميل', 'البيان', 'المبلغ']), [], '<tr><td colspan="' + (multi ? 6 : 5) + '">الإجمالي (' + fk(CR.length) + ' سند)</td><td class="m">' + K.money(sum(CR, 'v')) + '</td></tr>', 'ap') + '</section>';
         Object.keys(byM).sort().forEach(function (m) {
           var L0 = byM[m].slice().sort(function (a, b) { return a.d < b.d ? -1 : a.d > b.d ? 1 : 0; });
@@ -201,7 +202,7 @@
         K.h2(3, 'لكل حساب') + acct +
         K.h2(4, 'الحركة الشهرية', true) + mt +
         K.h2(5, 'طرق السداد') + viat + payBtn +
-        K.h2(6, 'التحصيل مقابل المدفوعات للزهراء', true) + (AP ? '<div class="pr-links"><a class="dl" href="#ap-coll">عرض التحصيل تفصيلياً</a></div>' : '') + K.lead('التحصيل بقاعدة لوحة المؤشرات' + (ZC.CA.parts.length > 1 ? '، للإدارة العامة وتحصيل كل فرع من عملائه' : '') + '، وما ذهب منه للزهراء شهرياً. ذهب للزهراء <b>' + K.pc(pct(ZC.pay, ZC.CA.tot)) + '</b> من التحصيل في الفترة.') + zcT +
+        K.h2(6, 'التحصيل مقابل المدفوعات للزهراء', true) + (AP ? '<div class="pr-links"><a class="dl" href="#ap-coll">التحصيل حسب الشهر</a> <a class="dl" href="#ap-call">كل حركات التحصيل تفصيلياً</a></div>' : '') + K.lead('التحصيل بقاعدة لوحة المؤشرات' + (ZC.CA.parts.length > 1 ? '، للإدارة العامة وتحصيل كل فرع من عملائه' : '') + '، وما ذهب منه للزهراء شهرياً. ذهب للزهراء <b>' + K.pc(pct(ZC.pay, ZC.CA.tot)) + '</b> من التحصيل في الفترة.') + zcT +
         (abList().length ? K.h2(7, 'أرصدة المصارف حسب الكشوف') + abHTML(K) : '') +
         K.sig() + apx + K.foot('الرصيد موجب = مستحق للزهراء على الشركة · ' + (AP ? 'اضغط أي بند لينتقل إلى ملحق تفاصيله في آخر هذا الملف، و«↩ الملخص» للعودة' : 'الروابط في هذا الملف تفتح تفصيل كل سطر في المنظومة (يلزم تسجيل الدخول)') + ' · ' + PAY_NOTE) + '</div>';
     }

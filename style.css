@@ -1133,3 +1133,6 @@ input[type=date].input::-webkit-calendar-picker-indicator { position: absolute; 
 .pro .pr-kpi.wrap>div{border-bottom:1px solid var(--line)}
 .pro .pr-kpi>div>span:last-child:not(:first-child){font-size:9.5px;margin-top:2px}
 .pro section[data-join]{display:none}
+.pro .ap-tabs{display:flex;gap:8px;margin:8px 0 10px;flex-wrap:wrap}
+.pro .ap-tabs a.dl{border:1.5px solid #0C4CA2;color:#0C4CA2;background:#fff;border-radius:8px;padding:6px 16px;font-weight:700;text-decoration:none}
+.pro .ap-tabs a.dl.on{background:#0C4CA2;color:#fff}
