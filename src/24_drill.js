@@ -151,9 +151,9 @@
       else if (k[0] === 'zm') { var a0 = k[1] + '-01', b0 = monthEnd(k[1]); rows = zRows(Z, ['opn', 'purch', 'othC', 'ret', 'pay', 'othD'], function (o) { return o.d >= a0 && o.d <= b0; }); title = 'حركة الزهراء — ' + monthLabel(k[1]); how.push('آخر الشهر = أول الشهر + المشتريات + الدائن الآخر − المرتجعات − المدفوعات − المدين الآخر.'); }
       else if (k[0] === 'za') { rows = zRows(Z, ['opn', 'purch', 'othC', 'ret', 'pay', 'othD'], function (o) { return o.a === k[1]; }); title = 'حركة ' + drAcc(k[1]); }
       else if (key === 'z:rc') {
-        var L = rcIn(p.from, p.to).filter(function (x) { return x.k === 'zahra'; });
-        var c2 = [C('d', 'التاريخ'), C('bank', 'المصرف'), C('note', 'البيان', 'long'), C('v', 'المبلغ', 'money')], r2 = L.map(function (x) { return { d: x.d, bank: x.bank || '', note: x.note || '', v: Number(x.v) }; });
-        return { title: 'مدفوعات للزهراء غير مقيدة', how: ['من الإعدادات ← تقييم النشاط والتسويات (بنود مذكرات التسوية المصرفية).', 'الرصيد بعد التسوية = رصيد الدفاتر ' + fm(t.close) + ' − ' + fm(Z.rc) + ' = ' + fm(Z.adj) + '.'], cols: c2, rows: r2, total: { d: 'الإجمالي', v: Z.rc } };
+        var L = rcIn(p.from, p.to).filter(function (x) { return x.k === 'zahra' || x.k === 'zbr'; });
+        var c2 = [C('d', 'التاريخ'), C('bank', 'المصرف'), C('note', 'البيان', 'long'), C('v', 'المبلغ', 'money')], r2 = L.map(function (x) { return { d: x.d, bank: x.bank || '', note: (x.k === 'zbr' ? 'تحصيل الفرع في مصرف الزهراء' : 'مدفوعات للزهراء') + (x.note ? ' — ' + x.note : ''), v: Number(x.v) }; });
+        return { title: 'مبالغ للزهراء غير مقيدة في دفاتر الإدارة', how: ['من الإعدادات ← تقييم النشاط والتسويات: مدفوعات ظاهرة في المصارف، وتحصيلات الفرع المودعة في مصارف الزهراء (تخفّض أيضاً دين الفرع للإدارة).', 'الرصيد بعد التسوية = رصيد الدفاتر ' + fm(t.close) + ' − ' + fm(Z.rc) + ' = ' + fm(Z.adj) + '.'], cols: c2, rows: r2, total: { d: 'الإجمالي', v: Z.rc } };
       } else {
         var sign = -1, open = key === 'z:open', b = drBal(Z.ids, p.from, p.to, sign);
         if (open) b.rows.forEach(function (r) { r.close = r.open; r.ch = ''; });
