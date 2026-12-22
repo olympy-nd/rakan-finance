@@ -8842,6 +8842,12 @@
     // حسابات تخفّض مديونية الزهراء (مثل «معاملات مصرفية معلقة - الحساب الشخصي للحاج رشيد»): رصيدها لدى الزهراء لا نقدية للشركة
     function zOffIds() { if (F.cache.evZo) return F.cache.evZo; var codes = String(evExt().tk.zoff || '').split(/[\s,،;]+/).filter(Boolean), out = []; codes.forEach(function (c) { var a = F.D.byCode[c]; if (a) leavesOf(descend(a.id)).forEach(function (x) { out.push(x); }); }); return (F.cache.evZo = out); }
     // التحصيل مقابل المدفوعات للزهراء شهرياً (لتقرير الزهراء)
+    // تقسيم التحصيل (بقاعدة لوحة المؤشرات) إلى مصارف ونقدي، من سندات التحصيل نفسها
+    function collKinds(p) {
+      var rows = (R.eval_overview.drill(p, 'act:coll').rows || []), o = { bank: 0, cash: 0, n: rows.length };
+      rows.forEach(function (x) { if (x.kind === 'نقدي') o.cash += x.v; else o.bank += x.v; });
+      return o;
+    }
     function zColl(from, to) {
       var key = 'zcoll:' + from + to; if (F.cache[key]) return F.cache[key];
       var Z = zData(from, to), CA = collAll(from, to), ms = evMonths(from, to).map(function (m) { var r = evClip(m, from, to), c = collAll(r[0], r[1]), zm = Z.months.filter(function (x) { return x.m === m; })[0] || { pay: 0 }; return { m: m, parts: c.parts, tot: c.tot, pay: zm.pay }; });
@@ -9139,7 +9145,7 @@
         var avgP = ms.length ? t.purch / ms.length : 0;
         var kpis = [{ l: 'المستحق للزهراء الآن (قبل التسويات والمعلقات)', v: t.close, t: 'money', bad: t.close > t.open + t.opn }, { l: 'المشتريات', v: t.purch, t: 'money', s: ms.length + ' شهر' }, { l: 'المدفوعات', v: t.pay, t: 'money', s: pct(t.pay, t.purch - t.ret).toFixed(1) + '% من صافي المشتريات' }];
         if (Math.abs(Z.rc) + Math.abs(Z.off) > 0.0005) kpis.push({ l: 'بعد التسويات', v: Z.adj, t: 'money', s: 'يُخصم ' + fk(Z.rc + Z.off) });
-        var CA = collAll(p.from, p.to); kpis.push({ l: 'التحصيل', v: CA.tot, t: 'money', s: CA.parts.length > 1 ? CA.parts.map(function (x) { return x.n + ' ' + fk(x.v); }).join(' + ') : 'المدفوع للزهراء ' + fk(pct(t.pay, CA.tot)) + '% منه', dr: 'zc' });
+        var CA = collAll(p.from, p.to), CK = collKinds(p); kpis.push({ l: 'التحصيل', v: CA.tot, t: 'money', s: 'مصارف ' + fk(CK.bank) + ' · نقدي ' + fk(CK.cash), dr: 'zc' });
         var base = { kpis: kpis, printDoc: function () { return zDocHTML(p); }, note: 'الرصيد موجب = مستحق للزهراء على الشركة · المدفوعات كما في «مدفوعات حساب مورد» · «قيود دائنة أخرى» = مبالغ أُضيفت لحساب الزهراء بغير فواتير الشراء (مثل ما دفعته الزهراء نيابة عن الشركة) · «قيود مدينة أخرى» = رد قيمة أو تحويل بين حسابي الزهراء' };
         if (view === 'month') {
           var rows = Z.months.map(function (m) { return { _dr: 'zm:' + m.m, name: monthLabel(m.m), open: m.open + m.opn, purch: m.purch, ret: m.ret, othC: m.othC, pay: m.pay, othD: m.othD, close: m.close, cov: pct(m.pay, m.purch - m.ret) }; });
@@ -9538,7 +9544,7 @@
       ];
       var chart = K.bars(ms.map(function (m) { return { l: MONTHS[+m.m.slice(5, 7) - 1], v: [m.purch - m.ret, m.pay] }; }), ['صافي المشتريات', 'المدفوعات'], 'بالألف دينار شهرياً');
       return '<div class="pro" id="ap-top">' + K.head('موقف الشركة تجاه شركة الزهراء', 'تقرير مرفوع إلى الإدارة العامة', 'المورد: <b>شركة الزهراء للصناعات الغذائية</b> — حساب الشركة وحساب السلف', p.from, p.to) +
-        K.kpi([['المستحق للزهراء الآن (قبل التسويات والمعلقات)', K.money(t.close)], ['أول المدة', K.money(start)], ['صافي المشتريات', K.money(net)], ['المدفوعات', K.money(t.pay)], [AP ? '<a class="dl" href="#ap-coll">التحصيل</a>' : 'التحصيل', K.money(ZC.CA.tot), ZC.CA.parts.length > 1 ? ZC.CA.parts.map(function (x) { return K.e(x.n) + ' ' + K.money(x.v); }).join(' + ') : ''], ['تغطية المدفوعات', K.pc(cov)]]) +
+        K.kpi([['المستحق للزهراء الآن (قبل التسويات والمعلقات)', K.money(t.close)], ['أول المدة', K.money(start)], ['صافي المشتريات', K.money(net)], ['المدفوعات', K.money(t.pay)], [AP ? '<a class="dl" href="#ap-coll">التحصيل</a>' : 'التحصيل', K.money(ZC.CA.tot), (function () { var ck = collKinds(p); return 'مصارف ' + K.money(ck.bank) + '<br>نقدي ' + K.money(ck.cash); })()], ['تغطية المدفوعات', K.pc(cov)]]) +
         K.h2(1, 'الملخص للإدارة') + K.obs(obs) + chart +
         K.h2(2, 'حركة الرصيد من أول المدة إلى آخرها') + K.table(['البند', 'المبلغ'], flow, ft) +
         K.h2(3, 'لكل حساب') + acct +
