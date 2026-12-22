@@ -443,7 +443,7 @@
           { name: 'الرصيد المستحق للزهراء حسب الدفاتر', v: t.close, _b: true, _hl: true, _dr: 'z:close' }
         ].filter(function (r) { return r._b || Math.abs(r.v) > 0.0005; });
         var oi = rows3.map(function (r) { return r._dr; }).indexOf('z:opn');
-        if (oi >= 0) { var subO = Object.keys(Z.acc).filter(function (id) { return Math.abs(Z.acc[id].opn) > 0.0005; }).map(function (id) { return { name: '    ' + accName(id) + ' (' + ((acc(id) || {}).code || '') + ')', v: Z.acc[id].opn, _lvl: 2, _dr: 'zao:' + id }; }); rows3.splice.apply(rows3, [oi + 1, 0].concat(subO)); }
+        if (oi >= 0) { var subO = Object.keys(Z.acc).filter(function (id) { return Math.abs(Z.acc[id].opn) > 0.0005; }).map(function (id) { return { name: accName(id) + ' (' + ((acc(id) || {}).code || '') + ')', v: Z.acc[id].opn, _lvl: 2, _sub: true, _dr: 'zao:' + id }; }); rows3.splice.apply(rows3, [oi + 1, 0].concat(subO)); }
         if (Math.abs(Z.off) > 0.0005) rows3.push({ name: 'يُطرح: ' + Z.offIds.map(accName).join(' + ') + ' (يخفّض مديونية الزهراء)', v: -Z.off, _lvl: 1, _dr: 'z:off' });
         if (Math.abs(Z.rc) > 0.0005) rows3.push({ name: 'يُطرح: حركات معلقة لدى الزهراء لم تُخفَّض بها المديونية بعد' + (Z.rcB || Z.rcP ? ' (' + [Z.rcP ? 'مدفوعات ' + fk(Z.rcP) : '', Z.rcB ? 'تحصيلات الفرع في مصارف الزهراء ' + fk(Z.rcB) : ''].filter(Boolean).join(' + ') + ')' : ''), v: -Z.rc, _lvl: 1, _dr: 'z:rc' });
         if (Math.abs(Z.rc) + Math.abs(Z.off) > 0.0005) rows3.push({ name: 'الرصيد المستحق للزهراء بعد التسويات', v: Z.adj, _b: true, _hl: true, _dr: Math.abs(Z.off) > 0.0005 ? 'z:off' : 'z:rc' });
