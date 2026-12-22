@@ -153,6 +153,14 @@
       else if (k[0] === 'zvia') { rows = zRows(Z, ['pay'], function (o) { return o.via === key.slice(5); }); title = 'المدفوعات: ' + key.slice(5); how.push('الدفعات التي كان حسابها المقابل من هذا النوع.', PAY_NOTE); }
       else if (k[0] === 'zm') { var a0 = k[1] + '-01', b0 = monthEnd(k[1]); rows = zRows(Z, ['opn', 'purch', 'othC', 'ret', 'pay', 'othD'], function (o) { return o.d >= a0 && o.d <= b0; }); title = 'حركة الزهراء — ' + monthLabel(k[1]); how.push('آخر الشهر = أول الشهر + المشتريات + الدائن الآخر − المرتجعات − المدفوعات − المدين الآخر.'); }
       else if (k[0] === 'za') { rows = zRows(Z, ['opn', 'purch', 'othC', 'ret', 'pay', 'othD'], function (o) { return o.a === k[1]; }); title = 'حركة ' + drAcc(k[1]); }
+      else if (key === 'zcl') { var dd = R.eval_overview.drill(p, 'act:coll'); dd.title = 'كل سندات التحصيل'; return dd; }
+      else if (key === 'zc') {
+        var ZC = zColl(p.from, p.to), pn = ZC.CA.parts.map(function (x) { return x.n; });
+        var cc = [C('name', 'الشهر')].concat(pn.length > 1 ? pn.map(function (n, i) { return C('p' + i, 'تحصيل ' + n, 'money'); }) : [], [C('tot', 'إجمالي التحصيل', 'money'), C('pay', 'المدفوع للزهراء', 'money'), C('r', 'المدفوع من التحصيل', 'pct')]);
+        var rc = ZC.ms.filter(function (m) { return m.tot || m.pay; }).map(function (m) { var o = { name: monthLabel(m.m), tot: m.tot, pay: m.pay, r: m.tot ? m.pay / m.tot * 100 : null, _dr: 'zcl' }; m.parts.forEach(function (x, i) { o['p' + i] = x.v; }); return o; });
+        var tc = { name: 'الإجمالي', tot: ZC.CA.tot, pay: ZC.pay, r: ZC.CA.tot ? ZC.pay / ZC.CA.tot * 100 : null }; ZC.CA.parts.forEach(function (x, i) { tc['p' + i] = x.v; });
+        return { title: 'التحصيل مقابل المدفوعات للزهراء', how: ['التحصيل بقاعدة «التحصيل» نفسها في لوحة المؤشرات' + (pn.length > 1 ? '، للإدارة العامة وتحصيل كل فرع من عملائه (يورّده للإدارة)' : '') + '.', 'ذهب للزهراء ' + fp(tc.r || 0) + ' من التحصيل في الفترة. اضغط أي شهر لكل سندات التحصيل.'], cols: cc, rows: rc, total: tc };
+      }
       else if (key === 'z:off') {
         var OL = []; Z.offIds.forEach(function (id) { (F.D.byAcc[id] || []).forEach(function (l) { if (l.d <= p.to) OL.push(l); }); });
         OL.sort(function (a, b) { return a.d < b.d ? -1 : a.d > b.d ? 1 : 0; });

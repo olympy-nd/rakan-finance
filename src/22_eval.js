@@ -127,6 +127,12 @@
     }
     // حسابات تخفّض مديونية الزهراء (مثل «معاملات مصرفية معلقة - الحساب الشخصي للحاج رشيد»): رصيدها لدى الزهراء لا نقدية للشركة
     function zOffIds() { if (F.cache.evZo) return F.cache.evZo; var codes = String(evExt().tk.zoff || '').split(/[\s,،;]+/).filter(Boolean), out = []; codes.forEach(function (c) { var a = F.D.byCode[c]; if (a) leavesOf(descend(a.id)).forEach(function (x) { out.push(x); }); }); return (F.cache.evZo = out); }
+    // التحصيل مقابل المدفوعات للزهراء شهرياً (لتقرير الزهراء)
+    function zColl(from, to) {
+      var key = 'zcoll:' + from + to; if (F.cache[key]) return F.cache[key];
+      var Z = zData(from, to), CA = collAll(from, to), ms = evMonths(from, to).map(function (m) { var r = evClip(m, from, to), c = collAll(r[0], r[1]), zm = Z.months.filter(function (x) { return x.m === m; })[0] || { pay: 0 }; return { m: m, parts: c.parts, tot: c.tot, pay: zm.pay }; });
+      return (F.cache[key] = { CA: CA, ms: ms, pay: Z.t.pay });
+    }
     function zahraIds() { if (F.cache.evZ) return F.cache.evZ; var r = payDefAcc(); return (F.cache.evZ = r ? leavesOf(descend(r)) : []); }
     var CF_CLS = {
       cust: ['op', 'المقبوضات من العملاء (التحصيل)', 'التحصيل بإجماليه بقاعدة المنظومة نفسها (مثل لوحة المؤشرات)'],
@@ -419,6 +425,7 @@
         var avgP = ms.length ? t.purch / ms.length : 0;
         var kpis = [{ l: 'المستحق للزهراء الآن (الدفاتر)', v: t.close, t: 'money', bad: t.close > t.open + t.opn }, { l: 'المشتريات', v: t.purch, t: 'money', s: ms.length + ' شهر' }, { l: 'المدفوعات', v: t.pay, t: 'money', s: pct(t.pay, t.purch - t.ret).toFixed(1) + '% من صافي المشتريات' }];
         if (Math.abs(Z.rc) + Math.abs(Z.off) > 0.0005) kpis.push({ l: 'بعد التسويات', v: Z.adj, t: 'money', s: 'يُخصم ' + fk(Z.rc + Z.off) });
+        var CA = collAll(p.from, p.to); kpis.push({ l: 'التحصيل', v: CA.tot, t: 'money', s: CA.parts.length > 1 ? CA.parts.map(function (x) { return x.n + ' ' + fk(x.v); }).join(' + ') : 'المدفوع للزهراء ' + fk(pct(t.pay, CA.tot)) + '% منه', dr: 'zc' });
         var base = { kpis: kpis, printDoc: function () { return zDocHTML(p); }, note: 'الرصيد موجب = مستحق للزهراء على الشركة · المدفوعات كما في «مدفوعات حساب مورد» · «قيود دائنة أخرى» = مبالغ أُضيفت لحساب الزهراء بغير فواتير الشراء (مثل ما دفعته الزهراء نيابة عن الشركة) · «قيود مدينة أخرى» = رد قيمة أو تحويل بين حسابي الزهراء' };
         if (view === 'month') {
           var rows = Z.months.map(function (m) { return { _dr: 'zm:' + m.m, name: monthLabel(m.m), open: m.open + m.opn, purch: m.purch, ret: m.ret, othC: m.othC, pay: m.pay, othD: m.othD, close: m.close, cov: pct(m.pay, m.purch - m.ret) }; });
@@ -434,7 +441,7 @@
         }
         var rows3 = [
           { name: 'الرصيد أول المدة', v: t.open, _b: true, _dr: 'z:open' },
-          { name: 'الأرصدة الافتتاحية المقيدة في الفترة', v: t.opn, _lvl: 1, _dr: 'z:opn' },
+          { name: 'الأرصدة الافتتاحية لحسابي شركة الزهراء والسلف', v: t.opn, _lvl: 1, _dr: 'z:opn' },
           { name: 'يُضاف: فواتير الشراء من الزهراء', v: t.purch, _lvl: 1, _dr: 'z:purch' },
           { name: 'يُضاف: قيود دائنة أخرى', v: t.othC, _lvl: 1, _dr: 'z:othC' },
           { name: 'يُطرح: مرتجعات الشراء', v: -t.ret, _lvl: 1, _dr: 'z:ret' },
