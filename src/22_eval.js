@@ -137,32 +137,31 @@
     // مطابقة مقبوضات الخزائن (النقدية) مع التحصيل: ما قُبض في الخزينة ولم يُحتسب تحصيلاً من العملاء (سلف، عهد، مصروفات مرتدة، تحويلات...)
     function boxRecon(p, CR) {
       CR = CR || R.eval_overview.drill(p, 'act:coll').rows || [];
-      var brOf = {}; branches().forEach(function (b) { brOf[b.name] = b.code || ''; }); brOf[brName('')] = '';
-      var codeOf = function (t) { var m = String(t || '').match(/\(([^()]+)\)\s*$/); return m ? m[1] : ''; };
       var groups = {};
-      CR.forEach(function (x) { if (x.kind !== 'نقدي') return; var k = x.src + '|' + x.box; var g = groups[k] = groups[k] || { src: x.src, box: x.box, code: codeOf(x.box), coll: 0, n: 0, keys: {} }; g.coll += x.v; g.n++; g.keys[x.doc + '|' + codeOf(x.cust)] = 1; });
+      CR.forEach(function (x) {
+        if (x.kind !== 'نقدي' || x._ba == null) return; var k = (x._br || '') + '|' + x._ba;
+        var g = groups[k] = groups[k] || { src: x.src, box: x.box, br: x._br || '', acc: x._ba, coll: 0, n: 0, byE: {}, cu: {} };
+        g.coll += x.v; g.n++; g.byE[x._e] = (g.byE[x._e] || 0) + x.v; (x._cu || []).forEach(function (c) { g.cu[x._e + '|' + c] = 1; });
+      });
       return Object.keys(groups).map(function (k) {
-        var g = groups[k], br = brOf[g.src]; if (br === undefined) br = '';
-        return withBr(br, function () {
+        var g = groups[k];
+        return withBr(g.br === '' && F.curBr === '*' ? '*' : g.br, function () {
           var D = F.D, A = {}; (D.accList || []).forEach(function (a) { A[a.id] = a; });
-          var cands = D.byCodeAll[g.code] || [], acc = br ? cands.filter(function (a) { return a.br === br || String(a.id).indexOf(br + '-') === 0; })[0] : cands.filter(function (a) { return !a.br && !/^B\d+-/.test(String(a.id)); })[0] || D.byCode[g.code];
-          if (!acc) return null;
-          var L = (D.byAcc[acc.id] || []).filter(function (l) { return l.d >= p.from && l.d <= p.to && l.dr > 0 && !/(^|-)11$/.test(String(l.bt)); });
+          var L = (D.byAcc[g.acc] || []).filter(function (l) { return l.d >= p.from && l.d <= p.to && l.dr > 0 && !/(^|-)11$/.test(String(l.bt)); });
           var rec = 0, ents = {}; L.forEach(function (l) { rec += l.dr; ents[l.e] = ents[l.e] || { dr: 0, l: l }; ents[l.e].dr += l.dr; });
           var oth = [];
           Object.keys(ents).forEach(function (e) {
-            var l0 = ents[e].l, doc = (l0.btn || '') + ' ' + (l0.no || '');
-            (D.byEntry[e] || []).forEach(function (c) {
-              if (c.a === acc.id || !(c.cr > 0)) return; var a = A[c.a] || {};
-              if (g.keys[doc + '|' + a.code]) return;
-              var pa = A[a.parent] || {};
-              oth.push({ d: c.d || l0.d, doc: doc, acc: (a.code || '') + ' ' + (a.name || c.a), grp: pa.name ? (pa.code + ' ' + pa.name) : (a.name || ''), ed: c.ld || c.ed || l0.ld || l0.ed || '', v: c.cr });
-            });
+            var l0 = ents[e].l, doc = (l0.btn || '') + ' ' + (l0.no || ''), rest = ents[e].dr - (g.byE[e] || 0);
+            if (rest < 0.005) return;
+            var cand = (D.byEntry[e] || []).filter(function (c) { return c.a !== g.acc && c.cr > 0 && !g.cu[e + '|' + c.a]; });
+            var cs = sum(cand, 'cr'), f = cs > rest ? rest / cs : 1, got = 0;
+            cand.forEach(function (c) { var a = A[c.a] || {}, pa = A[a.parent] || {}, v = c.cr * f; got += v; oth.push({ d: l0.d, doc: doc, acc: (a.code || '') + ' ' + (a.name || c.a), grp: pa.name ? (pa.code + ' ' + pa.name) : (a.name || ''), ed: c.ld || c.ed || l0.ld || l0.ed || '', v: v }); });
+            if (rest - got > 0.005) oth.push({ d: l0.d, doc: doc, acc: '—', grp: 'قبض من عملاء مستبعد بقواعد الاستبعاد أو مقاصة', ed: l0.ld || l0.ed || '', v: rest - got });
           });
           var ot = sum(oth, 'v');
           return { src: g.src, box: g.box, rec: rec, coll: g.coll, n: g.n, oth: oth.sort(function (a, b) { return a.d < b.d ? -1 : a.d > b.d ? 1 : 0; }), othT: ot, diff: rec - g.coll - ot };
         });
-      }).filter(Boolean);
+      });
     }
     function zColl(from, to) {
       var key = 'zcoll:' + from + to; if (F.cache[key]) return F.cache[key];
