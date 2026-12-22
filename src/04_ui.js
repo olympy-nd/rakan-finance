@@ -983,13 +983,29 @@
       var M = document.getElementById('apx'), B = M.querySelector('.in'), T = [].slice.call(document.querySelectorAll('template[data-ap]')), cur = null;
       function find(id) { for (var i = 0; i < T.length; i++) { if (T[i].getAttribute('data-ap') === id || T[i].content.getElementById(id)) return T[i]; } return null; }
       // قسم «تجميعي»: يملأ جدوله من صفوف الأقسام التي تبدأ معرفاتها بالبادئة (مثل كل سندات التحصيل من أقسام الأشهر)
+      function joinRows(pre) { var R = []; T.forEach(function (x) { if (x.getAttribute('data-ap').indexOf(pre) === 0) [].push.apply(R, x.content.querySelectorAll('tbody > tr')); }); return R; }
       function build(t) {
         var f = document.importNode(t.content, true), s = f.firstElementChild, pre = s && s.getAttribute('data-join');
-        if (pre) { var tb = s.querySelector('tbody'); T.forEach(function (x) { if (x.getAttribute('data-ap').indexOf(pre) === 0) [].forEach.call(x.content.querySelectorAll('tbody > tr'), function (r) { tb.appendChild(document.importNode(r, true)); }); }); }
+        if (pre) { var tb = s.querySelector('tbody'); joinRows(pre).forEach(function (r) { tb.appendChild(document.importNode(r, true)); }); }
         return f;
       }
+      // القوائم الطويلة (كل السندات) تُعرض صفحات من 500 سطر حتى لا يتجمد المتصفح؛ والتصدير يشمل كل الأسطر
+      var PG = 500;
+      function pager(s, R) {
+        var tb = s.querySelector('tbody'), nav = document.createElement('div'), pg = 0, pages = Math.ceil(R.length / PG) || 1;
+        nav.className = 'pgr';
+        function draw() {
+          tb.innerHTML = ''; R.slice(pg * PG, pg * PG + PG).forEach(function (r) { tb.appendChild(document.importNode(r, true)); });
+          nav.innerHTML = '<button type="button" data-pg="-1"' + (pg ? '' : ' disabled') + '>‹ السابق</button> <span>صفحة ' + (pg + 1) + ' من ' + pages + ' · الأسطر ' + (pg * PG + 1) + '–' + Math.min(R.length, pg * PG + PG) + ' من ' + R.length + '</span> <button type="button" data-pg="1"' + (pg < pages - 1 ? '' : ' disabled') + '>التالي ›</button>';
+          M.querySelector('.box').scrollTop = 0;
+        }
+        nav.addEventListener('click', function (e) { var b = e.target.closest('[data-pg]'); if (!b || b.disabled) return; pg = Math.max(0, Math.min(pages - 1, pg + Number(b.getAttribute('data-pg')))); draw(); });
+        var tbl = tb.closest('table'); tbl.parentNode.insertBefore(nav, tbl); draw();
+      }
       function open(id) {
-        var t = find(id); if (!t) return; B.innerHTML = ''; B.appendChild(build(t)); cur = t;
+        var t = find(id); if (!t) return; B.innerHTML = ''; cur = t;
+        var f = document.importNode(t.content, true), s0 = f.firstElementChild, pre = s0 && s0.getAttribute('data-join');
+        B.appendChild(f); if (pre) pager(B.firstElementChild, joinRows(pre));
         var s = B.firstElementChild; if (s) s.removeAttribute('id'); M.classList.add('on'); document.body.style.overflow = 'hidden';
         var g = id !== t.getAttribute('data-ap') ? B.querySelector('[id="' + id + '"]') : null; M.querySelector('.box').scrollTop = g ? g.offsetTop - 60 : 0;
       }
@@ -1069,7 +1085,7 @@
       }
       var DT = (document.title || 'تقرير').trim();
       function busy(btn, fn) { var old = btn.textContent; btn.textContent = 'جارٍ التجهيز…'; btn.disabled = true; setTimeout(function () { var done = function () { btn.textContent = old; btn.disabled = false; }; try { Promise.resolve(fn()).then(done, done); } catch (e) { done(); } }, 30); }
-      function exportCur(btn) { if (!cur) return; busy(btn, function () { var s = B.firstElementChild || B; var nm = title(s) || 'تفاصيل'; return xlsx([{ name: nm, rows: rowsOf(s) }], DT + ' - ' + nm); }); }
+      function exportCur(btn) { if (!cur) return; busy(btn, function () { var s = document.createElement('div'); s.appendChild(build(cur)); var nm = title(s) || 'تفاصيل'; return xlsx([{ name: nm, rows: rowsOf(s) }], DT + ' - ' + nm); }); }
       function exportAll(btn) {
         busy(btn, function () {
           var sk = [];
@@ -1104,7 +1120,7 @@
           var extra = 'body{margin:0;background:#EEF2F8}#rkdoc{display:block;max-width:860px;margin:18px auto;background:#fff;padding:26px 30px;box-shadow:0 2px 14px rgba(12,76,162,.12);border-radius:10px}' +
             '.aps{display:none}#apx{position:fixed;inset:0;background:rgba(15,30,60,.45);display:none;z-index:9;padding:3vh 2vw}#apx.on{display:block}#apx .box{background:#fff;max-width:900px;height:94vh;margin:0 auto;border-radius:12px;overflow:auto;padding:14px 22px;position:relative}' +
             '#apx .x{position:sticky;top:0;float:left;background:#0C4CA2;color:#fff;border:0;border-radius:8px;padding:6px 14px;font:700 13px Tajawal,sans-serif;cursor:pointer;z-index:2}#apx .aps{display:block}#apx h2.pb{break-before:auto}' +
-            '.xb{margin-inline-start:8px;background:#1E7B45;color:#fff;border:0;border-radius:8px;padding:5px 12px;font:700 12px Tajawal,sans-serif;cursor:pointer}#apx .xb2{background:#1E7B45;margin-left:6px}.pro a.dl{cursor:pointer}.hint{max-width:860px;margin:10px auto 0;font:12px Tajawal,sans-serif;color:#5B6678;text-align:center}' +
+            '.pgr{display:flex;gap:10px;align-items:center;justify-content:center;margin:8px 0;font:12px Tajawal,sans-serif;color:#5B6678}.pgr button{background:#0C4CA2;color:#fff;border:0;border-radius:6px;padding:4px 12px;font:700 12px Tajawal,sans-serif;cursor:pointer}.pgr button:disabled{opacity:.35;cursor:default}.xb{margin-inline-start:8px;background:#1E7B45;color:#fff;border:0;border-radius:8px;padding:5px 12px;font:700 12px Tajawal,sans-serif;cursor:pointer}#apx .xb2{background:#1E7B45;margin-left:6px}.pro a.dl{cursor:pointer}.hint{max-width:860px;margin:10px auto 0;font:12px Tajawal,sans-serif;color:#5B6678;text-align:center}' +
             '@media print{body{background:#fff}body>#rkdoc{display:block!important;box-shadow:none;margin:0;padding:0;max-width:none}#apx,.hint,.aps{display:none!important}}';
           // التفاصيل تُحفظ داخل <template> (لا تُرسم ولا تُحمَّل في الصفحة) وتُعرض فقط عند الضغط — يبقى فتح الملف خفيفاً
           var dp = new DOMParser().parseFromString('<div id="r">' + html + '</div>', 'text/html'), root = dp.getElementById('r'), tpl = '';
