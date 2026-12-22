@@ -2928,15 +2928,20 @@
             '#apx .x{position:sticky;top:0;float:left;background:#0C4CA2;color:#fff;border:0;border-radius:8px;padding:6px 14px;font:700 13px Tajawal,sans-serif;cursor:pointer;z-index:2}#apx .aps{display:block}#apx h2.pb{break-before:auto}' +
             '.pro a.dl{cursor:pointer}.hint{max-width:860px;margin:10px auto 0;font:12px Tajawal,sans-serif;color:#5B6678;text-align:center}' +
             '@media print{body{background:#fff}body>#rkdoc{display:block!important;box-shadow:none;margin:0;padding:0;max-width:none}#apx,.hint,.aps{display:none!important}}';
-          var js = "(function(){var M=document.getElementById('apx'),B=M.querySelector('.in');function sec(id){var t=document.getElementById(id);if(!t)return null;return t.classList.contains('aps')?t:t.closest('.aps');}" +
-            "function open(id){var s=sec(id);if(!s)return;B.innerHTML='';var c=s.cloneNode(true);c.removeAttribute('id');B.appendChild(c);M.classList.add('on');document.body.style.overflow='hidden';var t=id!==s.id?B.querySelector('[id=\"'+id+'\"]'):null;M.querySelector('.box').scrollTop=t?t.offsetTop-60:0;}" +
-            "function close(){M.classList.remove('on');document.body.style.overflow='';}" +
+          // التفاصيل تُحفظ داخل <template> (لا تُرسم ولا تُحمَّل في الصفحة) وتُعرض فقط عند الضغط — يبقى فتح الملف خفيفاً
+          var dp = new DOMParser().parseFromString('<div id="r">' + html + '</div>', 'text/html'), root = dp.getElementById('r'), tpl = '';
+          Array.prototype.slice.call(root.querySelectorAll('section.aps')).forEach(function (sx) { tpl += '<template data-ap="' + sx.id + '">' + sx.outerHTML + '</template>'; sx.parentNode.removeChild(sx); });
+          html = root.innerHTML;
+          var js = "(function(){var M=document.getElementById('apx'),B=M.querySelector('.in'),T=[].slice.call(document.querySelectorAll('template[data-ap]'));" +
+            "function find(id){for(var i=0;i<T.length;i++){var c=T[i].content;if(T[i].getAttribute('data-ap')===id||c.getElementById(id))return T[i];}return null;}" +
+            "function open(id){var t=find(id);if(!t)return;B.innerHTML='';B.appendChild(document.importNode(t.content,true));var s=B.firstElementChild;if(s)s.removeAttribute('id');M.classList.add('on');document.body.style.overflow='hidden';var g=id!==t.getAttribute('data-ap')?B.querySelector('[id=\"'+id+'\"]'):null;M.querySelector('.box').scrollTop=g?g.offsetTop-60:0;}" +
+            "function close(){M.classList.remove('on');B.innerHTML='';document.body.style.overflow='';}" +
             "document.addEventListener('click',function(e){var a=e.target.closest('a[href^=\"#ap-\"]');if(!a)return;e.preventDefault();var id=a.getAttribute('href').slice(1);if(id==='ap-top'){close();return;}open(id);});" +
             "M.querySelector('.x').onclick=close;M.addEventListener('click',function(e){if(e.target===M)close();});document.addEventListener('keydown',function(e){if(e.key==='Escape')close();});})();";
           var title = (def.name || name || 'تقرير').replace(/[<>]/g, '');
           var doc = '<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' + esc(title) + '</title><style>' + css + '</style><style>' + extra + '</style></head><body>' +
             '<div class="hint">اضغط على أي بند لعرض تفاصيله · للطباعة أو حفظ PDF استخدم أمر الطباعة (يُطبع الملخص فقط)</div><div id="rkdoc">' + html + '</div>' +
-            '<div id="apx"><div class="box"><button class="x" type="button">✕ إغلاق</button><div class="in pro"></div></div></div><script>' + js + '<\/script></body></html>';
+            tpl + '<div id="apx"><div class="box"><button class="x" type="button">✕ إغلاق</button><div class="in pro"></div></div></div><script>' + js + '<\/script></body></html>';
           var blob = new Blob([doc], { type: 'text/html;charset=utf-8' }), a = document.createElement('a');
           a.href = URL.createObjectURL(blob); a.download = 'rakan-' + title.replace(/[\\/:*?"<>|]/g, '').slice(0, 40) + '-' + today() + '.html';
           document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 2000);
