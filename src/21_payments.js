@@ -11,7 +11,17 @@
       if (k === 'بنك') return 'مصرفي';
       if (k === 'صندوق') return 'نقدي';
       var x = acc(a), p = x ? acc(x.parent) : null;
+      if (x && /خصم\s*(ال)?مكتسب|الخصم المكتسب/.test(x.name || '')) return 'خصم مكتسب';
+      if (x && (x.pl || x.rootCode === '3' || x.rootCode === '4')) return 'تسوية مع ' + x.name;
       return 'تسوية: ' + (p ? p.name : x ? x.name : '—');
+    }
+    // دفعة قابلها أكثر من حساب: الطريقة من أنواع الحسابات المقابلة + خلاصة قصيرة من بيان الحركة
+    function payMany(cand, ed) {
+      var kinds = {}, n = {}; cand.forEach(function (x) { var k = payMethod(x.a); kinds[k] = 1; n[x.a] = 1; });
+      var ks = Object.keys(kinds), cnt = Object.keys(n).length;
+      var head = ks.length === 1 ? ks[0] + (ks[0] === 'مصرفي' ? (cnt === 2 ? ' من مصرفين' : ' من ' + cnt + ' مصارف') : ' (' + cnt + ' حسابات)') : ks.join(' + ');
+      var gist = String(ed || '').split(/\s[-–]\s|،|\//)[0].replace(/\bسعر\b.*$/, '').replace(/\d{5,}/g, '').replace(/\s+/g, ' ').trim().split(' ').slice(0, 6).join(' ');
+      return head + (gist ? ' — ' + gist : '');
     }
     function payItems(root, from, to) {
       var ids = descend(root), inG = {}, D = F.D, out = [], skip = [];
@@ -37,13 +47,13 @@
             } else many = true;
           }
           out.push({ a: id, d: l.d, dt: l.dt || l.d, e: l.e, no: l.no, bt: l.bt, btn: l.btn || '', v: l.dr, cp: cp, many: many,
-            via: cp ? payMethod(cp) : many ? 'متعدد' : '—', ed: l.ld || l.ed || '', u: l.u });
+            via: cp ? payMethod(cp) : many ? payMany(cand, l.ld || l.ed || '') : '—', ed: l.ld || l.ed || '', u: l.u });
         });
       });
       out.map(function (o) { return o.e; }).concat(skip).forEach(function (e) { (D.byEntry[e] || []).forEach(function (x) { delete x._pm; }); });
       return out;
     }
-    var PAY_NOTE = 'الدفعة = كل مبلغ مدين على الحساب (سند دفع، سند قيد، مدفوعات الصندوق…) · لا تُحسب مرتجعات الشراء ولا الأرصدة الافتتاحية ولا التحويل بين حسابات المجموعة ولا رد القيمة في نفس القيد (مدين ودائن بنفس المبلغ على حسابات المجموعة) · المقابل = الحساب الدائن في نفس القيد بنفس المبلغ · «تسوية» = المقابل ليس صندوقاً ولا مصرفاً (عملاء، مصروفات…)';
+    var PAY_NOTE = 'الدفعة = كل مبلغ مدين على الحساب (سند دفع، سند قيد، مدفوعات الصندوق…) · لا تُحسب مرتجعات الشراء ولا الأرصدة الافتتاحية ولا التحويل بين حسابات المجموعة ولا رد القيمة في نفس القيد (مدين ودائن بنفس المبلغ على حسابات المجموعة) · المقابل = الحساب الدائن في نفس القيد بنفس المبلغ · «خصم مكتسب» = خصم منحته الزهراء قُيِّد على حساب الخصم المكتسب · «تسوية» = المقابل ليس صندوقاً ولا مصرفاً (عملاء، مصروفات…)';
     R.acc_payments = { cat: 'purch', name: 'مدفوعات حساب مورد (سند دفع وسند قيد)', desc: 'كل ما دُفع لحساب مورد وحساباته الفرعية (مثل شركة الزهراء وسلف الزهراء): ملخص لكل حساب، وشهري، وحسب طريقة الدفع، وتفصيلي بكل دفعة',
       params: ['period', 'account', 'search'],
       sel: [['view', 'العرض', [['sum', 'ملخص لكل حساب'], ['month', 'ملخص: حساب × شهر'], ['via', 'ملخص: حساب × طريقة الدفع'], ['det', 'تفصيلي: كل دفعة تحت حسابها']]]],
