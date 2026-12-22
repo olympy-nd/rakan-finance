@@ -1103,7 +1103,7 @@
           T.forEach(function (t) { var s = t.content.firstElementChild, p = s && s.getAttribute('data-join'); if (p) sk.push(p); });
           var sh = [{ name: 'الملخص', rows: rowsOf(document.getElementById('rkdoc')) }];
           T.forEach(function (t) {
-            var id = t.getAttribute('data-ap'); if (sk.some(function (p) { return id.indexOf(p) === 0; })) return;
+            var id = t.getAttribute('data-ap'), s0 = t.content.firstElementChild; if ((s0 && s0.hasAttribute('data-noexp')) || sk.some(function (p) { return id.indexOf(p) === 0; })) return;
             var box = document.createElement('div'); box.appendChild(build(t)); sh.push({ name: title(box).replace(/^ملحق:\s*/, ''), rows: rowsOf(box) });
           });
           return xlsx(sh, DT);

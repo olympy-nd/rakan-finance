@@ -3035,7 +3035,7 @@
           T.forEach(function (t) { var s = t.content.firstElementChild, p = s && s.getAttribute('data-join'); if (p) sk.push(p); });
           var sh = [{ name: 'الملخص', rows: rowsOf(document.getElementById('rkdoc')) }];
           T.forEach(function (t) {
-            var id = t.getAttribute('data-ap'); if (sk.some(function (p) { return id.indexOf(p) === 0; })) return;
+            var id = t.getAttribute('data-ap'), s0 = t.content.firstElementChild; if ((s0 && s0.hasAttribute('data-noexp')) || sk.some(function (p) { return id.indexOf(p) === 0; })) return;
             var box = document.createElement('div'); box.appendChild(build(t)); sh.push({ name: title(box).replace(/^ملحق:\s*/, ''), rows: rowsOf(box) });
           });
           return xlsx(sh, DT);
@@ -9555,11 +9555,32 @@
       }
       // كل شهر: ملخص بنوده
       var mm = Z.months.filter(function (m) { return m.purch + m.pay + m.ret + m.othC + m.othD + Math.abs(m.opn) > 0.0005; });
-      if (mm.length) h += '<section class="aps" id="ap-months"><h2' + pb(99) + '><i>م</i>ملحق: الأشهر ' + back + '</h2>' + mm.map(function (m) {
-        return '<div class="ap-sub" id="ap-m-' + m.m + '"><b>' + K.e(monthLabel(m.m)) + '</b></div>' + K.table(['البند', 'عدد', 'المبلغ'], [['الأرصدة الافتتاحية', 'opn', m.opn], ['فواتير الشراء', 'purch', m.purch], ['قيود دائنة أخرى', 'othC', m.othC], ['مرتجعات الشراء', 'ret', m.ret], ['المدفوعات', 'pay', m.pay], ['قيود مدينة أخرى', 'othD', m.othD]].filter(function (r) { return Math.abs(r[2]) > 0.0005; }).map(function (r) {
-          var n = (r[1] === 'pay' ? Z.P : Z.L[r[1]]).filter(function (o) { return o.d.slice(0, 7) === m.m; }).length;
-          return '<tr><td><a class="dl" href="#ap-' + r[1] + '">' + K.e(r[0]) + '</a></td><td class="c">' + fk(n) + '</td><td class="m">' + K.money(Math.abs(r[2])) + '</td></tr>'; }), '<tr><td colspan="2">آخر الشهر</td><td class="m">' + K.money(m.close) + '</td></tr>', 'ap');
+      var CATN = { opn: 'الأرصدة الافتتاحية', purch: 'فواتير الشراء', othC: 'قيود دائنة أخرى', ret: 'مرتجعات الشراء', pay: 'المدفوعات', othD: 'قيود مدينة أخرى' };
+      var inM = function (c, m) { return (c === 'pay' ? Z.P : Z.L[c]).filter(function (o) { return o.d.slice(0, 7) === m; }); };
+      if (mm.length) h += '<section class="aps" id="ap-months"><h2' + pb(99) + '><i>م</i>ملحق: الأشهر ' + back + '</h2>' + K.lead('لكل شهر: الرصيد أول الشهر، ثم حركته، ثم الرصيد آخر الشهر. اضغط أي بند لحركاته في ذلك الشهر وحده.') + mm.map(function (m) {
+        var mv = m.opn + m.purch - m.ret - m.pay + m.othC - m.othD, op = m.close - mv;
+        return '<div class="ap-sub" id="ap-m-' + m.m + '"><b>' + K.e(monthLabel(m.m)) + '</b></div>' + K.table(['البند', 'عدد', 'المبلغ'], ['<tr><td>رصيد أول الشهر</td><td></td><td class="m">' + K.money(op) + '</td></tr>'].concat([['opn', m.opn, '+'], ['purch', m.purch, '+'], ['othC', m.othC, '+'], ['ret', m.ret, '−'], ['pay', m.pay, '−'], ['othD', m.othD, '−']].filter(function (r) { return Math.abs(r[1]) > 0.0005; }).map(function (r) {
+          var n = inM(r[0], m.m).length;
+          return '<tr><td>' + r[2] + ' <a class="dl" href="#ap-mc-' + r[0] + '-' + m.m + '">' + K.e(CATN[r[0]]) + '</a></td><td class="c">' + fk(n) + '</td><td class="m">' + K.money(Math.abs(r[1])) + '</td></tr>'; })), '<tr><td colspan="2">آخر الشهر</td><td class="m">' + K.money(m.close) + '</td></tr>', 'ap');
       }).join('') + '</section>';
+      // حركات كل بند في كل شهر (تُفتح من جدول الشهر؛ لا تُكرَّر في «تصدير الكل» لأنها موجودة في ملاحق البنود)
+      mm.forEach(function (m) {
+        ['opn', 'purch', 'othC', 'ret', 'pay', 'othD'].forEach(function (c) {
+          var L0 = inM(c, m.m).sort(byD); if (!L0.length) return;
+          h += '<section class="aps" id="ap-mc-' + c + '-' + m.m + '" data-noexp="1"><h2><i>م</i>' + K.e(CATN[c]) + ' — ' + K.e(monthLabel(m.m)) + ' <a class="dl ap-back" href="#ap-m-' + m.m + '">↩ ' + K.e(monthLabel(m.m)) + '</a></h2>' +
+            K.table(head, L0.map(function (o) { return row(o, c); }), '<tr><td colspan="4">الإجمالي (' + fk(L0.length) + ' حركة)</td><td class="m">' + K.money(sum(L0, function (o) { return Math.abs(o.v); })) + '</td></tr>', 'ap') + '</section>';
+        });
+      });
+      // كشف حساب كل حساب للزهراء في الفترة، برصيد متحرك (يُعرض صفحات)
+      Object.keys(Z.acc).forEach(function (id, i) {
+        var A = Z.acc[id], bal = A.open, Ls = (F.D.byAcc[id] || []).filter(function (l) { return l.d >= p.from && l.d <= p.to; }).slice().sort(function (a, b) { return a.d < b.d ? -1 : a.d > b.d ? 1 : 0; });
+        var hd = ['التاريخ', 'السند', 'البيان', 'مدين', 'دائن', 'الرصيد'], tdr = 0, tcr = 0;
+        var rows = Ls.map(function (l) { bal += l.cr - l.dr; tdr += l.dr; tcr += l.cr; return '<tr><td class="c">' + K.dmy(l.d) + '</td><td class="c">' + K.e((l.btn || '') + ' ' + (l.no || '')) + '</td><td class="ap-ed">' + K.e(l.ld || l.ed || '') + '</td><td class="m">' + K.mm(l.dr) + '</td><td class="m">' + K.mm(l.cr) + '</td><td class="m b">' + K.money(bal) + '</td></tr>'; });
+        h += '<section class="aps" id="ap-za' + i + '" data-join="ap-zar' + i + '-"><h2><i>م</i>كشف حساب: ' + K.e(accName(id)) + ' <span class="muted">' + K.e((acc(id) || {}).code || '') + '</span> ' + back + '</h2>' +
+          K.lead('رصيد أول المدة ' + K.money(A.open) + ' · الرصيد الدائن = مستحق للزهراء. ' + fk(Ls.length) + ' حركة.') +
+          K.table(hd, [], '<tr><td colspan="3">الإجمالي · الرصيد آخر المدة</td><td class="m">' + K.money(tdr) + '</td><td class="m">' + K.money(tcr) + '</td><td class="m">' + K.money(bal) + '</td></tr>', 'ap') + '</section>' +
+          '<section class="aps" id="ap-zar' + i + '-1">' + K.table(hd, rows) + '</section>';
+      });
       return h;
     }
     function zDocHTML(p) {
@@ -9584,7 +9605,7 @@
       var ZC = zColl(p.from, p.to), pn = ZC.CA.parts;
       var zcT = K.table(['الشهر'].concat(pn.length > 1 ? pn.map(function (x) { return 'تحصيل ' + x.n; }) : [], ['إجمالي التحصيل', 'المدفوع للزهراء', 'النسبة']), ZC.ms.filter(function (m) { return m.tot || m.pay; }).map(function (m) { return '<tr><td class="pr-lbl">' + (AP ? '<a class="dl" href="#ap-cm-' + m.m + '">' + K.e(monthLabel(m.m)) + '</a>' : K.e(monthLabel(m.m))) + '</td>' + (pn.length > 1 ? m.parts.map(function (x) { return '<td class="m">' + K.mm(x.v) + '</td>'; }).join('') : '') + '<td class="m b">' + K.money(m.tot) + '</td><td class="m">' + K.mm(m.pay) + '</td><td class="c">' + (m.tot ? K.pc(m.pay / m.tot * 100) : '—') + '</td></tr>'; }),
         '<tr><td>الإجمالي</td>' + (pn.length > 1 ? pn.map(function (x) { return '<td class="m">' + K.money(x.v) + '</td>'; }).join('') : '') + '<td class="m">' + K.money(ZC.CA.tot) + '</td><td class="m">' + K.money(ZC.pay) + '</td><td class="c">' + K.pc(pct(ZC.pay, ZC.CA.tot)) + '</td></tr>', 'sm');
-      var acct = K.table(['الحساب', 'أول المدة', 'المشتريات', 'المدفوعات', 'أخرى (صافي)', 'الرصيد'], Object.keys(Z.acc).map(function (id) { var A = Z.acc[id]; return '<tr><td class="pr-lbl">' + L(K.e(accName(id)), 'za:' + id) + ' <span class="muted">' + K.e((acc(id) || {}).code) + '</span></td><td class="m">' + K.money(A.open + A.opn) + '</td><td class="m">' + K.mm(A.purch - A.ret) + '</td><td class="m">' + K.mm(A.pay) + '</td><td class="m">' + K.mm(A.othC - A.othD) + '</td><td class="m b">' + K.money(A.close) + '</td></tr>'; }));
+      var acct = K.table(['الحساب', 'أول المدة', 'المشتريات', 'المدفوعات', 'أخرى (صافي)', 'الرصيد'], Object.keys(Z.acc).map(function (id) { var A = Z.acc[id]; return '<tr><td class="pr-lbl">' + (AP ? '<a class="dl" href="#ap-za' + Object.keys(Z.acc).indexOf(id) + '">' + K.e(accName(id)) + '</a>' : L(K.e(accName(id)), 'za:' + id)) + ' <span class="muted">' + K.e((acc(id) || {}).code) + '</span></td><td class="m">' + K.money(A.open + A.opn) + '</td><td class="m">' + K.mm(A.purch - A.ret) + '</td><td class="m">' + K.mm(A.pay) + '</td><td class="m">' + K.mm(A.othC - A.othD) + '</td><td class="m b">' + K.money(A.close) + '</td></tr>'; }));
       var vk = Object.keys(Z.via).sort(function (a, b) { return Z.via[b] - Z.via[a]; });
       var viat = K.table(['طريقة الدفع', 'المبلغ', 'النسبة'], vk.map(function (k) { return '<tr><td>' + L(K.e(k), 'zvia:' + k) + '</td><td class="m b">' + K.money(Z.via[k]) + '</td><td class="c">' + K.pc(pct(Z.via[k], t.pay)) + '</td></tr>'; }), '<tr><td>إجمالي المدفوعات</td><td class="m">' + K.money(t.pay) + '</td><td class="c">100%</td></tr>');
       var payBtn = AP ? '<div class="pr-links">' + L('عرض كل المدفوعات تفصيلياً (ملحق في هذا الملف)', 'z:pay') + '</div>' : '<div class="pr-links">' + L('⤓ كشف كل المدفوعات تفصيلياً (Excel)', 'z:pay', 1) + L('عرض كل المدفوعات في المنظومة', 'z:pay') + '</div>';
@@ -9599,7 +9620,7 @@
       ];
       var chart = K.bars(ms.map(function (m) { return { l: MONTHS[+m.m.slice(5, 7) - 1], v: [m.purch - m.ret, m.pay] }; }), ['صافي المشتريات', 'المدفوعات'], 'بالألف دينار شهرياً');
       return '<div class="pro" id="ap-top">' + K.head('موقف الشركة تجاه شركة الزهراء', 'تقرير مرفوع إلى الإدارة العامة', 'المورد: <b>شركة الزهراء للصناعات الغذائية</b> — حساب الشركة وحساب السلف', p.from, p.to) +
-        K.kpi([['المستحق للزهراء الآن (قبل التسويات والمعلقات)', K.money(t.close)], ['أول المدة', K.money(start)], ['صافي المشتريات', K.money(net)], ['المدفوعات', K.money(t.pay)], [AP ? '<a class="dl" href="#ap-coll">التحصيل</a>' : 'التحصيل', K.money(ZC.CA.tot), (function () { var ck = collKinds(p); return '<b style="display:block;font-size:12.5px;font-weight:700;color:#1F2A44;margin-top:4px">مصارف ' + K.money(ck.bank) + '</b><b style="display:block;font-size:12.5px;font-weight:700;color:#1F2A44">نقدي ' + K.money(ck.cash) + '</b>'; })()], ['تغطية المدفوعات', K.pc(cov)]]) +
+        K.kpi([[AP ? '<a class="dl" href="#ap-months">المستحق للزهراء الآن (قبل التسويات والمعلقات)</a>' : 'المستحق للزهراء الآن (قبل التسويات والمعلقات)', K.money(t.close)], [AP ? '<a class="dl" href="#ap-opn">أول المدة</a>' : 'أول المدة', K.money(start)], [AP ? '<a class="dl" href="#ap-purch">صافي المشتريات</a>' : 'صافي المشتريات', K.money(net)], [AP ? '<a class="dl" href="#ap-pay">المدفوعات</a>' : 'المدفوعات', K.money(t.pay)], [AP ? '<a class="dl" href="#ap-coll">التحصيل</a>' : 'التحصيل', K.money(ZC.CA.tot), (function () { var ck = collKinds(p); return '<b style="display:block;font-size:12.5px;font-weight:700;color:#1F2A44;margin-top:4px">مصارف ' + K.money(ck.bank) + '</b><b style="display:block;font-size:12.5px;font-weight:700;color:#1F2A44">نقدي ' + K.money(ck.cash) + '</b>'; })()], ['تغطية المدفوعات', K.pc(cov)]]) +
         K.h2(1, 'الملخص للإدارة') + K.obs(obs) + chart +
         K.h2(2, 'حركة الرصيد من أول المدة إلى آخرها') + K.table(['البند', 'المبلغ'], flow, ft) +
         K.h2(3, 'لكل حساب') + acct +
