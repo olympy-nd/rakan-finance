@@ -1016,7 +1016,7 @@
           if (h2) box.appendChild(h2);
           var lk = document.createElement('div'); lk.className = 'pr-links'; lk.innerHTML = '<a class="dl" href="#' + t.getAttribute('data-ap') + '">عرض القائمة كاملة</a>'; box.appendChild(lk);
           keep.forEach(function (e) { box.appendChild(e); });
-          B.innerHTML = ''; B.appendChild(box); cur = { part: true };
+          B.innerHTML = ''; B.appendChild(box); cur = { piece: true };
         }
         M.querySelector('.box').scrollTop = 0;
       }
@@ -1096,7 +1096,7 @@
       }
       var DT = (document.title || 'تقرير').trim();
       function busy(btn, fn) { var old = btn.textContent; btn.textContent = 'جارٍ التجهيز…'; btn.disabled = true; setTimeout(function () { var done = function () { btn.textContent = old; btn.disabled = false; }; try { Promise.resolve(fn()).then(done, done); } catch (e) { done(); } }, 30); }
-      function exportCur(btn) { if (!cur) return; busy(btn, function () { var s = document.createElement('div'); if (cur.part) s.appendChild(B.firstElementChild.cloneNode(true)); else s.appendChild(build(cur)); var sub = s.querySelector('.ap-sub'); var nm = (sub ? tx(sub.querySelector('b') || sub) : '') || title(s) || 'تفاصيل'; return xlsx([{ name: nm, rows: rowsOf(s) }], DT + ' - ' + nm); }); }
+      function exportCur(btn) { if (!cur) return; busy(btn, function () { var s = document.createElement('div'); if (cur.piece) s.appendChild(B.firstElementChild.cloneNode(true)); else s.appendChild(build(cur)); var sub = s.querySelector('.ap-sub'); var nm = (sub ? tx(sub.querySelector('b') || sub) : '') || title(s) || 'تفاصيل'; return xlsx([{ name: nm, rows: rowsOf(s) }], DT + ' - ' + nm); }); }
       function exportAll(btn) {
         busy(btn, function () {
           var sk = [];
