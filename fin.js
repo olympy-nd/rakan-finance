@@ -8873,7 +8873,7 @@
             if (rest - got > 0.005) oth.push({ d: l0.d, doc: doc, acc: '—', grp: 'قبض من عملاء مستبعد بقواعد الاستبعاد أو مقاصة', ed: l0.ld || l0.ed || '', v: rest - got });
           });
           var ot = sum(oth, 'v');
-          return { src: g.src, box: g.box, rec: rec, coll: g.coll, n: g.n, oth: oth.sort(function (a, b) { return a.d < b.d ? -1 : a.d > b.d ? 1 : 0; }), othT: ot, diff: rec - g.coll - ot };
+          return { src: g.src, box: g.box, br: g.br, acc: g.acc, rec: rec, coll: g.coll, n: g.n, oth: oth.sort(function (a, b) { return a.d < b.d ? -1 : a.d > b.d ? 1 : 0; }), othT: ot, diff: rec - g.coll - ot };
         });
       });
     }
@@ -9519,7 +9519,7 @@
           var bxHead = ['الخزينة', 'إجمالي المقبوضات في الدفاتر', 'منها تحصيل عملاء', 'مقبوضات غير محتسبة تحصيلاً', 'فرق'];
           h += '<section class="aps" id="ap-bx"><h2><i>م</i>مطابقة مقبوضات الخزائن مع التحصيل <a class="dl ap-back" href="#ap-coll">↩ التحصيل</a></h2>' + collTabs(2) +
             K.lead('كل ما دخل الخزينة في الدفاتر (عدا القيود الافتتاحية) = تحصيل من العملاء بقاعدة لوحة المؤشرات + مقبوضات أخرى ليست تحصيلاً (سلف ترجع، عُهد، مصروفات وأجور مرتدّة، تحويلات من الإدارة، إيرادات أخرى...). اضغط الخزينة لتفاصيل غير المحتسب.') +
-            K.table(bxHead, BX.map(function (b, i) { return '<tr><td class="pr-lbl"><a class="dl" href="#ap-bx' + i + '">' + K.e(b.box) + '</a>' + (BX.some(function (x) { return x.src !== b.src; }) ? '<br><small>' + K.e(b.src) + '</small>' : '') + '</td><td class="m">' + K.money(b.rec) + '</td><td class="m">' + K.money(b.coll) + '</td><td class="m b">' + K.mm(b.othT) + '</td><td class="m">' + K.mm(b.diff) + '</td></tr>'; }),
+            K.table(bxHead, BX.map(function (b, i) { return '<tr><td class="pr-lbl"><a class="dl" href="#ap-bx' + i + '">' + K.e(b.box) + '</a>' + (BX.some(function (x) { return x.src !== b.src; }) ? '<br><small>' + K.e(b.src) + '</small>' : '') + '</td><td class="m">' + K.money(b.rec) + '</td><td class="m"><a class="dl" href="#ap-bxp' + i + '">' + K.money(b.coll) + '</a><br><small>' + fk(b.n) + ' سند</small></td><td class="m b"><a class="dl" href="#ap-bx' + i + '">' + K.mm(b.othT) + '</a></td><td class="m">' + K.mm(b.diff) + '</td></tr>'; }),
               '<tr><td>الإجمالي</td><td class="m">' + K.money(sum(BX, 'rec')) + '</td><td class="m">' + K.money(sum(BX, 'coll')) + '</td><td class="m">' + K.money(sum(BX, 'othT')) + '</td><td class="m">' + K.mm(sum(BX, 'diff')) + '</td></tr>', 'ap');
           BX.forEach(function (b, i) {
             var byG = {}; b.oth.forEach(function (o) { var g = byG[o.grp] = byG[o.grp] || { n: 0, v: 0 }; g.n++; g.v += o.v; });
@@ -9530,6 +9530,15 @@
                 '<tr><td colspan="5">الإجمالي</td><td class="m">' + K.money(b.othT) + '</td></tr>', 'ap');
           });
           h += '</section>';
+          // تحصيل العملاء في كل خزينة: قائمة كاملة تُعرض صفحات (data-join) وتُصدَّر كاملة
+          BX.forEach(function (b, i) {
+            var L0 = CR.filter(function (x) { return x._ba === b.acc && (x._br || '') === b.br; }).sort(function (a, c) { return a.d < c.d ? -1 : a.d > c.d ? 1 : 0; });
+            var hd = ['التاريخ', 'السند', 'العميل', 'البيان', 'المبلغ'];
+            h += '<section class="aps" id="ap-bxp' + i + '" data-join="ap-bxr' + i + '-"><h2><i>م</i>تحصيل العملاء في ' + K.e(b.box) + ' (' + fk(L0.length) + ' سند) <a class="dl ap-back" href="#ap-bx">↩ المطابقة</a></h2>' +
+              K.lead('سندات قبض العملاء التي دخلت هذه الخزينة واحتُسبت تحصيلاً. ما دخل الخزينة من غير العملاء تجده في <a class="dl" href="#ap-bx' + i + '">المقبوضات غير المحتسبة تحصيلاً</a>.') +
+              K.table(hd, [], '<tr><td colspan="4">الإجمالي (' + fk(L0.length) + ' سند)</td><td class="m">' + K.money(sum(L0, 'v')) + '</td></tr>', 'ap') + '</section>' +
+              '<section class="aps" id="ap-bxr' + i + '-1">' + K.table(hd, L0.map(function (x) { return '<tr><td class="c">' + K.dmy(x.d) + '</td><td class="c">' + K.e(x.doc) + '</td><td>' + K.e(x.cust) + '</td><td class="ap-ed">' + K.e(x.ed || '') + '</td><td class="m">' + K.mm(x.v) + '</td></tr>'; })) + '</section>';
+          });
         }
         h += '<section class="aps" id="ap-coll"><h2' + pb(99) + '><i>م</i>ملحق: التحصيل تفصيلياً ' + back + '</h2>' + K.lead('بقاعدة «التحصيل» في لوحة المؤشرات' + (multi ? '، للإدارة العامة وتحصيل كل فرع من عملائه' : '') + '. اضغط أي شهر لسنداته.') + collTabs(0) +
           K.table(['الشهر'].concat(multi ? pn0.map(function (x) { return x.n; }) : [], ['الإجمالي', 'عدد السندات']), ZC0.ms.filter(function (m) { return m.tot; }).map(function (m) { return '<tr><td class="pr-lbl"><a class="dl" href="#ap-cm-' + m.m + '">' + K.e(monthLabel(m.m)) + '</a></td>' + (multi ? m.parts.map(function (x) { return '<td class="m">' + K.mm(x.v) + '</td>'; }).join('') : '') + '<td class="m b">' + K.money(m.tot) + '</td><td class="c">' + fk((byM[m.m] || []).length) + '</td></tr>'; }),

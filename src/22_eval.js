@@ -159,7 +159,7 @@
             if (rest - got > 0.005) oth.push({ d: l0.d, doc: doc, acc: '—', grp: 'قبض من عملاء مستبعد بقواعد الاستبعاد أو مقاصة', ed: l0.ld || l0.ed || '', v: rest - got });
           });
           var ot = sum(oth, 'v');
-          return { src: g.src, box: g.box, rec: rec, coll: g.coll, n: g.n, oth: oth.sort(function (a, b) { return a.d < b.d ? -1 : a.d > b.d ? 1 : 0; }), othT: ot, diff: rec - g.coll - ot };
+          return { src: g.src, box: g.box, br: g.br, acc: g.acc, rec: rec, coll: g.coll, n: g.n, oth: oth.sort(function (a, b) { return a.d < b.d ? -1 : a.d > b.d ? 1 : 0; }), othT: ot, diff: rec - g.coll - ot };
         });
       });
     }
