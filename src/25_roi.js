@@ -23,9 +23,11 @@
       var B = []; for (var i = 0; i <= n; i++) B.push({});   // B[0] = البداية، B[i] = حركة الشهر i
       var mIdx = {}; ms.forEach(function (m, i) { mIdx[m] = i + 1; });
       var plAcc = {};
+      // قيد افتتاحي فيه حسابات أرباح وخسائر (مصروفات أو إيرادات للسنة قُيِّدت بنوع «قيد افتتاحي») يُعامل كقيد عادي في شهره، مثل قائمة الدخل
+      var plE = {}; T().jl.forEach(function (l) { if (l.bt === '11' && cat[l.a] === 'pl' && l.d >= from && l.d <= to) plE[l.e] = 1; });
       T().jl.forEach(function (l) {
         var k = cat[l.a]; if (!k || l.d > to) return;
-        var b = l.d < from || l.bt === '11' ? 0 : mIdx[l.d.slice(0, 7)]; if (b === undefined) return;
+        var b = l.d < from || (l.bt === '11' && !plE[l.e]) ? 0 : mIdx[l.d.slice(0, 7)]; if (b === undefined) return;
         var v = l.dr - l.cr; B[b][k] = (B[b][k] || 0) + v;
         if (k === 'pl' && b > 0) plAcc[l.a] = (plAcc[l.a] || 0) - v;
       });
@@ -211,9 +213,9 @@
     /* التفاصيل عند الضغط */
     function roiMonthRows(o) { return o.months.map(function (m) { return { name: monthLabel(m.m), sales: m.sales, gp: m.gp, np: m.np, eq: m.pt.eq, assets: m.pt.assets, stock: m.pt.stock, recv: m.pt.recv, _dr: 'm:' + m.m }; }); }
     function roiPlDrill(p, from, to, title) {
-      var per = {}; T().jl.forEach(function (l) { if (l.d < from || l.d > to || l.bt === '11') return; var a = acc(l.a); if (!a || !(a.pl || a.rootCode === '3' || a.rootCode === '4')) return; per[l.a] = (per[l.a] || 0) + l.cr - l.dr; });
+      var per = {}; T().jl.forEach(function (l) { if (l.d < from || l.d > to) return; var a = acc(l.a); if (!a || !(a.pl || a.rootCode === '3' || a.rootCode === '4')) return; per[l.a] = (per[l.a] || 0) + l.cr - l.dr; });
       var rows = Object.keys(per).filter(function (a) { return Math.abs(per[a]) > 0.0005; }).map(function (a) { var x = acc(a); return { code: x.code, name: x.name, grp: x.rootCode === '4' ? 'موارد' : 'استخدامات', v: per[a], _acc: a }; }).sort(function (a, b) { return String(a.code).localeCompare(String(b.code)); });
-      return { title: title, how: ['كل حسابات الموارد (موجب) والاستخدامات (سالب) في الفترة من ' + from + ' إلى ' + to + '، دون القيود الافتتاحية. اضغط أي حساب لكشفه.', '<b>صافي الربح ' + fm(sum(rows, 'v')) + '</b>'], cols: [C('code', 'الرمز'), C('name', 'الحساب'), C('grp', 'النوع'), C('v', 'الأثر على الربح', 'money')], rows: rows, total: { code: '', name: 'صافي الربح', v: sum(rows, 'v') } };
+      return { title: title, how: ['كل حسابات الموارد (موجب) والاستخدامات (سالب) في الفترة من ' + from + ' إلى ' + to + '، مثل قائمة الدخل. اضغط أي حساب لكشفه.', '<b>صافي الربح ' + fm(sum(rows, 'v')) + '</b>'], cols: [C('code', 'الرمز'), C('name', 'الحساب'), C('grp', 'النوع'), C('v', 'الأثر على الربح', 'money')], rows: rows, total: { code: '', name: 'صافي الربح', v: sum(rows, 'v') } };
     }
     R.roi_overview.drill = function (p, key) {
       var o = roiData(p), k = key.split(':');
