@@ -8845,7 +8845,8 @@
     // تقسيم التحصيل (بقاعدة لوحة المؤشرات) إلى مصارف ونقدي، من سندات التحصيل نفسها
     function collKinds(p) {
       var rows = (R.eval_overview.drill(p, 'act:coll').rows || []), o = { bank: 0, cash: 0, n: rows.length };
-      rows.forEach(function (x) { if (x.kind === 'نقدي') o.cash += x.v; else o.bank += x.v; });
+      o.by = {};
+      rows.forEach(function (x) { var b = o.by[x.src] = o.by[x.src] || { bank: 0, cash: 0, n: 0 }; b.n++; if (x.kind === 'نقدي') { o.cash += x.v; b.cash += x.v; } else { o.bank += x.v; b.bank += x.v; } });
       return o;
     }
     // مطابقة مقبوضات الخزائن (النقدية) مع التحصيل: ما قُبض في الخزينة ولم يُحتسب تحصيلاً من العملاء (سلف، عهد، مصروفات مرتدة، تحويلات...)
@@ -9174,7 +9175,7 @@
         var avgP = ms.length ? t.purch / ms.length : 0;
         var kpis = [{ l: 'المستحق للزهراء الآن (قبل التسويات والمعلقات)', v: t.close, t: 'money', bad: t.close > t.open + t.opn }, { l: 'المشتريات', v: t.purch, t: 'money', s: ms.length + ' شهر' }, { l: 'المدفوعات', v: t.pay, t: 'money', s: pct(t.pay, t.purch - t.ret).toFixed(1) + '% من صافي المشتريات' }];
         if (Math.abs(Z.rc) + Math.abs(Z.off) > 0.0005) kpis.push({ l: 'بعد التسويات', v: Z.adj, t: 'money', s: 'يُخصم ' + fk(Z.rc + Z.off) });
-        var CA = collAll(p.from, p.to), CK = collKinds(p); kpis.push({ l: 'التحصيل', v: CA.tot, t: 'money', s: 'مصارف ' + fk(CK.bank) + ' · نقدي ' + fk(CK.cash), dr: 'zc' });
+        var CA = collAll(p.from, p.to), CK = collKinds(p); kpis.push({ l: CA.parts.length > 1 ? 'التحصيل الإجمالي' : 'التحصيل', v: CA.tot, t: 'money', s: 'مصارف ' + fk(CK.bank) + ' · نقدي ' + fk(CK.cash), dr: 'zc' }); if (CA.parts.length > 1) CA.parts.forEach(function (pt) { var b = CK.by[pt.n] || { bank: 0, cash: 0 }; kpis.push({ l: 'تحصيل ' + pt.n, v: pt.v, t: 'money', s: 'مصارف ' + fk(b.bank) + ' · نقدي ' + fk(b.cash), dr: 'zc' }); });
         var base = { kpis: kpis, printDoc: function () { return zDocHTML(p); }, note: 'الرصيد موجب = مستحق للزهراء على الشركة · المدفوعات كما في «مدفوعات حساب مورد» · «قيود دائنة أخرى» = مبالغ أُضيفت لحساب الزهراء بغير فواتير الشراء (مثل ما دفعته الزهراء نيابة عن الشركة) · «قيود مدينة أخرى» = رد قيمة أو تحويل بين حسابي الزهراء' };
         if (view === 'month') {
           var rows = Z.months.map(function (m) { return { _dr: 'zm:' + m.m, name: monthLabel(m.m), open: m.open + m.opn, purch: m.purch, ret: m.ret, othC: m.othC, pay: m.pay, othD: m.othD, close: m.close, cov: pct(m.pay, m.purch - m.ret) }; });
@@ -9629,8 +9630,9 @@
         Math.abs(t.othC) > 0.0005 ? '<b>قيود دائنة أخرى</b> بقيمة ' + K.money(t.othC) + ' زادت المستحق للزهراء بغير فواتير شراء؛ تُراجع مستنداتها.' : ''
       ];
       var chart = K.bars(ms.map(function (m) { return { l: MONTHS[+m.m.slice(5, 7) - 1], v: [m.purch - m.ret, m.pay] }; }), ['صافي المشتريات', 'المدفوعات'], 'بالألف دينار شهرياً');
+      var CK0 = collKinds(p), CKs = function (b) { return '<b style="display:block;font-size:12.5px;font-weight:700;color:#1F2A44;margin-top:4px">مصارف ' + K.money(b.bank) + '</b><b style="display:block;font-size:12.5px;font-weight:700;color:#1F2A44">نقدي ' + K.money(b.cash) + '</b>'; };
       return '<div class="pro" id="ap-top">' + K.head('موقف الشركة تجاه شركة الزهراء', 'تقرير مرفوع إلى الإدارة العامة', 'المورد: <b>شركة الزهراء للصناعات الغذائية</b> — حساب الشركة وحساب السلف', p.from, p.to) +
-        K.kpi([[AP ? '<a class="dl" href="#ap-months">المستحق للزهراء الآن (قبل التسويات والمعلقات)</a>' : 'المستحق للزهراء الآن (قبل التسويات والمعلقات)', K.money(t.close)], [AP ? '<a class="dl" href="#ap-opn">أول المدة</a>' : 'أول المدة', K.money(start)], [AP ? '<a class="dl" href="#ap-purch">صافي المشتريات</a>' : 'صافي المشتريات', K.money(net)], [AP ? '<a class="dl" href="#ap-pay">المدفوعات</a>' : 'المدفوعات', K.money(t.pay)], [AP ? '<a class="dl" href="#ap-coll">التحصيل</a>' : 'التحصيل', K.money(ZC.CA.tot), (function () { var ck = collKinds(p); return '<b style="display:block;font-size:12.5px;font-weight:700;color:#1F2A44;margin-top:4px">مصارف ' + K.money(ck.bank) + '</b><b style="display:block;font-size:12.5px;font-weight:700;color:#1F2A44">نقدي ' + K.money(ck.cash) + '</b>'; })()], ['تغطية المدفوعات', K.pc(cov)]]) +
+        K.kpi([[AP ? '<a class="dl" href="#ap-months">المستحق للزهراء الآن (قبل التسويات والمعلقات)</a>' : 'المستحق للزهراء الآن (قبل التسويات والمعلقات)', K.money(t.close)], [AP ? '<a class="dl" href="#ap-opn">أول المدة</a>' : 'أول المدة', K.money(start)], [AP ? '<a class="dl" href="#ap-purch">صافي المشتريات</a>' : 'صافي المشتريات', K.money(net)], [AP ? '<a class="dl" href="#ap-pay">المدفوعات</a>' : 'المدفوعات', K.money(t.pay)], [AP ? '<a class="dl" href="#ap-coll">التحصيل</a>' : 'التحصيل', K.money(ZC.CA.tot), CKs(CK0)], ['تغطية المدفوعات', K.pc(cov)]].concat(ZC.CA.parts.length > 1 ? ZC.CA.parts.map(function (pt) { return [AP ? '<a class="dl" href="#ap-coll">تحصيل ' + K.e(pt.n) + '</a>' : 'تحصيل ' + pt.n, K.money(pt.v), CKs(CK0.by[pt.n] || { bank: 0, cash: 0 })]; }) : [])) +
         K.h2(1, 'الملخص للإدارة') + K.obs(obs) + chart +
         K.h2(2, 'حركة الرصيد من أول المدة إلى آخرها') + K.table(['البند', 'المبلغ'], flow, ft) +
         K.h2(3, 'لكل حساب') + acct +

@@ -131,7 +131,8 @@
     // تقسيم التحصيل (بقاعدة لوحة المؤشرات) إلى مصارف ونقدي، من سندات التحصيل نفسها
     function collKinds(p) {
       var rows = (R.eval_overview.drill(p, 'act:coll').rows || []), o = { bank: 0, cash: 0, n: rows.length };
-      rows.forEach(function (x) { if (x.kind === 'نقدي') o.cash += x.v; else o.bank += x.v; });
+      o.by = {};
+      rows.forEach(function (x) { var b = o.by[x.src] = o.by[x.src] || { bank: 0, cash: 0, n: 0 }; b.n++; if (x.kind === 'نقدي') { o.cash += x.v; b.cash += x.v; } else { o.bank += x.v; b.bank += x.v; } });
       return o;
     }
     // مطابقة مقبوضات الخزائن (النقدية) مع التحصيل: ما قُبض في الخزينة ولم يُحتسب تحصيلاً من العملاء (سلف، عهد، مصروفات مرتدة، تحويلات...)
@@ -460,7 +461,7 @@
         var avgP = ms.length ? t.purch / ms.length : 0;
         var kpis = [{ l: 'المستحق للزهراء الآن (قبل التسويات والمعلقات)', v: t.close, t: 'money', bad: t.close > t.open + t.opn }, { l: 'المشتريات', v: t.purch, t: 'money', s: ms.length + ' شهر' }, { l: 'المدفوعات', v: t.pay, t: 'money', s: pct(t.pay, t.purch - t.ret).toFixed(1) + '% من صافي المشتريات' }];
         if (Math.abs(Z.rc) + Math.abs(Z.off) > 0.0005) kpis.push({ l: 'بعد التسويات', v: Z.adj, t: 'money', s: 'يُخصم ' + fk(Z.rc + Z.off) });
-        var CA = collAll(p.from, p.to), CK = collKinds(p); kpis.push({ l: 'التحصيل', v: CA.tot, t: 'money', s: 'مصارف ' + fk(CK.bank) + ' · نقدي ' + fk(CK.cash), dr: 'zc' });
+        var CA = collAll(p.from, p.to), CK = collKinds(p); kpis.push({ l: CA.parts.length > 1 ? 'التحصيل الإجمالي' : 'التحصيل', v: CA.tot, t: 'money', s: 'مصارف ' + fk(CK.bank) + ' · نقدي ' + fk(CK.cash), dr: 'zc' }); if (CA.parts.length > 1) CA.parts.forEach(function (pt) { var b = CK.by[pt.n] || { bank: 0, cash: 0 }; kpis.push({ l: 'تحصيل ' + pt.n, v: pt.v, t: 'money', s: 'مصارف ' + fk(b.bank) + ' · نقدي ' + fk(b.cash), dr: 'zc' }); });
         var base = { kpis: kpis, printDoc: function () { return zDocHTML(p); }, note: 'الرصيد موجب = مستحق للزهراء على الشركة · المدفوعات كما في «مدفوعات حساب مورد» · «قيود دائنة أخرى» = مبالغ أُضيفت لحساب الزهراء بغير فواتير الشراء (مثل ما دفعته الزهراء نيابة عن الشركة) · «قيود مدينة أخرى» = رد قيمة أو تحويل بين حسابي الزهراء' };
         if (view === 'month') {
           var rows = Z.months.map(function (m) { return { _dr: 'zm:' + m.m, name: monthLabel(m.m), open: m.open + m.opn, purch: m.purch, ret: m.ret, othC: m.othC, pay: m.pay, othD: m.othD, close: m.close, cov: pct(m.pay, m.purch - m.ret) }; });
