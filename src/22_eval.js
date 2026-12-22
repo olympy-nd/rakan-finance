@@ -488,7 +488,8 @@
         var oi = rows3.map(function (r) { return r._dr; }).indexOf('z:opn');
         if (oi >= 0) { var subO = Object.keys(Z.acc).filter(function (id) { return Math.abs(Z.acc[id].opn) > 0.0005; }).map(function (id) { return { name: accName(id) + ' (' + ((acc(id) || {}).code || '') + ')', v: Z.acc[id].opn, _lvl: 2, _sub: true, _dr: 'zao:' + id }; }); rows3.splice.apply(rows3, [oi + 1, 0].concat(subO)); }
         if (Math.abs(Z.off) > 0.0005) rows3.push({ name: 'يُطرح: ' + Z.offIds.map(accName).join(' + ') + ' (يخفّض مديونية الزهراء)', v: -Z.off, _lvl: 1, _dr: 'z:off' });
-        if (Math.abs(Z.rc) > 0.0005) rows3.push({ name: 'يُطرح: حركات معلقة لدى الزهراء لم تُخفَّض بها المديونية بعد' + (Z.rcB || Z.rcP ? ' (' + [Z.rcP ? 'مدفوعات ' + fk(Z.rcP) : '', Z.rcB ? 'تحصيلات الفرع في مصارف الزهراء ' + fk(Z.rcB) : ''].filter(Boolean).join(' + ') + ')' : ''), v: -Z.rc, _lvl: 1, _dr: 'z:rc' });
+        if (Math.abs(Z.rcP) > 0.0005) rows3.push({ name: 'يُطرح: دفعات للزهراء غير مسجلة في الدفاتر (معلقة في التسوية المصرفية)', v: -Z.rcP, _lvl: 1, _dr: 'z:rcp' });
+        if (Math.abs(Z.rcB) > 0.0005) rows3.push({ name: 'يُطرح: حركات معلقة لدى الزهراء لم تُخفَّض بها المديونية بعد (تحصيلات الفرع في مصارف الزهراء)', v: -Z.rcB, _lvl: 1, _dr: 'z:rcb' });
         if (Math.abs(Z.rc) + Math.abs(Z.off) > 0.0005) rows3.push({ name: 'الرصيد المستحق للزهراء بعد التسويات', v: Z.adj, _b: true, _hl: true, _dr: Math.abs(Z.off) > 0.0005 ? 'z:off' : 'z:rc' });
         Object.keys(Z.via).sort(function (a, b) { return Z.via[b] - Z.via[a]; }).forEach(function (k, i) { rows3.push({ name: (i ? '' : 'المدفوعات حسب الطريقة: ') + k, v: Z.via[k], _lvl: 2, _dr: 'zvia:' + k }); });
         return withNote(Object.assign(base, { title: 'موقف الشركة تجاه شركة الزهراء', cols: [C('name', 'البند'), C('v', 'المبلغ', 'money')], rows: rows3 }), p);
@@ -628,7 +629,7 @@
         '<div class="row" style="gap:8px;flex-wrap:wrap;margin-top:10px">' + TK_STOCK.imgs.map(function (u) { return '<a href="' + u + '" target="_blank" rel="noopener"><img src="' + u + '" alt="كشف استلام المخزون" style="width:200px;border:1px solid var(--line);border-radius:8px"></a>'; }).join('') + '</div></div>';
       h += '<div class="card"><h2>بنود التسوية المصرفية غير المقيدة</h2><p class="small muted" style="margin:0 0 10px">من مذكرات التسوية: تحصيلات ظهرت في المصارف ولم تُسجَّل (تُضاف لمدين الدفاتر)، ومدفوعات للزهراء ومصروفات لم تُسجَّل (تُضاف لدائن الدفاتر). لا تغيّر الدفاتر، وتظهر في التقارير كأثر «بعد التسوية».</p>' +
         (X.rc.length ? '<div class="scroll-x"><table class="tbl"><thead><tr><th>التاريخ</th><th>البند</th><th>المصرف</th><th>المبلغ</th><th>البيان</th><th></th></tr></thead><tbody>' + X.rc.map(function (x, i) {
-          return '<tr><td class="num">' + esc(x.d) + '</td><td>' + esc(rcKind(x.k)[1]) + '</td><td>' + esc(x.bank || '') + '</td><td class="num">' + fm(x.v) + '</td><td>' + esc(x.note || '') + '</td><td><button class="btn ghost sm" data-rcx="' + i + '">حذف</button></td></tr>';
+          return '<tr><td><input class="input" type="date" data-rce="' + i + '" data-f="d" value="' + esc(x.d) + '" style="max-width:150px"></td><td>' + esc(rcKind(x.k)[1]) + '</td><td><input class="input" data-rce="' + i + '" data-f="bank" value="' + esc(x.bank || '') + '" style="max-width:150px"></td><td><input class="input num" inputmode="decimal" data-rce="' + i + '" data-f="v" value="' + esc(fm(x.v)) + '" style="max-width:130px"></td><td><input class="input" data-rce="' + i + '" data-f="note" value="' + esc(x.note || '') + '" style="min-width:220px"></td><td><button class="btn ghost sm" data-rcx="' + i + '">حذف</button></td></tr>';
         }).join('') + '</tbody></table></div>' : '<div class="empty">لا توجد بنود بعد</div>') +
         '<div class="form" style="margin-top:10px"><div class="row" style="flex-wrap:wrap;gap:8px"><input class="input" type="date" id="rcd" value="' + esc(F.D.maxDate || today()) + '" style="max-width:170px">' +
         '<select class="input" id="rck" style="max-width:330px">' + RC_KINDS.map(function (k) { return '<option value="' + k[0] + '">' + esc(k[1]) + '</option>'; }).join('') + '</select>' +
@@ -646,6 +647,7 @@
       var num = function (v) { return Number(String(v).replace(/[,\s]/g, '')) || 0; };
       [['#evd', 'd'], ['#evn', 'note'], ['#evb', 'brs'], ['#evz', 'zoff']].forEach(function (f) { var el = q(f[0], m); if (el) el.onchange = function () { X.tk[f[1]] = el.value; dirty(); A.render(); }; });
       [['#evc', 'cust'], ['#evs', 'stock']].forEach(function (f) { var el = q(f[0], m); if (el) el.onchange = function () { X.tk[f[1]] = num(el.value); dirty(); A.render(); }; });
+      qa('[data-rce]', m).forEach(function (el) { el.onchange = function () { var x = X.rc[Number(el.dataset.rce)], f = el.dataset.f; if (!x) return; x[f] = f === 'v' ? Math.abs(num(el.value)) : el.value.trim(); dirty(); A.render(); }; });
       qa('[data-rcx]', m).forEach(function (b) { b.onclick = function () { X.rc.splice(Number(b.dataset.rcx), 1); dirty(); A.render(); }; });
       var ad = q('[data-rcadd2]', m); if (ad) ad.onclick = function () {
         var v = num(q('#rcv', m).value), d = q('#rcd', m).value;
