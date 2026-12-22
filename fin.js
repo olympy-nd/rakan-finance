@@ -2910,6 +2910,108 @@
         download(X, wb, 'rakan-' + (res.title || name).replace(/[\\/:*?"<>|]/g, '').slice(0, 40) + '-' + today() + '.xlsx');
       }).catch(function (e) { toast(e.message, true); });
     }
+    // سكربت الملف التفاعلي (يُضمَّن كما هو في الملف المصدَّر؛ لا يعتمد على المنظومة)
+    function rkDocRuntime() {
+      var M = document.getElementById('apx'), B = M.querySelector('.in'), T = [].slice.call(document.querySelectorAll('template[data-ap]')), cur = null;
+      function find(id) { for (var i = 0; i < T.length; i++) { if (T[i].getAttribute('data-ap') === id || T[i].content.getElementById(id)) return T[i]; } return null; }
+      // قسم «تجميعي»: يملأ جدوله من صفوف الأقسام التي تبدأ معرفاتها بالبادئة (مثل كل سندات التحصيل من أقسام الأشهر)
+      function build(t) {
+        var f = document.importNode(t.content, true), s = f.firstElementChild, pre = s && s.getAttribute('data-join');
+        if (pre) { var tb = s.querySelector('tbody'); T.forEach(function (x) { if (x.getAttribute('data-ap').indexOf(pre) === 0) [].forEach.call(x.content.querySelectorAll('tbody > tr'), function (r) { tb.appendChild(document.importNode(r, true)); }); }); }
+        return f;
+      }
+      function open(id) {
+        var t = find(id); if (!t) return; B.innerHTML = ''; B.appendChild(build(t)); cur = t;
+        var s = B.firstElementChild; if (s) s.removeAttribute('id'); M.classList.add('on'); document.body.style.overflow = 'hidden';
+        var g = id !== t.getAttribute('data-ap') ? B.querySelector('[id="' + id + '"]') : null; M.querySelector('.box').scrollTop = g ? g.offsetTop - 60 : 0;
+      }
+      function close() { M.classList.remove('on'); B.innerHTML = ''; cur = null; document.body.style.overflow = ''; }
+      // ---------- تصدير Excel (xlsx حقيقي يُبنى داخل المتصفح دون إنترنت) ----------
+      function tx(el) { return (el.textContent || '').replace(/\s+/g, ' ').trim(); }
+      function num(td) { var n = td.querySelector('.num'); if (!n || td.querySelectorAll('.num').length > 1) return null; var s = tx(n), neg = /^\(.*\)$/.test(s) || /^-|−/.test(s); s = s.replace(/[^\d.]/g, ''); if (!s || isNaN(+s)) return null; return neg ? -s : +s; }
+      function title(root) { var h = root.querySelector('h2,h1'); if (!h) return ''; h = h.cloneNode(true); [].forEach.call(h.querySelectorAll('i,a.ap-back,a.dl'), function (x) { if (x.tagName === 'I' || /↩/.test(x.textContent)) x.remove(); }); return tx(h); }
+      function rowsOf(root) {
+        var out = [], first = true;
+        [].forEach.call(root.querySelectorAll('h2,h3,.ap-sub,table'), function (el) {
+          if (el.tagName !== 'TABLE') { if (!first) out.push([]); out.push([{ v: tx(el).replace(/↩.*$/, '').trim(), b: 1 }]); first = false; return; }
+          [].forEach.call(el.rows, function (tr) {
+            var r = [], hd = tr.parentNode.tagName !== 'TBODY';
+            [].forEach.call(tr.cells, function (td) { var n = num(td); r.push(n === null ? { v: tx(td), b: hd } : { v: n, n: 1, b: hd }); for (var k = 1; k < (td.colSpan || 1); k++) r.push({ v: '' }); });
+            out.push(r);
+          });
+          first = false;
+        });
+        return out;
+      }
+      function xe(s) { return String(s).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+      function col(i) { var s = ''; i++; while (i) { var m = (i - 1) % 26; s = String.fromCharCode(65 + m) + s; i = (i - m - 1) / 26; } return s; }
+      function sheetXML(rows) {
+        var w = [];
+        rows.forEach(function (r) { r.forEach(function (c, i) { var l = c.n ? 14 : String(c.v).length; w[i] = Math.min(60, Math.max(w[i] || 8, l + 2)); }); });
+        var x = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView rightToLeft="1" workbookViewId="0"/></sheetViews>';
+        if (w.length) x += '<cols>' + w.map(function (v, i) { return '<col min="' + (i + 1) + '" max="' + (i + 1) + '" width="' + v + '" customWidth="1"/>'; }).join('') + '</cols>';
+        x += '<sheetData>';
+        rows.forEach(function (r, ri) {
+          x += '<row r="' + (ri + 1) + '">';
+          r.forEach(function (c, ci) { if (c.v === '' || c.v == null) return; var ref = col(ci) + (ri + 1); x += c.n ? '<c r="' + ref + '" s="' + (c.b ? 3 : 2) + '"><v>' + c.v + '</v></c>' : '<c r="' + ref + '" t="inlineStr"' + (c.b ? ' s="1"' : '') + '><is><t xml:space="preserve">' + xe(c.v) + '</t></is></c>'; });
+          x += '</row>';
+        });
+        return x + '</sheetData></worksheet>';
+      }
+      var CRC = (function () { var t = [], c; for (var n = 0; n < 256; n++) { c = n; for (var k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+      function crc(u) { var c = 0xFFFFFFFF; for (var i = 0; i < u.length; i++) c = CRC[(c ^ u[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
+      function zip(files) {
+        var enc = new TextEncoder(), parts = [], cd = [], off = 0;
+        function h(n, b) { var a = new Uint8Array(b), v = new DataView(a.buffer); return { a: a, v: v }; }
+        files.forEach(function (f) {
+          var nm = enc.encode(f.n), d = enc.encode(f.d), c = crc(d), L = h(0, 30);
+          L.v.setUint32(0, 0x04034b50, true); L.v.setUint16(4, 20, true); L.v.setUint16(6, 0x0800, true); L.v.setUint32(14, c, true); L.v.setUint32(18, d.length, true); L.v.setUint32(22, d.length, true); L.v.setUint16(26, nm.length, true);
+          parts.push(L.a, nm, d);
+          var C = h(0, 46); C.v.setUint32(0, 0x02014b50, true); C.v.setUint16(4, 20, true); C.v.setUint16(6, 20, true); C.v.setUint16(8, 0x0800, true); C.v.setUint32(16, c, true); C.v.setUint32(20, d.length, true); C.v.setUint32(24, d.length, true); C.v.setUint16(28, nm.length, true); C.v.setUint32(42, off, true);
+          cd.push(C.a, nm); off += 30 + nm.length + d.length;
+        });
+        var cs = cd.reduce(function (s, a) { return s + a.length; }, 0), E = h(0, 22);
+        E.v.setUint32(0, 0x06054b50, true); E.v.setUint16(8, files.length, true); E.v.setUint16(10, files.length, true); E.v.setUint32(12, cs, true); E.v.setUint32(16, off, true);
+        return new Blob(parts.concat(cd, [E.a]), { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+      }
+      function xlsx(sheets, fname) {
+        var used = {}, S = sheets.filter(function (s) { return s.rows.length; }).map(function (s, i) {
+          var n = (s.name || ('ورقة ' + (i + 1))).replace(/[\[\]:*?\/\\]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 28) || ('ورقة ' + (i + 1)), b = n, k = 2;
+          while (used[n]) n = b.slice(0, 26) + ' ' + (k++); used[n] = 1; return { n: n, rows: s.rows };
+        });
+        var f = [
+          { n: '[Content_Types].xml', d: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>' + S.map(function (s, i) { return '<Override PartName="/xl/worksheets/sheet' + (i + 1) + '.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>'; }).join('') + '</Types>' },
+          { n: '_rels/.rels', d: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>' },
+          { n: 'xl/workbook.xml', d: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><bookViews><workbookView rightToLeft="1"/></bookViews><sheets>' + S.map(function (s, i) { return '<sheet name="' + xe(s.n) + '" sheetId="' + (i + 1) + '" r:id="rId' + (i + 1) + '"/>'; }).join('') + '</sheets></workbook>' },
+          { n: 'xl/_rels/workbook.xml.rels', d: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' + S.map(function (s, i) { return '<Relationship Id="rId' + (i + 1) + '" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet' + (i + 1) + '.xml"/>'; }).join('') + '<Relationship Id="rId' + (S.length + 1) + '" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>' },
+          { n: 'xl/styles.xml', d: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><numFmts count="1"><numFmt numFmtId="164" formatCode="#,##0.000;[Red]-#,##0.000"/></numFmts><fonts count="2"><font><sz val="11"/><name val="Arial"/></font><font><b/><sz val="11"/><name val="Arial"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border/></borders><cellStyleXfs count="1"><xf/></cellStyleXfs><cellXfs count="4"><xf/><xf fontId="1" applyFont="1"/><xf numFmtId="164" applyNumberFormat="1"/><xf numFmtId="164" fontId="1" applyNumberFormat="1" applyFont="1"/></cellXfs></styleSheet>' }
+        ].concat(S.map(function (s, i) { return { n: 'xl/worksheets/sheet' + (i + 1) + '.xml', d: sheetXML(s.rows) }; }));
+        var a = document.createElement('a'); a.href = URL.createObjectURL(zip(f)); a.download = fname.replace(/[\\\/:*?"<>|]/g, '').slice(0, 80) + '.xlsx';
+        document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 3000);
+      }
+      var DT = (document.title || 'تقرير').trim();
+      function exportCur() { if (!cur) return; var s = B.firstElementChild || B; var nm = title(s) || 'تفاصيل'; xlsx([{ name: nm, rows: rowsOf(s) }], DT + ' - ' + nm); }
+      function exportAll(btn) {
+        var old = btn.textContent; btn.textContent = 'جارٍ التجهيز…'; btn.disabled = true;
+        setTimeout(function () {
+          try {
+            var sk = [];
+            T.forEach(function (t) { var s = t.content.firstElementChild, p = s && s.getAttribute('data-join'); if (p) sk.push(p); });
+            var sh = [{ name: 'الملخص', rows: rowsOf(document.getElementById('rkdoc')) }];
+            T.forEach(function (t) {
+              var id = t.getAttribute('data-ap'); if (sk.some(function (p) { return id.indexOf(p) === 0; })) return;
+              var box = document.createElement('div'); box.appendChild(build(t)); sh.push({ name: title(box) .replace(/^ملحق:\s*/, ''), rows: rowsOf(box) });
+            });
+            xlsx(sh, DT);
+          } finally { btn.textContent = old; btn.disabled = false; }
+        }, 30);
+      }
+      document.addEventListener('click', function (e) {
+        var b = e.target.closest('[data-xx]'); if (b) { e.preventDefault(); if (b.getAttribute('data-xx') === 'all') exportAll(b); else exportCur(); return; }
+        var a = e.target.closest('a[href^="#ap-"]'); if (!a) return; e.preventDefault(); var id = a.getAttribute('href').slice(1); if (id === 'ap-top') { close(); return; } open(id);
+      });
+      M.querySelector('.x').onclick = close; M.addEventListener('click', function (e) { if (e.target === M) close(); }); document.addEventListener('keydown', function (e) { if (e.key === 'Escape') close(); });
+    }
     // ملف تقرير تفاعلي (HTML) يعمل دون المنظومة ودون إنترنت: الملخص ظاهر، والتفاصيل مخفية تظهر عند الضغط على السطر، والطباعة للملخص فقط
     function exportHTMLDoc(def, p, name) {
       var p2 = Object.assign({}, p, { app: 'yes' }), html = def.run(p2).printDoc();
@@ -2926,22 +3028,17 @@
           var extra = 'body{margin:0;background:#EEF2F8}#rkdoc{display:block;max-width:860px;margin:18px auto;background:#fff;padding:26px 30px;box-shadow:0 2px 14px rgba(12,76,162,.12);border-radius:10px}' +
             '.aps{display:none}#apx{position:fixed;inset:0;background:rgba(15,30,60,.45);display:none;z-index:9;padding:3vh 2vw}#apx.on{display:block}#apx .box{background:#fff;max-width:900px;height:94vh;margin:0 auto;border-radius:12px;overflow:auto;padding:14px 22px;position:relative}' +
             '#apx .x{position:sticky;top:0;float:left;background:#0C4CA2;color:#fff;border:0;border-radius:8px;padding:6px 14px;font:700 13px Tajawal,sans-serif;cursor:pointer;z-index:2}#apx .aps{display:block}#apx h2.pb{break-before:auto}' +
-            '.pro a.dl{cursor:pointer}.hint{max-width:860px;margin:10px auto 0;font:12px Tajawal,sans-serif;color:#5B6678;text-align:center}' +
+            '.xb{margin-inline-start:8px;background:#1E7B45;color:#fff;border:0;border-radius:8px;padding:5px 12px;font:700 12px Tajawal,sans-serif;cursor:pointer}#apx .xb2{background:#1E7B45;margin-left:6px}.pro a.dl{cursor:pointer}.hint{max-width:860px;margin:10px auto 0;font:12px Tajawal,sans-serif;color:#5B6678;text-align:center}' +
             '@media print{body{background:#fff}body>#rkdoc{display:block!important;box-shadow:none;margin:0;padding:0;max-width:none}#apx,.hint,.aps{display:none!important}}';
           // التفاصيل تُحفظ داخل <template> (لا تُرسم ولا تُحمَّل في الصفحة) وتُعرض فقط عند الضغط — يبقى فتح الملف خفيفاً
           var dp = new DOMParser().parseFromString('<div id="r">' + html + '</div>', 'text/html'), root = dp.getElementById('r'), tpl = '';
           Array.prototype.slice.call(root.querySelectorAll('section.aps')).forEach(function (sx) { tpl += '<template data-ap="' + sx.id + '">' + sx.outerHTML + '</template>'; sx.parentNode.removeChild(sx); });
           html = root.innerHTML;
-          var js = "(function(){var M=document.getElementById('apx'),B=M.querySelector('.in'),T=[].slice.call(document.querySelectorAll('template[data-ap]'));" +
-            "function find(id){for(var i=0;i<T.length;i++){var c=T[i].content;if(T[i].getAttribute('data-ap')===id||c.getElementById(id))return T[i];}return null;}" +
-            "function open(id){var t=find(id);if(!t)return;B.innerHTML='';B.appendChild(document.importNode(t.content,true));var s=B.firstElementChild;if(s)s.removeAttribute('id');M.classList.add('on');document.body.style.overflow='hidden';var g=id!==t.getAttribute('data-ap')?B.querySelector('[id=\"'+id+'\"]'):null;M.querySelector('.box').scrollTop=g?g.offsetTop-60:0;}" +
-            "function close(){M.classList.remove('on');B.innerHTML='';document.body.style.overflow='';}" +
-            "document.addEventListener('click',function(e){var a=e.target.closest('a[href^=\"#ap-\"]');if(!a)return;e.preventDefault();var id=a.getAttribute('href').slice(1);if(id==='ap-top'){close();return;}open(id);});" +
-            "M.querySelector('.x').onclick=close;M.addEventListener('click',function(e){if(e.target===M)close();});document.addEventListener('keydown',function(e){if(e.key==='Escape')close();});})();";
+          var js = '(' + rkDocRuntime.toString() + ')();';
           var title = (def.name || name || 'تقرير').replace(/[<>]/g, '');
           var doc = '<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' + esc(title) + '</title><style>' + css + '</style><style>' + extra + '</style></head><body>' +
-            '<div class="hint">اضغط على أي بند لعرض تفاصيله · للطباعة أو حفظ PDF استخدم أمر الطباعة (يُطبع الملخص فقط)</div><div id="rkdoc">' + html + '</div>' +
-            tpl + '<div id="apx"><div class="box"><button class="x" type="button">✕ إغلاق</button><div class="in pro"></div></div></div><script>' + js + '<\/script></body></html>';
+            '<div class="hint">اضغط على أي بند لعرض تفاصيله · للطباعة أو حفظ PDF استخدم أمر الطباعة (يُطبع الملخص فقط) <button class="xb" type="button" data-xx="all">⬇ تصدير الكل Excel</button></div><div id="rkdoc">' + html + '</div>' +
+            tpl + '<div id="apx"><div class="box"><button class="x" type="button">✕ إغلاق</button><button class="x xb2" type="button" data-xx="cur">⬇ Excel</button><div class="in pro"></div></div></div><script>' + js + '<\/script></body></html>';
           var blob = new Blob([doc], { type: 'text/html;charset=utf-8' }), a = document.createElement('a');
           a.href = URL.createObjectURL(blob); a.download = 'rakan-' + title.replace(/[\\/:*?"<>|]/g, '').slice(0, 40) + '-' + today() + '.html';
           document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 2000);
@@ -9346,9 +9443,12 @@
       if (CR.length) {
         var byM = {}; CR.forEach(function (x) { (byM[x.d.slice(0, 7)] = byM[x.d.slice(0, 7)] || []).push(x); });
         var multi = pn0.length > 1;
-        h += '<section class="aps" id="ap-coll"><h2' + pb(99) + '><i>م</i>ملحق: التحصيل تفصيلياً ' + back + '</h2>' + K.lead('بقاعدة «التحصيل» في لوحة المؤشرات' + (multi ? '، للإدارة العامة وتحصيل كل فرع من عملائه' : '') + '. اضغط أي شهر لسنداته.') +
+        h += '<section class="aps" id="ap-coll"><h2' + pb(99) + '><i>م</i>ملحق: التحصيل تفصيلياً ' + back + '</h2>' + K.lead('بقاعدة «التحصيل» في لوحة المؤشرات' + (multi ? '، للإدارة العامة وتحصيل كل فرع من عملائه' : '') + '. اضغط أي شهر لسنداته، أو <a class="dl" href="#ap-call">اعرض كل السندات كاملة</a>.') +
           K.table(['الشهر'].concat(multi ? pn0.map(function (x) { return x.n; }) : [], ['الإجمالي', 'عدد السندات']), ZC0.ms.filter(function (m) { return m.tot; }).map(function (m) { return '<tr><td class="pr-lbl"><a class="dl" href="#ap-cm-' + m.m + '">' + K.e(monthLabel(m.m)) + '</a></td>' + (multi ? m.parts.map(function (x) { return '<td class="m">' + K.mm(x.v) + '</td>'; }).join('') : '') + '<td class="m b">' + K.money(m.tot) + '</td><td class="c">' + fk((byM[m.m] || []).length) + '</td></tr>'; }),
             '<tr><td>الإجمالي</td>' + (multi ? pn0.map(function (x) { return '<td class="m">' + K.money(x.v) + '</td>'; }).join('') : '') + '<td class="m">' + K.money(ZC0.CA.tot) + '</td><td class="c">' + fk(CR.length) + '</td></tr>', 'ap') + '</section>';
+        // كل السندات في جدول واحد: يُملأ في الملف التفاعلي من أقسام الأشهر (data-join) فلا تتكرر البيانات داخل الملف
+        h += '<section class="aps" id="ap-call" data-join="ap-cm-"><h2><i>م</i>التحصيل — كل السندات (' + fk(CR.length) + ') <a class="dl ap-back" href="#ap-coll">↩ التحصيل</a></h2>' +
+          K.table(['التاريخ', 'السند'].concat(multi ? ['الجهة'] : [], ['الصندوق / البنك', 'العميل', 'البيان', 'المبلغ']), [], '<tr><td colspan="' + (multi ? 6 : 5) + '">الإجمالي (' + fk(CR.length) + ' سند)</td><td class="m">' + K.money(sum(CR, 'v')) + '</td></tr>', 'ap') + '</section>';
         Object.keys(byM).sort().forEach(function (m) {
           var L0 = byM[m].slice().sort(function (a, b) { return a.d < b.d ? -1 : a.d > b.d ? 1 : 0; });
           h += '<section class="aps" id="ap-cm-' + m + '"><h2><i>م</i>التحصيل — ' + K.e(monthLabel(m)) + ' <a class="dl ap-back" href="#ap-coll">↩ التحصيل</a></h2>' +

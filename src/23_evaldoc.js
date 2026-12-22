@@ -136,9 +136,12 @@
       if (CR.length) {
         var byM = {}; CR.forEach(function (x) { (byM[x.d.slice(0, 7)] = byM[x.d.slice(0, 7)] || []).push(x); });
         var multi = pn0.length > 1;
-        h += '<section class="aps" id="ap-coll"><h2' + pb(99) + '><i>م</i>ملحق: التحصيل تفصيلياً ' + back + '</h2>' + K.lead('بقاعدة «التحصيل» في لوحة المؤشرات' + (multi ? '، للإدارة العامة وتحصيل كل فرع من عملائه' : '') + '. اضغط أي شهر لسنداته.') +
+        h += '<section class="aps" id="ap-coll"><h2' + pb(99) + '><i>م</i>ملحق: التحصيل تفصيلياً ' + back + '</h2>' + K.lead('بقاعدة «التحصيل» في لوحة المؤشرات' + (multi ? '، للإدارة العامة وتحصيل كل فرع من عملائه' : '') + '. اضغط أي شهر لسنداته، أو <a class="dl" href="#ap-call">اعرض كل السندات كاملة</a>.') +
           K.table(['الشهر'].concat(multi ? pn0.map(function (x) { return x.n; }) : [], ['الإجمالي', 'عدد السندات']), ZC0.ms.filter(function (m) { return m.tot; }).map(function (m) { return '<tr><td class="pr-lbl"><a class="dl" href="#ap-cm-' + m.m + '">' + K.e(monthLabel(m.m)) + '</a></td>' + (multi ? m.parts.map(function (x) { return '<td class="m">' + K.mm(x.v) + '</td>'; }).join('') : '') + '<td class="m b">' + K.money(m.tot) + '</td><td class="c">' + fk((byM[m.m] || []).length) + '</td></tr>'; }),
             '<tr><td>الإجمالي</td>' + (multi ? pn0.map(function (x) { return '<td class="m">' + K.money(x.v) + '</td>'; }).join('') : '') + '<td class="m">' + K.money(ZC0.CA.tot) + '</td><td class="c">' + fk(CR.length) + '</td></tr>', 'ap') + '</section>';
+        // كل السندات في جدول واحد: يُملأ في الملف التفاعلي من أقسام الأشهر (data-join) فلا تتكرر البيانات داخل الملف
+        h += '<section class="aps" id="ap-call" data-join="ap-cm-"><h2><i>م</i>التحصيل — كل السندات (' + fk(CR.length) + ') <a class="dl ap-back" href="#ap-coll">↩ التحصيل</a></h2>' +
+          K.table(['التاريخ', 'السند'].concat(multi ? ['الجهة'] : [], ['الصندوق / البنك', 'العميل', 'البيان', 'المبلغ']), [], '<tr><td colspan="' + (multi ? 6 : 5) + '">الإجمالي (' + fk(CR.length) + ' سند)</td><td class="m">' + K.money(sum(CR, 'v')) + '</td></tr>', 'ap') + '</section>';
         Object.keys(byM).sort().forEach(function (m) {
           var L0 = byM[m].slice().sort(function (a, b) { return a.d < b.d ? -1 : a.d > b.d ? 1 : 0; });
           h += '<section class="aps" id="ap-cm-' + m + '"><h2><i>م</i>التحصيل — ' + K.e(monthLabel(m)) + ' <a class="dl ap-back" href="#ap-coll">↩ التحصيل</a></h2>' +

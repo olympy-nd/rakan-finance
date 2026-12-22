@@ -1132,3 +1132,4 @@ input[type=date].input::-webkit-calendar-picker-indicator { position: absolute; 
 
 .pro .pr-kpi.wrap>div{border-bottom:1px solid var(--line)}
 .pro .pr-kpi>div>span:last-child:not(:first-child){font-size:9.5px;margin-top:2px}
+.pro section[data-join]{display:none}
