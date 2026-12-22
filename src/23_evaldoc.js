@@ -176,7 +176,7 @@
       ];
       var chart = K.bars(ms.map(function (m) { return { l: MONTHS[+m.m.slice(5, 7) - 1], v: [m.purch - m.ret, m.pay] }; }), ['صافي المشتريات', 'المدفوعات'], 'بالألف دينار شهرياً');
       return '<div class="pro" id="ap-top">' + K.head('موقف الشركة تجاه شركة الزهراء', 'تقرير مرفوع إلى الإدارة العامة', 'المورد: <b>شركة الزهراء للصناعات الغذائية</b> — حساب الشركة وحساب السلف', p.from, p.to) +
-        K.kpi([['المستحق للزهراء الآن', K.money(t.close)], ['أول المدة', K.money(start)], ['صافي المشتريات', K.money(net)], ['المدفوعات', K.money(t.pay)], ['التحصيل', K.money(ZC.CA.tot), ZC.CA.parts.length > 1 ? ZC.CA.parts.map(function (x) { return K.e(x.n) + ' ' + K.money(x.v); }).join(' + ') : ''], ['تغطية المدفوعات', K.pc(cov)]]) +
+        K.kpi([['المستحق للزهراء الآن (قبل التسويات والمعلقات)', K.money(t.close)], ['أول المدة', K.money(start)], ['صافي المشتريات', K.money(net)], ['المدفوعات', K.money(t.pay)], ['التحصيل', K.money(ZC.CA.tot), ZC.CA.parts.length > 1 ? ZC.CA.parts.map(function (x) { return K.e(x.n) + ' ' + K.money(x.v); }).join(' + ') : ''], ['تغطية المدفوعات', K.pc(cov)]]) +
         K.h2(1, 'الملخص للإدارة') + K.obs(obs) + chart +
         K.h2(2, 'حركة الرصيد من أول المدة إلى آخرها') + K.table(['البند', 'المبلغ'], flow, ft) +
         K.h2(3, 'لكل حساب') + acct +

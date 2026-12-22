@@ -423,7 +423,7 @@
         if (!Z.ids.length) return emptyR('لا يوجد حساب «شركة الزهراء» في دليل هذا الفرع. اختر «الإدارة العامة».');
         var t = Z.t, view = p.view || 'sum', ms = Z.months.filter(function (m) { return m.purch + m.pay + m.ret + m.othC + m.othD + Math.abs(m.opn) > 0.0005; });
         var avgP = ms.length ? t.purch / ms.length : 0;
-        var kpis = [{ l: 'المستحق للزهراء الآن (الدفاتر)', v: t.close, t: 'money', bad: t.close > t.open + t.opn }, { l: 'المشتريات', v: t.purch, t: 'money', s: ms.length + ' شهر' }, { l: 'المدفوعات', v: t.pay, t: 'money', s: pct(t.pay, t.purch - t.ret).toFixed(1) + '% من صافي المشتريات' }];
+        var kpis = [{ l: 'المستحق للزهراء الآن (قبل التسويات والمعلقات)', v: t.close, t: 'money', bad: t.close > t.open + t.opn }, { l: 'المشتريات', v: t.purch, t: 'money', s: ms.length + ' شهر' }, { l: 'المدفوعات', v: t.pay, t: 'money', s: pct(t.pay, t.purch - t.ret).toFixed(1) + '% من صافي المشتريات' }];
         if (Math.abs(Z.rc) + Math.abs(Z.off) > 0.0005) kpis.push({ l: 'بعد التسويات', v: Z.adj, t: 'money', s: 'يُخصم ' + fk(Z.rc + Z.off) });
         var CA = collAll(p.from, p.to); kpis.push({ l: 'التحصيل', v: CA.tot, t: 'money', s: CA.parts.length > 1 ? CA.parts.map(function (x) { return x.n + ' ' + fk(x.v); }).join(' + ') : 'المدفوع للزهراء ' + fk(pct(t.pay, CA.tot)) + '% منه', dr: 'zc' });
         var base = { kpis: kpis, printDoc: function () { return zDocHTML(p); }, note: 'الرصيد موجب = مستحق للزهراء على الشركة · المدفوعات كما في «مدفوعات حساب مورد» · «قيود دائنة أخرى» = مبالغ أُضيفت لحساب الزهراء بغير فواتير الشراء (مثل ما دفعته الزهراء نيابة عن الشركة) · «قيود مدينة أخرى» = رد قيمة أو تحويل بين حسابي الزهراء' };
