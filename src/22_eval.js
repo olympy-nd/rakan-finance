@@ -97,13 +97,13 @@
       Object.keys(ab).forEach(function (id) { var x = ab[id]; if (!acc(id) || x === null || x.v === '' || x.v === undefined || !x.d) return; var ids = [id].concat((x.with || []).filter(function (w) { return acc(w); })), bk = balance(ids, null, x.d).close; out.push({ a: id, ids: ids, d: x.d, v: Number(x.v) || 0, bk: bk, diff: (Number(x.v) || 0) - bk }); });
       return out;
     }
+    // الرصيد الفعلي: الفرق عن الدفاتر تفسّره مذكرة التسوية المصرفية، فيُعرض «تسويات المذكرة» لا «فرقاً»
     function abHTML(K) {
       var L = abList(); if (!L.length) return '';
-      var d = L.reduce(function (m, x) { return x.d > m ? x.d : m; }, ''), tv = sum(L, 'v'), tb = sum(L, 'bk'), rcn = rcSum('', d, 'coll') + rcSum('', d, 'oin') - rcSum('', d, 'zahra') - rcSum('', d, 'exp') - rcSum('', d, 'oout');
-      return K.lead('الرصيد الفعلي من كشوف المصارف وجرد الخزائن مقارنةً برصيد الدفاتر في نفس التاريخ. الفرق تفسّره البنود غير المقيدة، وما يبقى يحتاج مراجعة.') +
-        K.table(['الحساب', 'التاريخ', 'رصيد الدفاتر', 'الرصيد الفعلي', 'الفرق'], L.map(function (x) { return '<tr><td class="pr-lbl">' + K.e(accName(x.a)) + (x.ids.length > 1 ? '<div class="sm muted">مع ' + K.e(x.ids.slice(1).map(accName).join('، ')) + '</div>' : '') + '</td><td class="c">' + K.dmy(x.d) + '</td><td class="m">' + K.money(x.bk) + '</td><td class="m b">' + K.money(x.v) + '</td><td class="m">' + K.money(x.diff) + '</td></tr>'; }),
-          '<tr><td colspan="2">الإجمالي</td><td class="m">' + K.money(tb) + '</td><td class="m">' + K.money(tv) + '</td><td class="m">' + K.money(tv - tb) + '</td></tr>' +
-          (Math.abs(rcn) > 0.0005 ? '<tr><td colspan="4">يفسّره: صافي البنود غير المقيدة حتى ' + K.dmy(d) + '</td><td class="m">' + K.money(rcn) + '</td></tr><tr><td colspan="4">فرق غير مفسَّر يحتاج مراجعة</td><td class="m">' + K.money(tv - tb - rcn) + '</td></tr>' : ''));
+      var tv = sum(L, 'v'), tb = sum(L, 'bk');
+      return K.lead('الرصيد الفعلي من كشوف المصارف. ما بينه وبين رصيد الدفاتر بنود موضّحة في مذكرات التسوية المصرفية (حوالات وتحصيلات ومدفوعات لم تُقيَّد بعد أو لم تظهر في الكشف).') +
+        K.table(['المصرف', 'التاريخ', 'رصيد الدفاتر', 'بنود مذكرة التسوية', 'الرصيد حسب كشف المصرف'], L.map(function (x) { return '<tr><td class="pr-lbl">' + K.e(accName(x.a)) + (x.ids.length > 1 ? '<div class="sm muted">مع ' + K.e(x.ids.slice(1).map(accName).join('، ')) + '</div>' : '') + '</td><td class="c">' + K.dmy(x.d) + '</td><td class="m">' + K.money(x.bk) + '</td><td class="m">' + K.money(x.diff) + '</td><td class="m b">' + K.money(x.v) + '</td></tr>'; }),
+          '<tr><td colspan="2">الإجمالي</td><td class="m">' + K.money(tb) + '</td><td class="m">' + K.money(tv - tb) + '</td><td class="m">' + K.money(tv) + '</td></tr>');
     }
     function rcSum(from, to, k) { return sum(rcIn(from, to).filter(function (x) { return !k || x.k === k; }), function (x) { return Number(x.v) || 0; }); }
 
@@ -299,7 +299,7 @@
             .filter(function (r) { return Math.abs(r.open) + r.dr + r.cr > 0.0005; }).sort(function (a, b) { return String(a.code).localeCompare(String(b.code)); });
           var c0 = [C('code', 'الرمز'), C('name', 'الحساب'), C('kind', 'النوع'), C('open', 'أول المدة', 'money'), C('dr', 'داخل', 'money'), C('cr', 'خارج', 'money'), C('close', 'آخر المدة', 'money')];
           var abm = {}; abList().forEach(function (x) { abm[x.a] = x; });
-          if (Object.keys(abm).length) { rows0.forEach(function (r) { var x = abm[r._acc]; if (x) { r.ad = x.d; r.av = x.v; r.abk = x.bk; r.adf = x.diff; } }); c0 = c0.concat([C('ad', 'تاريخ الرصيد الفعلي'), C('abk', 'الدفاتر في تاريخه', 'money'), C('av', 'الرصيد الفعلي', 'money'), C('adf', 'الفرق', 'money')]); }
+          if (Object.keys(abm).length) { rows0.forEach(function (r) { var x = abm[r._acc]; if (x) { r.ad = x.d; r.av = x.v; r.abk = x.bk; r.adf = x.diff; } }); c0 = c0.concat([C('ad', 'تاريخ كشف المصرف'), C('abk', 'الدفاتر في تاريخه', 'money'), C('adf', 'بنود مذكرة التسوية', 'money'), C('av', 'الرصيد حسب كشف المصرف', 'money')]); }
           var t0 = sumRow(rows0, c0); t0.ad = ''; return withNote(Object.assign(base, { title: 'حسابات النقدية المحسوبة في التدفقات', cols: c0, rows: rows0, total: t0 }), p);
         }
         if (view === 'month') {
