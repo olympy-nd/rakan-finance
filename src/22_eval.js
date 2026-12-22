@@ -145,7 +145,7 @@
         var g = groups[k], br = brOf[g.src]; if (br === undefined) br = '';
         return withBr(br, function () {
           var D = F.D, A = {}; (D.accList || []).forEach(function (a) { A[a.id] = a; });
-          var acc = (D.byCodeAll[g.code] || []).filter(function (a) { return (a.br || '') === br || !br; })[0] || D.byCode[g.code];
+          var cands = D.byCodeAll[g.code] || [], acc = br ? cands.filter(function (a) { return a.br === br || String(a.id).indexOf(br + '-') === 0; })[0] : cands.filter(function (a) { return !a.br && !/^B\d+-/.test(String(a.id)); })[0] || D.byCode[g.code];
           if (!acc) return null;
           var L = (D.byAcc[acc.id] || []).filter(function (l) { return l.d >= p.from && l.d <= p.to && l.dr > 0 && !/(^|-)11$/.test(String(l.bt)); });
           var rec = 0, ents = {}; L.forEach(function (l) { rec += l.dr; ents[l.e] = ents[l.e] || { dr: 0, l: l }; ents[l.e].dr += l.dr; });
