@@ -1136,3 +1136,9 @@ input[type=date].input::-webkit-calendar-picker-indicator { position: absolute; 
 .pro .ap-tabs{display:flex;gap:8px;margin:8px 0 10px;flex-wrap:wrap}
 .pro .ap-tabs a.dl{border:1.5px solid #0C4CA2;color:#0C4CA2;background:#fff;border-radius:8px;padding:6px 16px;font-weight:700;text-decoration:none}
 .pro .ap-tabs a.dl.on{background:#0C4CA2;color:#fff}
+/* جدول «لكل حساب» بثمانية أعمدة: يبقى داخل الإطار */
+.pro table.t.acc8{table-layout:fixed;width:100%}
+.pro table.t.acc8 th,.pro table.t.acc8 td{font-size:8pt;padding:5px 4px;white-space:normal;overflow-wrap:anywhere}
+.pro table.t.acc8 th:first-child,.pro table.t.acc8 td:first-child{width:21%}
+.pro table.t.acc8 td.m{white-space:normal;line-height:1.35}
+.pro table.t.acc8 td.m .cur{display:block;font-size:7pt}
