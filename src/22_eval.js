@@ -155,7 +155,7 @@
             if (rest < 0.005) return;
             var cand = (D.byEntry[e] || []).filter(function (c) { return c.a !== g.acc && c.cr > 0 && !g.cu[e + '|' + c.a]; });
             var cs = sum(cand, 'cr'), f = cs > rest ? rest / cs : 1, got = 0;
-            cand.forEach(function (c) { var a = A[c.a] || {}, pa = A[a.parent] || {}, v = c.cr * f; got += v; oth.push({ d: l0.d, doc: doc, acc: (a.code || '') + ' ' + (a.name || c.a), grp: pa.name ? (pa.code + ' ' + pa.name) : (a.name || ''), ed: c.ld || c.ed || l0.ld || l0.ed || '', v: v }); });
+            cand.forEach(function (c) { var a = A[c.a] || {}, pa = A[a.parent] || {}, v = c.cr * f; got += v; oth.push({ d: l0.d, doc: doc, acc: (a.code || '') + ' ' + (a.name || c.a), grp: pa.name && String(pa.code).length > 3 ? (pa.code + ' ' + pa.name) : ((a.code || '') + ' ' + (a.name || '')), ed: c.ld || c.ed || l0.ld || l0.ed || '', v: v }); });
             if (rest - got > 0.005) oth.push({ d: l0.d, doc: doc, acc: '—', grp: 'قبض من عملاء مستبعد بقواعد الاستبعاد أو مقاصة', ed: l0.ld || l0.ed || '', v: rest - got });
           });
           var ot = sum(oth, 'v');
