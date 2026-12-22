@@ -44,11 +44,13 @@
     var CF_HOW = 'يُحسب من كل قيد فيه حركة على حساب نقدي (صندوق أو مصرف أو حوالات). صافي النقدية في القيد يساوي مجموع (الدائن − المدين) على بقية حساباته، فيُنسب كل مبلغ لحسابه المقابل: الموجب دخل النقدية، والسالب خرج منها.';
     function cfCashDrill(p, when) {
       var d = when === 'open' ? addD(p.from, -1) : p.to, ids = cashIds();
-      var rows = ids.map(function (id) { return { code: (acc(id) || {}).code, name: accName(id), kind: cashBankKind(id) || 'صندوق', v: balance([id], null, d).close, _acc: id }; }).filter(function (r) { return Math.abs(r.v) > 0.0005; })
+      var opl = {}; if (when === 'open') T().jl.forEach(function (l) { if (l.bt === '11' && l.d >= p.from && l.d <= p.to) opl[l.a] = (opl[l.a] || 0) + l.dr - l.cr; });
+      var rows = ids.map(function (id) { return { code: (acc(id) || {}).code, name: accName(id), kind: cashBankKind(id) || 'صندوق', v: balance([id], null, d).close + (opl[id] || 0), _acc: id }; }).filter(function (r) { return Math.abs(r.v) > 0.0005; })
         .sort(function (a, b) { return Math.abs(b.v) - Math.abs(a.v); });
       var cols = [C('code', 'الرمز'), C('name', 'الحساب', 'long'), C('kind', 'النوع'), C('v', 'الرصيد', 'money')], S0 = cfSummary(p.from, p.to);
       var how = ['رصيد النقدية ' + (when === 'open' ? 'أول المدة' : 'آخر المدة') + ' = مجموع أرصدة حسابات النقدية في نهاية يوم ' + d + ' كما في الدفاتر (' + ids.length + ' حساباً، يظهر منها ما له رصيد).'];
-      if (when === 'open' && Math.abs(S0.open - sum(rows, 'v')) > 0.0005) how.push('يُضاف إليه ما قُيِّد كأرصدة افتتاحية للنقدية داخل الفترة (قيد افتتاحي): ' + fm(S0.open - sum(rows, 'v')) + '، فيصبح رصيد أول المدة ' + fm(S0.open) + '.');
+      if (when === 'open' && Math.abs(S0.opn) > 0.0005) how.push('يشمل القيود الافتتاحية للنقدية داخل الفترة (' + fm(S0.opn) + '): ' + CF_OPEN_NOTE + '؛ الأرصدة السالبة فيها أرصدة دفترية كانت تنتظر قيد بنود مذكرات التسوية، لا أرصدة كشوف المصارف.');
+      if (false) how.push('يُضاف إليه ما قُيِّد كأرصدة افتتاحية للنقدية داخل الفترة (قيد افتتاحي): ' + fm(S0.open - sum(rows, 'v')) + '، فيصبح رصيد أول المدة ' + fm(S0.open) + '.');
       if (when === 'close') how.push('رصيد آخر المدة = أول المدة ' + fm(S0.open) + ' + صافي التدفق ' + fm(S0.net) + ' = ' + fm(S0.open + S0.net) + '.');
       return { title: (when === 'open' ? 'رصيد النقدية أول المدة' : 'رصيد النقدية آخر المدة'), how: how, cols: cols, rows: rows, total: { code: '', name: 'الإجمالي', v: sum(rows, 'v') } };
     }

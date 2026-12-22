@@ -53,7 +53,7 @@
       var rc = { coll: rcSum(p.from, p.to, 'coll'), zahra: rcSum(p.from, p.to, 'zahra'), exp: rcSum(p.from, p.to, 'exp'), oin: rcSum(p.from, p.to, 'oin'), oout: rcSum(p.from, p.to, 'oout') };
       var rcNet = rc.coll + rc.oin - rc.zahra - rc.exp - rc.oout;
       // القائمة المباشرة
-      var drows = ['<tr class="hl"><td class="pr-lbl">رصيد النقدية أول المدة</td><td></td><td></td><td class="m b">' + K.money(S0.open) + '</td></tr>'];
+      var drows = ['<tr class="hl"><td class="pr-lbl">رصيد النقدية أول المدة' + (Math.abs(S0.opn) > 0.0005 ? '<div class="sm muted">' + K.e(CF_OPEN_NOTE) + '</div>' : '') + '</td><td></td><td></td><td class="m b">' + K.money(S0.open) + '</td></tr>'];
       CF_SEC.forEach(function (sec) {
         var ks = CF_ORDER.filter(function (k) { return CF_CLS[k][0] === sec[0] && S0.g[k]; }); if (!ks.length) return;
         drows.push('<tr class="sec"><td colspan="3">' + K.e(sec[1]) + '</td><td class="m">' + K.money(secNet[sec[0]]) + '</td></tr>');

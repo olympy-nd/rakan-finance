@@ -92,6 +92,7 @@
         resetCache(); return false;
       }, function () { keep(); resetCache(); return true; });
     }
+    var CF_OPEN_NOTE = 'رصيد دفتري قبل التسوية، مرحّل من النظام السابق في القيود الافتتاحية';
     var RC_KINDS = [['coll', 'تحصيلات غير مقيدة (تُضاف لمدين الدفاتر)', 1], ['zahra', 'مدفوعات للزهراء غير مقيدة (تُضاف لدائن الدفاتر)', -1], ['exp', 'مصروفات غير مقيدة (تُضاف لدائن الدفاتر)', -1], ['oin', 'إيداعات أخرى غير مقيدة', 1], ['oout', 'مسحوبات أخرى غير مقيدة', -1], ['zbr', 'تحصيلات الفرع في مصارف الزهراء (تخفّض دين الفرع ودين الإدارة للزهراء)', 0]];
     function rcKind(k) { return RC_KINDS.filter(function (x) { return x[0] === k; })[0] || RC_KINDS[0]; }
     function rcIn(from, to) { return evExt().rc.filter(function (x) { return (!from || x.d >= from) && (!to || x.d <= to); }); }
@@ -256,7 +257,7 @@
       var open = cashBal(addD(from, -1)), close = cashBal(to);
       var cs = {}; cashIds().forEach(function (x) { cs[x] = 1; });
       var opn = sum(T().jl.filter(function (l) { return l.bt === '11' && l.d >= from && l.d <= to && cs[l.a]; }), function (l) { return l.dr - l.cr; });
-      var R0 = { g: g, inn: inn, out: out, net: inn - out, open: open + opn, close: close, L: L };
+      var R0 = { g: g, inn: inn, out: out, net: inn - out, open: open + opn, opn: opn, close: close, L: L };
       cfBrCollView(R0, from, to);
       return R0;
     }
@@ -294,7 +295,7 @@
       run: function (p) {
         var view = p.view || 'sum', S0 = cfSummary(p.from, p.to);
         var rcAdj = rcSum(p.from, p.to, 'coll') - rcSum(p.from, p.to, 'zahra') - rcSum(p.from, p.to, 'exp') + rcSum(p.from, p.to, 'oin') - rcSum(p.from, p.to, 'oout');
-        var kpis = [{ l: 'رصيد النقدية أول المدة', v: S0.open, t: 'money' }, { l: 'صافي التدفق النقدي', v: S0.net, t: 'money', bad: S0.net < 0, s: 'داخل ' + fk(S0.inn) + ' · خارج ' + fk(S0.out) }, { l: 'رصيد النقدية آخر المدة', v: S0.close, t: 'money' }];
+        var kpis = [{ l: 'رصيد النقدية أول المدة', v: S0.open, t: 'money', s: Math.abs(S0.opn) > 0.0005 ? 'دفتري قبل التسوية' : '' }, { l: 'صافي التدفق النقدي', v: S0.net, t: 'money', bad: S0.net < 0, s: 'داخل ' + fk(S0.inn) + ' · خارج ' + fk(S0.out) }, { l: 'رصيد النقدية آخر المدة', v: S0.close, t: 'money' }];
         var opNet = 0; CF_ORDER.forEach(function (k) { var r = S0.g[k]; if (r && CF_CLS[k][0] === 'op') opNet += r.inn - r.out; });
         kpis.splice(2, 0, { l: 'صافي التدفق التشغيلي', v: opNet, t: 'money', bad: opNet < 0 });
         var base = { kpis: kpis, note: CF_NOTE + (Math.abs(rcAdj) > 0.0005 ? ' · بنود التسوية المصرفية غير المقيدة في الفترة: ' + fm(rcAdj) + ' (تظهر في التقرير المطبوع وفي «بنود التسوية غير المقيدة»)' : ''), printDoc: function () { return cfDocHTML(p); } };
@@ -321,7 +322,7 @@
           ms.forEach(function (m) { nt['m' + m] = M[m].net; cl['m' + m] = M[m].close; }); nt.tot = S0.net; cl.tot = S0.close; rows.push(nt, cl);
           return withNote(Object.assign(base, { title: 'التدفقات النقدية شهرياً', cols: [C('name', 'البند')].concat(ms.map(function (m) { return C('m' + m, monthLabel(m), 'money'); }), [C('tot', 'الإجمالي', 'money')]), rows: rows }), p);
         }
-        var rows2 = [{ name: 'رصيد النقدية أول المدة', net: S0.open, _b: true, _dr: 'open' }];
+        var rows2 = [{ name: 'رصيد النقدية أول المدة', net: S0.open, _b: true, _dr: 'open' }]; if (Math.abs(S0.opn) > 0.0005) rows2.push({ name: '    ' + CF_OPEN_NOTE, _lvl: 1, _dr: 'open' });
         CF_SEC.forEach(function (sec) {
           var ks = CF_ORDER.filter(function (k) { return CF_CLS[k][0] === sec[0] && S0.g[k]; });
           if (!ks.length) return;
@@ -365,7 +366,7 @@
           if (sec[0] === 'op') rows.push({ name: 'صافي التدفق من الأنشطة التشغيلية', v: I.np + sum(ks, function (k) { return I.ch[k]; }), _b: true, _hl: true, _dr: 'isec:op' });
         });
         rows.push({ name: 'صافي التغير في النقدية', v: tot, _b: true, _dr: 'net' });
-        rows.push({ name: 'رصيد النقدية أول المدة', v: S0.open, _dr: 'open' });
+        rows.push({ name: 'رصيد النقدية أول المدة', v: S0.open, _dr: 'open' }); if (Math.abs(S0.opn) > 0.0005) rows.push({ name: '    ' + CF_OPEN_NOTE, _lvl: 1, _dr: 'open' });
         var diff = S0.open + tot - S0.close;
         return withNote({ title: 'قائمة التدفقات النقدية — الطريقة غير المباشرة', cols: [C('name', 'البند'), C('v', 'المبلغ', 'money')], rows: rows, total: { name: 'رصيد النقدية آخر المدة', v: S0.open + tot, _b: true },
           kpis: [{ l: 'صافي الربح', v: I.np, t: 'money', bad: I.np < 0 }, { l: 'صافي التغير في النقدية', v: tot, t: 'money', bad: tot < 0 }, { l: 'رصيد آخر المدة', v: S0.close, t: 'money' }],
