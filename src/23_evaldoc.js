@@ -114,7 +114,7 @@
       var row = function (o, c) { var cr = c === 'purch' || c === 'othC' || (c === 'opn' && o.v > 0); return '<tr><td class="c">' + K.dmy(o.d) + '</td><td class="c">' + K.e((o.btn || '') + ' ' + (o.no || '')) + '</td><td>' + K.e(accName(o.a)) + '</td><td class="ap-ed">' + K.e((c === 'pay' && o.cp ? 'المقابل: ' + accName(o.cp) + ' · ' : '') + (o.ed || '')) + '</td><td class="m">' + K.mm(Math.abs(o.v)) + '</td></tr>'; };
       var head = ['التاريخ', 'السند', 'الحساب', 'البيان', 'المبلغ'], nSec = 0, pb = function (n) { return nSec++ === 0 || n > 25 ? ' class="pb"' : ''; };
       var byD = function (a, b) { return a.d < b.d ? -1 : a.d > b.d ? 1 : 0; };
-      var sec = function (id, title, list, c, intro) { if (!list.length) return ''; var tot = sum(list, function (o) { return Math.abs(o.v); }); return '<h2' + pb(list.length) + ' id="ap-' + id + '"><i>م</i>ملحق: ' + K.e(title) + ' ' + back + '</h2>' + (intro ? K.lead(intro) : '') + K.table(head, list.slice().sort(byD).map(function (o) { return row(o, c); }), '<tr><td colspan="4">الإجمالي (' + fk(list.length) + ' حركة)</td><td class="m">' + K.money(tot) + '</td></tr>', 'ap'); };
+      var sec = function (id, title, list, c, intro) { if (!list.length) return ''; var tot = sum(list, function (o) { return Math.abs(o.v); }); return '<section class="aps" id="ap-' + id + '"><h2' + pb(list.length) + '><i>م</i>ملحق: ' + K.e(title) + ' ' + back + '</h2>' + (intro ? K.lead(intro) : '') + K.table(head, list.slice().sort(byD).map(function (o) { return row(o, c); }), '<tr><td colspan="4">الإجمالي (' + fk(list.length) + ' حركة)</td><td class="m">' + K.money(tot) + '</td></tr>', 'ap') + '</section>'; };
       var h = '';
       h += sec('opn', 'الأرصدة الافتتاحية', Z.L.opn, 'opn');
       h += sec('purch', 'فواتير الشراء من الزهراء', Z.L.purch, 'purch');
@@ -124,19 +124,20 @@
       // المدفوعات مجمّعة حسب طريقة الدفع، ولكل طريقة رابط
       var vk = Object.keys(Z.via).sort(function (a, b) { return Z.via[b] - Z.via[a]; }), vIdx = {}; Object.keys(Z.via).forEach(function (k, i) { vIdx[k] = i; });
       if (Z.P.length) {
-        h += '<h2' + pb(99) + ' id="ap-pay"><i>م</i>ملحق: كل المدفوعات للزهراء ' + back + '</h2>' + K.lead('مجمّعة حسب طريقة الدفع، ومرتبة بالتاريخ. ' + PAY_NOTE);
+        h += '<section class="aps" id="ap-pay"><h2' + pb(99) + '><i>م</i>ملحق: كل المدفوعات للزهراء ' + back + '</h2>' + K.lead('مجمّعة حسب طريقة الدفع، ومرتبة بالتاريخ. ' + PAY_NOTE);
         vk.forEach(function (k) { var L0 = Z.P.filter(function (o) { return o.via === k; }).sort(byD); h += '<div class="ap-sub" id="ap-pv' + vIdx[k] + '"><b>' + K.e(k) + '</b> — ' + fk(L0.length) + ' حركة · ' + K.money(Z.via[k]) + '</div>' + K.table(head, L0.map(function (o) { return row(o, 'pay'); }), '<tr><td colspan="4">إجمالي ' + K.e(k) + '</td><td class="m">' + K.money(Z.via[k]) + '</td></tr>', 'ap'); });
+        h += '</section>';
       }
       if (Math.abs(Z.off) > 0.0005) { var OL = []; Z.offIds.forEach(function (id) { (F.D.byAcc[id] || []).forEach(function (l) { if (l.d <= p.to) OL.push({ d: l.d, btn: l.btn, no: l.no, a: l.a, ed: l.ld || l.ed || '', v: l.dr - l.cr }); }); }); h += sec('off', 'حسابات تخفّض مديونية الزهراء', OL, 'off', 'رصيدها مبالغ لدى الزهراء، فيُخصم من المستحق لها.'); }
       var RL = rcIn(p.from, p.to).filter(function (x) { return x.k === 'zahra' || x.k === 'zbr'; });
-      if (RL.length) h += '<h2' + pb(RL.length) + ' id="ap-rc"><i>م</i>ملحق: حركات معلقة لدى الزهراء لم تُخفَّض بها المديونية بعد ' + back + '</h2>' + K.table(['التاريخ', 'البند', 'المصرف', 'المبلغ'], RL.map(function (x) { return '<tr><td class="c">' + K.dmy(x.d) + '</td><td>' + K.e(x.k === 'zbr' ? 'تحصيل الفرع في مصرف الزهراء' : 'مدفوعات للزهراء') + '</td><td>' + K.e(x.bank || '') + '</td><td class="m">' + K.money(Number(x.v)) + '</td></tr>'; }), '<tr><td colspan="3">الإجمالي</td><td class="m">' + K.money(sum(RL, function (x) { return Number(x.v); })) + '</td></tr>', 'ap');
+      if (RL.length) h += '<section class="aps" id="ap-rc"><h2' + pb(RL.length) + '><i>م</i>ملحق: حركات معلقة لدى الزهراء لم تُخفَّض بها المديونية بعد ' + back + '</h2>' + K.table(['التاريخ', 'البند', 'المصرف', 'المبلغ'], RL.map(function (x) { return '<tr><td class="c">' + K.dmy(x.d) + '</td><td>' + K.e(x.k === 'zbr' ? 'تحصيل الفرع في مصرف الزهراء' : 'مدفوعات للزهراء') + '</td><td>' + K.e(x.bank || '') + '</td><td class="m">' + K.money(Number(x.v)) + '</td></tr>'; }), '<tr><td colspan="3">الإجمالي</td><td class="m">' + K.money(sum(RL, function (x) { return Number(x.v); })) + '</td></tr>', 'ap') + '</section>';
       // كل شهر: ملخص بنوده
       var mm = Z.months.filter(function (m) { return m.purch + m.pay + m.ret + m.othC + m.othD + Math.abs(m.opn) > 0.0005; });
-      if (mm.length) h += '<h2' + pb(99) + '><i>م</i>ملحق: الأشهر ' + back + '</h2>' + mm.map(function (m) {
+      if (mm.length) h += '<section class="aps" id="ap-months"><h2' + pb(99) + '><i>م</i>ملحق: الأشهر ' + back + '</h2>' + mm.map(function (m) {
         return '<div class="ap-sub" id="ap-m-' + m.m + '"><b>' + K.e(monthLabel(m.m)) + '</b></div>' + K.table(['البند', 'عدد', 'المبلغ'], [['الأرصدة الافتتاحية', 'opn', m.opn], ['فواتير الشراء', 'purch', m.purch], ['قيود دائنة أخرى', 'othC', m.othC], ['مرتجعات الشراء', 'ret', m.ret], ['المدفوعات', 'pay', m.pay], ['قيود مدينة أخرى', 'othD', m.othD]].filter(function (r) { return Math.abs(r[2]) > 0.0005; }).map(function (r) {
           var n = (r[1] === 'pay' ? Z.P : Z.L[r[1]]).filter(function (o) { return o.d.slice(0, 7) === m.m; }).length;
           return '<tr><td><a class="dl" href="#ap-' + r[1] + '">' + K.e(r[0]) + '</a></td><td class="c">' + fk(n) + '</td><td class="m">' + K.money(Math.abs(r[2])) + '</td></tr>'; }), '<tr><td colspan="2">آخر الشهر</td><td class="m">' + K.money(m.close) + '</td></tr>', 'ap');
-      }).join('');
+      }).join('') + '</section>';
       return h;
     }
     function zDocHTML(p) {

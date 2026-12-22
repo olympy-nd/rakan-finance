@@ -861,7 +861,7 @@
       c.res = res;
       var p = c.p;
       var h = '<div class="card head-card"><div class="hc-top">' + backBtnHTML() + '<div class="grow"><h2>' + esc(res.title || def.name) + '</h2><div class="small muted hc-desc">' + esc(res.subtitle || def.desc || '') + '</div></div>' +
-        '<div class="rh-act"><button class="btn sm" data-xls aria-label="Excel">' + ICON_XLS + '<span class="bt-txt">Excel</span></button>' + (curDef() && curDef().drill ? '<button class="btn sm" data-xlsl aria-label="Excel مع التفاصيل" title="ملف Excel: الملخص + ورقة لكل سطر، والضغط على السطر يفتح تفاصيله">' + ICON_XLS + '<span class="bt-txt">Excel مع التفاصيل</span></button>' : '') + '<button class="btn sm" data-prt aria-label="طباعة">' + ICON.print + '<span class="bt-txt">طباعة</span></button>' + (c.custom && canEdit() ? '<button class="btn sm ' + (c.custom.tmp ? 'accent' : 'ghost') + '" data-edit aria-label="تعديل">' + ICON_EDIT + '<span class="bt-txt">' + (c.custom.tmp ? 'رجوع للتعديل والحفظ' : 'تعديل') + '</span></button>' : '') + '</div></div>' +
+        '<div class="rh-act"><button class="btn sm" data-xls aria-label="Excel">' + ICON_XLS + '<span class="bt-txt">Excel</span></button>' + (curDef() && curDef().run && F.cur && F.cur.res && F.cur.res.printDoc ? '<button class="btn sm" data-htmd aria-label="ملف تفاعلي" title="ملف تقرير يُفتح في أي متصفح دون المنظومة: الملخص ظاهر، والتفاصيل تظهر عند الضغط على السطر">' + ICON.print + '<span class="bt-txt">ملف تفاعلي</span></button>' : '') + (curDef() && curDef().drill ? '<button class="btn sm" data-xlsl aria-label="Excel مع التفاصيل" title="ملف Excel: الملخص + ورقة لكل سطر، والضغط على السطر يفتح تفاصيله">' + ICON_XLS + '<span class="bt-txt">Excel مع التفاصيل</span></button>' : '') + '<button class="btn sm" data-prt aria-label="طباعة">' + ICON.print + '<span class="bt-txt">طباعة</span></button>' + (c.custom && canEdit() ? '<button class="btn sm ' + (c.custom.tmp ? 'accent' : 'ghost') + '" data-edit aria-label="تعديل">' + ICON_EDIT + '<span class="bt-txt">' + (c.custom.tmp ? 'رجوع للتعديل والحفظ' : 'تعديل') + '</span></button>' : '') + '</div></div>' +
         (p._pin && p.flt ? '<div class="pin-note">📌 مُطبَّق الفلتر المثبّت «' + esc(p._pin) + '» · يُلغى من صفحة التقارير ← الفلاتر الجاهزة</div>' : '') + paramsHTML(def, p) + (res.empty && !hasView(p.view) ? '' : viewPanelHTML(res, p)) +
         (res.note ? '<div class="small muted rep-note">' + esc(plain(res.note)) + '</div>' : '') + (res._custRows ? '' : grpDefaultHTML()) + splitBarHTML(res, p) + '</div>';
       if (res.empty) return h + '<div class="card empty">' + esc(res.empty) + '</div>';
@@ -924,6 +924,7 @@
       qa('[data-kdr]', m).forEach(function (el) { el.onclick = function () { openDrill(def, p, el.dataset.kdr); }; });
       qa('tr[data-box]', m).forEach(function (tr) { tr.onclick = function () { p.box = tr.dataset.box; save(); A.render(); }; });
       q('[data-xls]', m).onclick = function () { exportXLSX(c.res, def.name, p); };
+      var hd = q('[data-htmd]', m); if (hd) hd.onclick = function () { busy(hd, true); toast('يُجهَّز الملف…'); setTimeout(function () { exportHTMLDoc(def, p, def.name).then(function (kb) { busy(hd, false); toast('نُزّل الملف التفاعلي (' + kb + ' ك.ب)'); }).catch(function (e) { busy(hd, false); toast(e.message, true); }); }, 30); };
       var xl2 = q('[data-xlsl]', m); if (xl2) xl2.onclick = function () { busy(xl2, true); toast('يُجهَّز الملف…'); setTimeout(function () { exportLinkedXLSX(def, c.res, p, def.name).then(function (n) { busy(xl2, false); toast('نُزّل الملف: الملخص + ' + n + ' ورقة تفاصيل'); }).catch(function (e) { busy(xl2, false); toast(e.message, true); }); }, 30); };
       q('[data-prt]', m).onclick = function () { printReport(c.res, def.name, p); };
       bindViewPanel(m, save);
@@ -976,6 +977,40 @@
         X.utils.book_append_sheet(wb, ws, 'التقرير');
         download(X, wb, 'rakan-' + (res.title || name).replace(/[\\/:*?"<>|]/g, '').slice(0, 40) + '-' + today() + '.xlsx');
       }).catch(function (e) { toast(e.message, true); });
+    }
+    // ملف تقرير تفاعلي (HTML) يعمل دون المنظومة ودون إنترنت: الملخص ظاهر، والتفاصيل مخفية تظهر عند الضغط على السطر، والطباعة للملخص فقط
+    function exportHTMLDoc(def, p, name) {
+      var p2 = Object.assign({}, p, { app: 'yes' }), html = def.run(p2).printDoc();
+      var b64 = function (buf) { var s = '', u = new Uint8Array(buf); for (var i = 0; i < u.length; i += 32768) s += String.fromCharCode.apply(null, u.subarray(i, i + 32768)); return btoa(s); };
+      var mime = function (u) { return /\.woff2$/.test(u) ? 'font/woff2' : /\.ttf$/.test(u) ? 'font/ttf' : /\.png$/.test(u) ? 'image/png' : /\.svg$/.test(u) ? 'image/svg+xml' : 'image/jpeg'; };
+      var inl = function (u) { return fetch(u).then(function (r) { return r.arrayBuffer(); }).then(function (b) { return 'data:' + mime(u) + ';base64,' + b64(b); }).catch(function () { return u; }); };
+      return fetch('style.css').then(function (r) { return r.text(); }).then(function (css) {
+        var urls = {}; css.replace(/url\((fonts\/[^)]+)\)/g, function (m, u) { urls[u] = 1; }); html.replace(/<img[^>]+src="([^"]+)"/g, function (m, u) { if (!/^data:/.test(u)) urls[u] = 1; });
+        var list = Object.keys(urls);
+        return Promise.all(list.map(inl)).then(function (dat) {
+          var map = {}; list.forEach(function (u, i) { map[u] = dat[i]; });
+          css = css.replace(/url\((fonts\/[^)]+)\)/g, function (m, u) { return 'url(' + map[u] + ')'; });
+          html = html.replace(/(<img[^>]+src=")([^"]+)"/g, function (m, a, u) { return a + (map[u] || u) + '"'; });
+          var extra = 'body{margin:0;background:#EEF2F8}#print{max-width:860px;margin:18px auto;background:#fff;padding:26px 30px;box-shadow:0 2px 14px rgba(12,76,162,.12);border-radius:10px}' +
+            '.aps{display:none}#apx{position:fixed;inset:0;background:rgba(15,30,60,.45);display:none;z-index:9;padding:3vh 2vw}#apx.on{display:block}#apx .box{background:#fff;max-width:900px;height:94vh;margin:0 auto;border-radius:12px;overflow:auto;padding:14px 22px;position:relative}' +
+            '#apx .x{position:sticky;top:0;float:left;background:#0C4CA2;color:#fff;border:0;border-radius:8px;padding:6px 14px;font:700 13px Tajawal,sans-serif;cursor:pointer;z-index:2}#apx .aps{display:block}#apx h2.pb{break-before:auto}' +
+            '.pro a.dl{cursor:pointer}.hint{max-width:860px;margin:10px auto 0;font:12px Tajawal,sans-serif;color:#5B6678;text-align:center}' +
+            '@media print{body{background:#fff}#print{box-shadow:none;margin:0;padding:0;max-width:none}#apx,.hint,.aps{display:none!important}}';
+          var js = "(function(){var M=document.getElementById('apx'),B=M.querySelector('.in');function sec(id){var t=document.getElementById(id);if(!t)return null;return t.classList.contains('aps')?t:t.closest('.aps');}" +
+            "function open(id){var s=sec(id);if(!s)return;B.innerHTML='';var c=s.cloneNode(true);c.removeAttribute('id');B.appendChild(c);M.classList.add('on');document.body.style.overflow='hidden';var t=id!==s.id?B.querySelector('[id=\"'+id+'\"]'):null;M.querySelector('.box').scrollTop=t?t.offsetTop-60:0;}" +
+            "function close(){M.classList.remove('on');document.body.style.overflow='';}" +
+            "document.addEventListener('click',function(e){var a=e.target.closest('a[href^=\"#ap-\"]');if(!a)return;e.preventDefault();var id=a.getAttribute('href').slice(1);if(id==='ap-top'){close();return;}open(id);});" +
+            "M.querySelector('.x').onclick=close;M.addEventListener('click',function(e){if(e.target===M)close();});document.addEventListener('keydown',function(e){if(e.key==='Escape')close();});})();";
+          var title = (def.name || name || 'تقرير').replace(/[<>]/g, '');
+          var doc = '<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' + esc(title) + '</title><style>' + css + '</style><style>' + extra + '</style></head><body>' +
+            '<div class="hint">اضغط على أي بند لعرض تفاصيله · للطباعة أو حفظ PDF استخدم أمر الطباعة (يُطبع الملخص فقط)</div><div id="print">' + html + '</div>' +
+            '<div id="apx"><div class="box"><button class="x" type="button">✕ إغلاق</button><div class="in pro"></div></div></div><script>' + js + '<\/script></body></html>';
+          var blob = new Blob([doc], { type: 'text/html;charset=utf-8' }), a = document.createElement('a');
+          a.href = URL.createObjectURL(blob); a.download = 'rakan-' + title.replace(/[\\/:*?"<>|]/g, '').slice(0, 40) + '-' + today() + '.html';
+          document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 2000);
+          return Math.round(doc.length / 1024);
+        });
+      });
     }
     // ملف Excel تفاعلي: ورقة الملخص، وورقة لكل تفصيل؛ الضغط على سطر في الملخص ينقل لورقته، و«↩ الملخص» للعودة
     function exportLinkedXLSX(def, res, p, name) {
