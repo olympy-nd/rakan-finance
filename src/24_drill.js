@@ -152,6 +152,12 @@
       else if (k[0] === 'zvia') { rows = zRows(Z, ['pay'], function (o) { return o.via === key.slice(5); }); title = 'المدفوعات: ' + key.slice(5); how.push('الدفعات التي كان حسابها المقابل من هذا النوع.', PAY_NOTE); }
       else if (k[0] === 'zm') { var a0 = k[1] + '-01', b0 = monthEnd(k[1]); rows = zRows(Z, ['opn', 'purch', 'othC', 'ret', 'pay', 'othD'], function (o) { return o.d >= a0 && o.d <= b0; }); title = 'حركة الزهراء — ' + monthLabel(k[1]); how.push('آخر الشهر = أول الشهر + المشتريات + الدائن الآخر − المرتجعات − المدفوعات − المدين الآخر.'); }
       else if (k[0] === 'za') { rows = zRows(Z, ['opn', 'purch', 'othC', 'ret', 'pay', 'othD'], function (o) { return o.a === k[1]; }); title = 'حركة ' + drAcc(k[1]); }
+      else if (key === 'z:off') {
+        var OL = []; Z.offIds.forEach(function (id) { (F.D.byAcc[id] || []).forEach(function (l) { if (l.d <= p.to) OL.push(l); }); });
+        OL.sort(function (a, b) { return a.d < b.d ? -1 : a.d > b.d ? 1 : 0; });
+        var run0 = 0, r3 = OL.map(function (l) { run0 += l.dr - l.cr; var cp = (F.D.byEntry[l.e] || []).filter(function (x) { return x.a !== l.a; }).map(function (x) { return accName(x.a); }).filter(function (v, i, a) { return a.indexOf(v) === i; }).slice(0, 2).join(' + '); return { d: l.d, doc: drDoc(l), acc: accName(l.a), cp: cp, ed: l.ld || l.ed || '', dr: l.dr || '', cr: l.cr || '', bal: run0, _acc: l.a }; });
+        return { title: 'حسابات تخفّض مديونية الزهراء', how: ['رصيد هذه الحسابات مبالغ لدى الزهراء (منها الرصيد المرحّل من الميزان، وتحصيلات عملاء أودعت فيها)، فيُخصم من المستحق للزهراء ولا يُعد نقدية للشركة. تُحدَّد من الإعدادات ← تقييم النشاط والتسويات.', 'المستحق حسب الدفاتر ' + fm(t.close) + ' − رصيد هذه الحسابات ' + fm(Z.off) + (Z.rc ? ' − بنود غير مقيدة ' + fm(Z.rc) : '') + ' = ' + fm(Z.adj) + '.'], cols: [C('d', 'التاريخ'), C('doc', 'السند'), C('acc', 'الحساب'), C('cp', 'المقابل', 'long'), C('ed', 'البيان', 'long'), C('dr', 'مدين', 'money'), C('cr', 'دائن', 'money'), C('bal', 'الرصيد', 'money')], rows: r3, total: { d: 'الإجمالي', dr: sum(OL, 'dr'), cr: sum(OL, 'cr'), bal: Z.off } };
+      }
       else if (key === 'z:rc') {
         var L = rcIn(p.from, p.to).filter(function (x) { return x.k === 'zahra' || x.k === 'zbr'; });
         var c2 = [C('d', 'التاريخ'), C('bank', 'المصرف'), C('note', 'البيان', 'long'), C('v', 'المبلغ', 'money')], r2 = L.map(function (x) { return { d: x.d, bank: x.bank || '', note: (x.k === 'zbr' ? 'تحصيل الفرع في مصرف الزهراء' : 'مدفوعات للزهراء') + (x.note ? ' — ' + x.note : ''), v: Number(x.v) }; });
