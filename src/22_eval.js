@@ -443,7 +443,7 @@
           { name: 'الرصيد المستحق للزهراء حسب الدفاتر', v: t.close, _b: true, _hl: true, _dr: 'z:close' }
         ].filter(function (r) { return r._b || Math.abs(r.v) > 0.0005; });
         if (Math.abs(Z.off) > 0.0005) rows3.push({ name: 'يُطرح: ' + Z.offIds.map(accName).join(' + ') + ' (يخفّض مديونية الزهراء)', v: -Z.off, _lvl: 1, _dr: 'z:off' });
-        if (Math.abs(Z.rc) > 0.0005) rows3.push({ name: 'يُطرح: مبالغ للزهراء غير مقيدة في دفاتر الإدارة' + (Z.rcB ? ' (مدفوعات ' + fk(Z.rcP) + ' + تحصيلات الفرع في مصارف الزهراء ' + fk(Z.rcB) + ')' : ''), v: -Z.rc, _lvl: 1, _dr: 'z:rc' });
+        if (Math.abs(Z.rc) > 0.0005) rows3.push({ name: 'يُطرح: مبالغ للزهراء غير مقيدة في دفاتر الإدارة' + (Z.rcB ? ' (' + (Z.rcP ? 'مدفوعات ' + fk(Z.rcP) + ' + ' : '') + 'تحصيلات الفرع في مصارف الزهراء ' + fk(Z.rcB) + ')' : ''), v: -Z.rc, _lvl: 1, _dr: 'z:rc' });
         if (Math.abs(Z.rc) + Math.abs(Z.off) > 0.0005) rows3.push({ name: 'الرصيد المستحق للزهراء بعد التسويات', v: Z.adj, _b: true, _hl: true, _dr: Math.abs(Z.off) > 0.0005 ? 'z:off' : 'z:rc' });
         Object.keys(Z.via).sort(function (a, b) { return Z.via[b] - Z.via[a]; }).forEach(function (k, i) { rows3.push({ name: (i ? '' : 'المدفوعات حسب الطريقة: ') + k, v: Z.via[k], _lvl: 2, _dr: 'zvia:' + k }); });
         return withNote(Object.assign(base, { title: 'موقف الشركة تجاه شركة الزهراء', cols: [C('name', 'البند'), C('v', 'المبلغ', 'money')], rows: rows3 }), p);
