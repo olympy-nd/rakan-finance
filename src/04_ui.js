@@ -1001,7 +1001,7 @@
       function rowsOf(root) {
         var out = [], first = true;
         [].forEach.call(root.querySelectorAll('h2,h3,.ap-sub,table'), function (el) {
-          if (el.tagName !== 'TABLE') { if (!first) out.push([]); out.push([{ v: tx(el).replace(/↩.*$/, '').trim(), b: 1 }]); first = false; return; }
+          if (el.tagName !== 'TABLE') { var c = el.cloneNode(true); [].forEach.call(c.querySelectorAll('i,a.ap-back'), function (x) { x.remove(); }); if (!first) out.push([]); out.push([{ v: tx(c).replace(/↩.*$/, '').trim(), b: 1 }]); first = false; return; }
           [].forEach.call(el.rows, function (tr) {
             var r = [], hd = tr.parentNode.tagName !== 'TBODY';
             [].forEach.call(tr.cells, function (td) { var n = num(td); r.push(n === null ? { v: tx(td), b: hd } : { v: n, n: 1, b: hd }); for (var k = 1; k < (td.colSpan || 1); k++) r.push({ v: '' }); });
@@ -1028,19 +1028,27 @@
       }
       var CRC = (function () { var t = [], c; for (var n = 0; n < 256; n++) { c = n; for (var k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
       function crc(u) { var c = 0xFFFFFFFF; for (var i = 0; i < u.length; i++) c = CRC[(c ^ u[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
+      // ضغط deflate عبر CompressionStream إن توفّر (يصغّر الملف كثيراً)، وإلا تخزين دون ضغط
+      function deflate(u) {
+        if (typeof CompressionStream === 'undefined') return Promise.resolve(null);
+        try { var cs = new CompressionStream('deflate-raw'); var w = cs.writable.getWriter(); w.write(u); w.close(); return new Response(cs.readable).arrayBuffer().then(function (b) { return new Uint8Array(b); }).catch(function () { return null; }); } catch (e) { return Promise.resolve(null); }
+      }
       function zip(files) {
-        var enc = new TextEncoder(), parts = [], cd = [], off = 0;
-        function h(n, b) { var a = new Uint8Array(b), v = new DataView(a.buffer); return { a: a, v: v }; }
-        files.forEach(function (f) {
-          var nm = enc.encode(f.n), d = enc.encode(f.d), c = crc(d), L = h(0, 30);
-          L.v.setUint32(0, 0x04034b50, true); L.v.setUint16(4, 20, true); L.v.setUint16(6, 0x0800, true); L.v.setUint32(14, c, true); L.v.setUint32(18, d.length, true); L.v.setUint32(22, d.length, true); L.v.setUint16(26, nm.length, true);
-          parts.push(L.a, nm, d);
-          var C = h(0, 46); C.v.setUint32(0, 0x02014b50, true); C.v.setUint16(4, 20, true); C.v.setUint16(6, 20, true); C.v.setUint16(8, 0x0800, true); C.v.setUint32(16, c, true); C.v.setUint32(20, d.length, true); C.v.setUint32(24, d.length, true); C.v.setUint16(28, nm.length, true); C.v.setUint32(42, off, true);
-          cd.push(C.a, nm); off += 30 + nm.length + d.length;
+        var enc = new TextEncoder();
+        return Promise.all(files.map(function (f) { var d = enc.encode(f.d); return deflate(d).then(function (z) { return { nm: enc.encode(f.n), d: d, z: z && z.length < d.length ? z : null }; }); })).then(function (F) {
+          var parts = [], cd = [], off = 0;
+          function h(b) { var a = new Uint8Array(b); return { a: a, v: new DataView(a.buffer) }; }
+          F.forEach(function (f) {
+            var c = crc(f.d), m = f.z ? 8 : 0, body = f.z || f.d, L = h(30);
+            L.v.setUint32(0, 0x04034b50, true); L.v.setUint16(4, 20, true); L.v.setUint16(6, 0x0800, true); L.v.setUint16(8, m, true); L.v.setUint32(14, c, true); L.v.setUint32(18, body.length, true); L.v.setUint32(22, f.d.length, true); L.v.setUint16(26, f.nm.length, true);
+            parts.push(L.a, f.nm, body);
+            var C = h(46); C.v.setUint32(0, 0x02014b50, true); C.v.setUint16(4, 20, true); C.v.setUint16(6, 20, true); C.v.setUint16(8, 0x0800, true); C.v.setUint16(10, m, true); C.v.setUint32(16, c, true); C.v.setUint32(20, body.length, true); C.v.setUint32(24, f.d.length, true); C.v.setUint16(28, f.nm.length, true); C.v.setUint32(42, off, true);
+            cd.push(C.a, f.nm); off += 30 + f.nm.length + body.length;
+          });
+          var cs = cd.reduce(function (s, a) { return s + a.length; }, 0), E = h(22);
+          E.v.setUint32(0, 0x06054b50, true); E.v.setUint16(8, F.length, true); E.v.setUint16(10, F.length, true); E.v.setUint32(12, cs, true); E.v.setUint32(16, off, true);
+          return new Blob(parts.concat(cd, [E.a]), { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
         });
-        var cs = cd.reduce(function (s, a) { return s + a.length; }, 0), E = h(0, 22);
-        E.v.setUint32(0, 0x06054b50, true); E.v.setUint16(8, files.length, true); E.v.setUint16(10, files.length, true); E.v.setUint32(12, cs, true); E.v.setUint32(16, off, true);
-        return new Blob(parts.concat(cd, [E.a]), { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
       }
       function xlsx(sheets, fname) {
         var used = {}, S = sheets.filter(function (s) { return s.rows.length; }).map(function (s, i) {
@@ -1050,32 +1058,32 @@
         var f = [
           { n: '[Content_Types].xml', d: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>' + S.map(function (s, i) { return '<Override PartName="/xl/worksheets/sheet' + (i + 1) + '.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>'; }).join('') + '</Types>' },
           { n: '_rels/.rels', d: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>' },
-          { n: 'xl/workbook.xml', d: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><bookViews><workbookView rightToLeft="1"/></bookViews><sheets>' + S.map(function (s, i) { return '<sheet name="' + xe(s.n) + '" sheetId="' + (i + 1) + '" r:id="rId' + (i + 1) + '"/>'; }).join('') + '</sheets></workbook>' },
+          { n: 'xl/workbook.xml', d: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><bookViews><workbookView/></bookViews><sheets>' + S.map(function (s, i) { return '<sheet name="' + xe(s.n) + '" sheetId="' + (i + 1) + '" r:id="rId' + (i + 1) + '"/>'; }).join('') + '</sheets></workbook>' },
           { n: 'xl/_rels/workbook.xml.rels', d: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' + S.map(function (s, i) { return '<Relationship Id="rId' + (i + 1) + '" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet' + (i + 1) + '.xml"/>'; }).join('') + '<Relationship Id="rId' + (S.length + 1) + '" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>' },
-          { n: 'xl/styles.xml', d: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><numFmts count="1"><numFmt numFmtId="164" formatCode="#,##0.000;[Red]-#,##0.000"/></numFmts><fonts count="2"><font><sz val="11"/><name val="Arial"/></font><font><b/><sz val="11"/><name val="Arial"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border/></borders><cellStyleXfs count="1"><xf/></cellStyleXfs><cellXfs count="4"><xf/><xf fontId="1" applyFont="1"/><xf numFmtId="164" applyNumberFormat="1"/><xf numFmtId="164" fontId="1" applyNumberFormat="1" applyFont="1"/></cellXfs></styleSheet>' }
+          { n: 'xl/styles.xml', d: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><numFmts count="1"><numFmt numFmtId="164" formatCode="#,##0.000;[Red]-#,##0.000"/></numFmts><fonts count="2"><font><sz val="11"/><name val="Arial"/></font><font><b/><sz val="11"/><name val="Arial"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border/></borders><cellStyleXfs count="1"><xf/></cellStyleXfs><cellXfs count="4"><xf xfId="0"/><xf fontId="1" applyFont="1" xfId="0"/><xf numFmtId="164" applyNumberFormat="1" xfId="0"/><xf numFmtId="164" fontId="1" applyNumberFormat="1" applyFont="1" xfId="0"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>' }
         ].concat(S.map(function (s, i) { return { n: 'xl/worksheets/sheet' + (i + 1) + '.xml', d: sheetXML(s.rows) }; }));
-        var a = document.createElement('a'); a.href = URL.createObjectURL(zip(f)); a.download = fname.replace(/[\\\/:*?"<>|]/g, '').slice(0, 80) + '.xlsx';
-        document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 3000);
+        return zip(f).then(function (blob) {
+          var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = fname.replace(/[\\\/:*?"<>|]/g, '').slice(0, 80) + '.xlsx';
+          document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 60000);
+        });
       }
       var DT = (document.title || 'تقرير').trim();
-      function exportCur() { if (!cur) return; var s = B.firstElementChild || B; var nm = title(s) || 'تفاصيل'; xlsx([{ name: nm, rows: rowsOf(s) }], DT + ' - ' + nm); }
+      function busy(btn, fn) { var old = btn.textContent; btn.textContent = 'جارٍ التجهيز…'; btn.disabled = true; setTimeout(function () { var done = function () { btn.textContent = old; btn.disabled = false; }; try { Promise.resolve(fn()).then(done, done); } catch (e) { done(); } }, 30); }
+      function exportCur(btn) { if (!cur) return; busy(btn, function () { var s = B.firstElementChild || B; var nm = title(s) || 'تفاصيل'; return xlsx([{ name: nm, rows: rowsOf(s) }], DT + ' - ' + nm); }); }
       function exportAll(btn) {
-        var old = btn.textContent; btn.textContent = 'جارٍ التجهيز…'; btn.disabled = true;
-        setTimeout(function () {
-          try {
-            var sk = [];
-            T.forEach(function (t) { var s = t.content.firstElementChild, p = s && s.getAttribute('data-join'); if (p) sk.push(p); });
-            var sh = [{ name: 'الملخص', rows: rowsOf(document.getElementById('rkdoc')) }];
-            T.forEach(function (t) {
-              var id = t.getAttribute('data-ap'); if (sk.some(function (p) { return id.indexOf(p) === 0; })) return;
-              var box = document.createElement('div'); box.appendChild(build(t)); sh.push({ name: title(box) .replace(/^ملحق:\s*/, ''), rows: rowsOf(box) });
-            });
-            xlsx(sh, DT);
-          } finally { btn.textContent = old; btn.disabled = false; }
-        }, 30);
+        busy(btn, function () {
+          var sk = [];
+          T.forEach(function (t) { var s = t.content.firstElementChild, p = s && s.getAttribute('data-join'); if (p) sk.push(p); });
+          var sh = [{ name: 'الملخص', rows: rowsOf(document.getElementById('rkdoc')) }];
+          T.forEach(function (t) {
+            var id = t.getAttribute('data-ap'); if (sk.some(function (p) { return id.indexOf(p) === 0; })) return;
+            var box = document.createElement('div'); box.appendChild(build(t)); sh.push({ name: title(box).replace(/^ملحق:\s*/, ''), rows: rowsOf(box) });
+          });
+          return xlsx(sh, DT);
+        });
       }
       document.addEventListener('click', function (e) {
-        var b = e.target.closest('[data-xx]'); if (b) { e.preventDefault(); if (b.getAttribute('data-xx') === 'all') exportAll(b); else exportCur(); return; }
+        var b = e.target.closest('[data-xx]'); if (b) { e.preventDefault(); if (b.getAttribute('data-xx') === 'all') exportAll(b); else exportCur(b); return; }
         var a = e.target.closest('a[href^="#ap-"]'); if (!a) return; e.preventDefault(); var id = a.getAttribute('href').slice(1); if (id === 'ap-top') { close(); return; } open(id);
       });
       M.querySelector('.x').onclick = close; M.addEventListener('click', function (e) { if (e.target === M) close(); }); document.addEventListener('keydown', function (e) { if (e.key === 'Escape') close(); });
