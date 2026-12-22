@@ -1124,3 +1124,8 @@ input[type=date].input::-webkit-calendar-picker-indicator { position: absolute; 
 .pro a.dl { color: inherit; text-decoration: none; border-bottom: 1px dotted #9DB3D6; }
 .pro .pr-links { display: flex; gap: 10px; flex-wrap: wrap; margin: 10px 0 4px; }
 .pro .pr-links a.dl { border: 1px solid #0C4CA2; border-radius: 6px; padding: 5px 12px; color: #0C4CA2; font-weight: 700; font-size: 9pt; background: #F2F6FC; }
+.pro .ap-back { font-size: 8pt; font-weight: 600; margin-inline-start: 10px; color: #0C4CA2; border: 1px solid #9DB3D6; border-radius: 5px; padding: 1px 7px; }
+.pro .ap-sub { margin: 10px 0 4px; padding: 5px 8px; background: #F2F6FC; border-inline-start: 3px solid #F26A21; font-size: 9pt; }
+.pro table.ap { font-size: 7.6pt; }
+.pro table.ap td.ap-ed { font-size: 7.2pt; color: #3B4658; }
+.pro table.ap tr { break-inside: avoid; }
