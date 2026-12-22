@@ -136,7 +136,24 @@
       if (CR.length) {
         var byM = {}; CR.forEach(function (x) { (byM[x.d.slice(0, 7)] = byM[x.d.slice(0, 7)] || []).push(x); });
         var multi = pn0.length > 1;
-        var collTabs = function (k) { return '<div class="ap-tabs"><a class="dl' + (k === 0 ? ' on' : '') + '" href="#ap-coll">حسب الشهر</a><a class="dl' + (k === 1 ? ' on' : '') + '" href="#ap-call">كل الحركات تفصيلياً (' + fk(CR.length) + ' سند)</a></div>'; };
+        var BX = boxRecon(p, CR);
+        var collTabs = function (k) { return '<div class="ap-tabs"><a class="dl' + (k === 0 ? ' on' : '') + '" href="#ap-coll">حسب الشهر</a><a class="dl' + (k === 1 ? ' on' : '') + '" href="#ap-call">كل الحركات تفصيلياً (' + fk(CR.length) + ' سند)</a>' + (BX.length ? '<a class="dl' + (k === 2 ? ' on' : '') + '" href="#ap-bx">مطابقة مقبوضات الخزائن</a>' : '') + '</div>'; };
+        if (BX.length) {
+          var bxHead = ['الخزينة', 'إجمالي المقبوضات في الدفاتر', 'منها تحصيل عملاء', 'مقبوضات غير محتسبة تحصيلاً', 'فرق'];
+          h += '<section class="aps" id="ap-bx"><h2><i>م</i>مطابقة مقبوضات الخزائن مع التحصيل <a class="dl ap-back" href="#ap-coll">↩ التحصيل</a></h2>' + collTabs(2) +
+            K.lead('كل ما دخل الخزينة في الدفاتر (عدا القيود الافتتاحية) = تحصيل من العملاء بقاعدة لوحة المؤشرات + مقبوضات أخرى ليست تحصيلاً (سلف ترجع، عُهد، مصروفات وأجور مرتدّة، تحويلات من الإدارة، إيرادات أخرى...). اضغط الخزينة لتفاصيل غير المحتسب.') +
+            K.table(bxHead, BX.map(function (b, i) { return '<tr><td class="pr-lbl"><a class="dl" href="#ap-bx' + i + '">' + K.e(b.box) + '</a>' + (BX.some(function (x) { return x.src !== b.src; }) ? '<br><small>' + K.e(b.src) + '</small>' : '') + '</td><td class="m">' + K.money(b.rec) + '</td><td class="m">' + K.money(b.coll) + '</td><td class="m b">' + K.mm(b.othT) + '</td><td class="m">' + K.mm(b.diff) + '</td></tr>'; }),
+              '<tr><td>الإجمالي</td><td class="m">' + K.money(sum(BX, 'rec')) + '</td><td class="m">' + K.money(sum(BX, 'coll')) + '</td><td class="m">' + K.money(sum(BX, 'othT')) + '</td><td class="m">' + K.mm(sum(BX, 'diff')) + '</td></tr>', 'ap');
+          BX.forEach(function (b, i) {
+            var byG = {}; b.oth.forEach(function (o) { var g = byG[o.grp] = byG[o.grp] || { n: 0, v: 0 }; g.n++; g.v += o.v; });
+            var gk = Object.keys(byG).sort(function (a, c) { return byG[c].v - byG[a].v; });
+            h += '<div class="ap-sub" id="ap-bx' + i + '"><b>' + K.e(b.box) + '</b> — مقبوضات غير محتسبة تحصيلاً: ' + fk(b.oth.length) + ' حركة · ' + K.money(b.othT) + '</div>' +
+              K.table(['التصنيف', 'عدد', 'المبلغ'], gk.map(function (g) { return '<tr><td>' + K.e(g) + '</td><td class="c">' + fk(byG[g].n) + '</td><td class="m">' + K.money(byG[g].v) + '</td></tr>'; }), '<tr><td>الإجمالي</td><td class="c">' + fk(b.oth.length) + '</td><td class="m">' + K.money(b.othT) + '</td></tr>', 'ap') +
+              K.table(['التاريخ', 'السند', 'الحساب المقابل', 'التصنيف', 'البيان', 'المبلغ'], b.oth.map(function (o) { return '<tr><td class="c">' + K.dmy(o.d) + '</td><td class="c">' + K.e(o.doc) + '</td><td>' + K.e(o.acc) + '</td><td>' + K.e(o.grp) + '</td><td class="ap-ed">' + K.e(o.ed) + '</td><td class="m">' + K.money(o.v) + '</td></tr>'; }),
+                '<tr><td colspan="5">الإجمالي</td><td class="m">' + K.money(b.othT) + '</td></tr>', 'ap');
+          });
+          h += '</section>';
+        }
         h += '<section class="aps" id="ap-coll"><h2' + pb(99) + '><i>م</i>ملحق: التحصيل تفصيلياً ' + back + '</h2>' + K.lead('بقاعدة «التحصيل» في لوحة المؤشرات' + (multi ? '، للإدارة العامة وتحصيل كل فرع من عملائه' : '') + '. اضغط أي شهر لسنداته.') + collTabs(0) +
           K.table(['الشهر'].concat(multi ? pn0.map(function (x) { return x.n; }) : [], ['الإجمالي', 'عدد السندات']), ZC0.ms.filter(function (m) { return m.tot; }).map(function (m) { return '<tr><td class="pr-lbl"><a class="dl" href="#ap-cm-' + m.m + '">' + K.e(monthLabel(m.m)) + '</a></td>' + (multi ? m.parts.map(function (x) { return '<td class="m">' + K.mm(x.v) + '</td>'; }).join('') : '') + '<td class="m b">' + K.money(m.tot) + '</td><td class="c">' + fk((byM[m.m] || []).length) + '</td></tr>'; }),
             '<tr><td>الإجمالي</td>' + (multi ? pn0.map(function (x) { return '<td class="m">' + K.money(x.v) + '</td>'; }).join('') : '') + '<td class="m">' + K.money(ZC0.CA.tot) + '</td><td class="c">' + fk(CR.length) + '</td></tr>', 'ap') + '</section>';
@@ -202,7 +219,7 @@
         K.h2(3, 'لكل حساب') + acct +
         K.h2(4, 'الحركة الشهرية', true) + mt +
         K.h2(5, 'طرق السداد') + viat + payBtn +
-        K.h2(6, 'التحصيل مقابل المدفوعات للزهراء', true) + (AP ? '<div class="pr-links"><a class="dl" href="#ap-coll">التحصيل حسب الشهر</a> <a class="dl" href="#ap-call">كل حركات التحصيل تفصيلياً</a></div>' : '') + K.lead('التحصيل بقاعدة لوحة المؤشرات' + (ZC.CA.parts.length > 1 ? '، للإدارة العامة وتحصيل كل فرع من عملائه' : '') + '، وما ذهب منه للزهراء شهرياً. ذهب للزهراء <b>' + K.pc(pct(ZC.pay, ZC.CA.tot)) + '</b> من التحصيل في الفترة.') + zcT +
+        K.h2(6, 'التحصيل مقابل المدفوعات للزهراء', true) + (AP ? '<div class="pr-links"><a class="dl" href="#ap-coll">التحصيل حسب الشهر</a> <a class="dl" href="#ap-call">كل حركات التحصيل تفصيلياً</a> <a class="dl" href="#ap-bx">مطابقة مقبوضات الخزائن</a></div>' : '') + K.lead('التحصيل بقاعدة لوحة المؤشرات' + (ZC.CA.parts.length > 1 ? '، للإدارة العامة وتحصيل كل فرع من عملائه' : '') + '، وما ذهب منه للزهراء شهرياً. ذهب للزهراء <b>' + K.pc(pct(ZC.pay, ZC.CA.tot)) + '</b> من التحصيل في الفترة.') + zcT +
         (abList().length ? K.h2(7, 'أرصدة المصارف حسب الكشوف') + abHTML(K) : '') +
         K.sig() + apx + K.foot('الرصيد موجب = مستحق للزهراء على الشركة · ' + (AP ? 'اضغط أي بند لينتقل إلى ملحق تفاصيله في آخر هذا الملف، و«↩ الملخص» للعودة' : 'الروابط في هذا الملف تفتح تفصيل كل سطر في المنظومة (يلزم تسجيل الدخول)') + ' · ' + PAY_NOTE) + '</div>';
     }
