@@ -2984,7 +2984,7 @@
       }
       function xlsx(sheets, fname) {
         var used = {}, S = sheets.filter(function (s) { return s.rows.length; }).map(function (s, i) {
-          var n = (s.name || ('ورقة ' + (i + 1))).replace(/[\[\]:*?\/\\]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 28) || ('ورقة ' + (i + 1)), b = n, k = 2;
+          var n = (s.name || '').replace(/[\[\]:*?\/\\]/g, ' ').replace(/\([^)]*\)/g, ' ').replace(/[—–]/g, '-').replace(/\s+/g, ' ').trim(); if (n.length > 28) { n = n.slice(0, 28); n = n.slice(0, Math.max(12, n.lastIndexOf(' '))).trim(); } n = n || ('ورقة ' + (i + 1)); var b = n, k = 2;
           while (used[n]) n = b.slice(0, 26) + ' ' + (k++); used[n] = 1; return { n: n, rows: s.rows };
         });
         var f = [
