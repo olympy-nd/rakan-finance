@@ -162,6 +162,7 @@
           var rf = q('[data-frefresh]', m);
           if (rf) rf.onclick = function () { busy(rf, true); load(true).then(function () { toast('حُدّثت البيانات المالية'); A.render(); }).catch(function (e) { busy(rf, false); toast(e.message, true); A.render(); }); };
           if (!F.D) return;
+          if (F.dl) { setTimeout(dlRun, 0); }
           qa('[data-brv]', m).forEach(function (b) { b.onclick = function () { setBr(b.dataset.brv); A.render(); }; });
           qa('[data-open]', m).forEach(function (b) { b.addEventListener('click', function () { openReport(b.dataset.open, b.dataset.per ? { preset: b.dataset.per, from: F.lastRange && F.lastRange[0], to: F.lastRange && F.lastRange[1] } : null); }); });
           if (sub === 'dash') { bindDash(m); snapSave(m); }
@@ -616,6 +617,23 @@
     // لقطة من حالة التقارير لسجل التنقل، واستعادتها عند الرجوع
     function navSnap() { return { cur: F.cur ? { id: F.cur.id, custom: F.cur.custom, p: JSON.parse(JSON.stringify(F.cur.p || {})), sort: F.cur.sort } : null, rcat: F.rcat, rq: F.rq, setTab: F.setTab }; }
     function navApply(s) { if (!s) { F.cur = null; return; } F.cur = s.cur ? { id: s.cur.id, custom: s.cur.custom, p: s.cur.p, sort: s.cur.sort } : null; F.rcat = s.rcat; F.rq = s.rq || ''; if (s.setTab) F.setTab = s.setTab; }
+    // روابط من التقارير المطبوعة (PDF): ?dl={r,f,t,v,b,d,x} تفتح التقرير ثم تفصيل السطر، و x=1 تنزّل Excel التفصيل
+    function dlURL(r, p, key, x) { var o = { r: r, f: p.from, t: p.to, d: key }; if (p.view) o.v = p.view; if (F.br !== undefined && F.br !== null) o.b = F.br; if (x) o.x = 1; return location.origin + location.pathname + '?dl=' + encodeURIComponent(JSON.stringify(o)); }
+    try { var dlq = new URLSearchParams(location.search).get('dl'); if (dlq) F.dl = JSON.parse(dlq); } catch (e) {}
+    function dlRun() {
+      var d = F.dl; if (!d) return; F.dl = null;
+      try { history.replaceState(history.state, '', location.pathname + '#reports'); } catch (e) {}
+      if (!R[d.r]) return;
+      if (d.b !== undefined && multiBr()) setBr(d.b);
+      var p0 = { preset: 'custom', from: d.f, to: d.t }; if (d.v) p0.view = d.v;
+      A.st.tab = 'reports'; F.sub = 'reports'; openReport(d.r, p0, { noPush: true });
+      setTimeout(function () {
+        var p = (F.cur && F.cur.p) || p0, def = R[d.r];
+        if (!d.d || !def.drill) return;
+        if (d.x) { try { var r = def.drill(p, d.d); exportXLSX({ cols: r.cols || [], rows: r.rows || [], total: r.total }, r.title, p); } catch (e) { toast('تعذّر تنزيل الملف: ' + e.message, true); } }
+        openDrill(def, p, d.d);
+      }, 500);
+    }
     function openReport(id, params, opt) {
       // نحفظ المكان الحالي (لوحة المؤشرات، قائمة التقارير، أو تقرير آخر) لنرجع إليه بنفس موضع التمرير
       if (!F.cur) F.catY = A.st.tab === 'reports' ? (window.scrollY || 0) : 0;

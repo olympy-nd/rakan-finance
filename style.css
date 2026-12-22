@@ -1120,3 +1120,7 @@ input[type=date].input::-webkit-calendar-picker-indicator { position: absolute; 
 .tbl.fin tr.sub td { font-size: .9em; color: var(--muted, #5B6678); background: rgba(12, 76, 162, .035); border-top: 1px dashed rgba(12, 76, 162, .15); }
 .tbl.fin tr.sub td:first-child::before { content: '↳ '; color: #F26A21; font-weight: 700; }
 .tbl.fin tr.sub td.n { font-style: normal; }
+/* روابط التفصيل في التقارير المطبوعة (تعمل من ملف PDF) */
+.pro a.dl { color: inherit; text-decoration: none; border-bottom: 1px dotted #9DB3D6; }
+.pro .pr-links { display: flex; gap: 10px; flex-wrap: wrap; margin: 10px 0 4px; }
+.pro .pr-links a.dl { border: 1px solid #0C4CA2; border-radius: 6px; padding: 5px 12px; color: #0C4CA2; font-weight: 700; font-size: 9pt; background: #F2F6FC; }

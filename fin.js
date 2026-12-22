@@ -2094,6 +2094,7 @@
           var rf = q('[data-frefresh]', m);
           if (rf) rf.onclick = function () { busy(rf, true); load(true).then(function () { toast('حُدّثت البيانات المالية'); A.render(); }).catch(function (e) { busy(rf, false); toast(e.message, true); A.render(); }); };
           if (!F.D) return;
+          if (F.dl) { setTimeout(dlRun, 0); }
           qa('[data-brv]', m).forEach(function (b) { b.onclick = function () { setBr(b.dataset.brv); A.render(); }; });
           qa('[data-open]', m).forEach(function (b) { b.addEventListener('click', function () { openReport(b.dataset.open, b.dataset.per ? { preset: b.dataset.per, from: F.lastRange && F.lastRange[0], to: F.lastRange && F.lastRange[1] } : null); }); });
           if (sub === 'dash') { bindDash(m); snapSave(m); }
@@ -2548,6 +2549,23 @@
     // لقطة من حالة التقارير لسجل التنقل، واستعادتها عند الرجوع
     function navSnap() { return { cur: F.cur ? { id: F.cur.id, custom: F.cur.custom, p: JSON.parse(JSON.stringify(F.cur.p || {})), sort: F.cur.sort } : null, rcat: F.rcat, rq: F.rq, setTab: F.setTab }; }
     function navApply(s) { if (!s) { F.cur = null; return; } F.cur = s.cur ? { id: s.cur.id, custom: s.cur.custom, p: s.cur.p, sort: s.cur.sort } : null; F.rcat = s.rcat; F.rq = s.rq || ''; if (s.setTab) F.setTab = s.setTab; }
+    // روابط من التقارير المطبوعة (PDF): ?dl={r,f,t,v,b,d,x} تفتح التقرير ثم تفصيل السطر، و x=1 تنزّل Excel التفصيل
+    function dlURL(r, p, key, x) { var o = { r: r, f: p.from, t: p.to, d: key }; if (p.view) o.v = p.view; if (F.br !== undefined && F.br !== null) o.b = F.br; if (x) o.x = 1; return location.origin + location.pathname + '?dl=' + encodeURIComponent(JSON.stringify(o)); }
+    try { var dlq = new URLSearchParams(location.search).get('dl'); if (dlq) F.dl = JSON.parse(dlq); } catch (e) {}
+    function dlRun() {
+      var d = F.dl; if (!d) return; F.dl = null;
+      try { history.replaceState(history.state, '', location.pathname + '#reports'); } catch (e) {}
+      if (!R[d.r]) return;
+      if (d.b !== undefined && multiBr()) setBr(d.b);
+      var p0 = { preset: 'custom', from: d.f, to: d.t }; if (d.v) p0.view = d.v;
+      A.st.tab = 'reports'; F.sub = 'reports'; openReport(d.r, p0, { noPush: true });
+      setTimeout(function () {
+        var p = (F.cur && F.cur.p) || p0, def = R[d.r];
+        if (!d.d || !def.drill) return;
+        if (d.x) { try { var r = def.drill(p, d.d); exportXLSX({ cols: r.cols || [], rows: r.rows || [], total: r.total }, r.title, p); } catch (e) { toast('تعذّر تنزيل الملف: ' + e.message, true); } }
+        openDrill(def, p, d.d);
+      }, 500);
+    }
     function openReport(id, params, opt) {
       // نحفظ المكان الحالي (لوحة المؤشرات، قائمة التقارير، أو تقرير آخر) لنرجع إليه بنفس موضع التمرير
       if (!F.cur) F.catY = A.st.tab === 'reports' ? (window.scrollY || 0) : 0;
@@ -9114,6 +9132,8 @@
     function evKit() {
       var K = {};
       K.e = function (s) { return esc(String(s == null ? '' : s)); };
+      // رابط يفتح تفصيل السطر في المنظومة (يعمل من ملف PDF بعد تسجيل الدخول)
+      K.dl = function (html, r, p, key, x) { return '<a class="dl" href="' + esc(dlURL(r, p, key, x)) + '">' + html + '</a>'; };
       K.n0 = function (v) { v = Number(v) || 0; return (v < -0.0005 ? '−' : '') + Math.abs(v).toLocaleString('en-US', { maximumFractionDigits: 3, minimumFractionDigits: Math.abs(v % 1) > 0.0005 ? 3 : 0 }); };
       K.money = function (v) { return '<span class="num" dir="ltr">' + K.n0(v) + '</span> <span class="cur">د.ل</span>'; };
       K.mm = function (v) { return Math.abs(Number(v) || 0) < 0.0005 ? '—' : K.money(v); };
@@ -9127,7 +9147,7 @@
           '<div class="kicker">' + K.e(kicker) + '</div><h1>' + K.e(title) + '</h1><div class="sub">' + sub + (brn ? ' · ' + K.e(brn) : '') + ' · المصدر: منظومة سراج</div>' +
           '<div class="period">الفترة &nbsp; من <b>' + K.dmy(from) + '</b> إلى <b>' + K.dmy(to) + '</b></div>';
       };
-      K.kpi = function (list) { return '<div class="pr-kpi" style="grid-template-columns:' + list.map(function (x, i) { return i ? '1fr' : '1.4fr'; }).join(' ') + '">' + list.map(function (x, i) { return '<div' + (i ? '' : ' class="hero"') + '><span>' + K.e(x[0]) + '</span><b>' + x[1] + '</b>' + (x[2] ? '<span>' + x[2] + '</span>' : '') + '</div>'; }).join('') + '</div>'; };
+      K.kpi = function (list) { var fs = function (h) { var n = String(h).replace(/<[^>]+>/g, '').length; return n > 15 ? ' style="font-size:.74em"' : n > 12 ? ' style="font-size:.86em"' : ''; }; return '<div class="pr-kpi" style="grid-template-columns:' + list.map(function (x, i) { return i ? '1fr' : '1.4fr'; }).join(' ') + '">' + list.map(function (x, i) { return '<div' + (i ? '' : ' class="hero"') + '><span>' + K.e(x[0]) + '</span><b' + fs(x[1]) + '>' + x[1] + '</b>' + (x[2] ? '<span>' + x[2] + '</span>' : '') + '</div>'; }).join('') + '</div>'; };
       K.h2 = function (i, t, pb) { return '<h2' + (pb ? ' class="pb"' : '') + '><i>' + i + '</i>' + K.e(t) + '</h2>'; };
       K.lead = function (t) { return '<p class="lead">' + t + '</p>'; };
       K.obs = function (list) { return '<ul class="obs">' + list.filter(Boolean).map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ul>'; };
@@ -9224,17 +9244,17 @@
       if (!Z.ids.length) return '<div class="pro"><p>لا يوجد حساب لشركة الزهراء في هذا الفرع.</p></div>';
       var t = Z.t, ms = Z.months.filter(function (m) { return m.purch + m.pay + m.ret + m.othC + m.othD + Math.abs(m.opn) > 0.0005; }), net = t.purch - t.ret, cov = pct(t.pay, net), avgP = ms.length ? net / ms.length : 0;
       var start = t.open + t.opn, chg = t.close - start;
-      var mrows = Z.months.map(function (m) { var c = pct(m.pay, m.purch - m.ret); return '<tr><td class="pr-lbl">' + K.e(monthLabel(m.m)) + '</td><td class="m">' + K.money(m.open + m.opn) + '</td><td class="m">' + K.mm(m.purch) + '</td><td class="m">' + K.mm(m.ret) + '</td><td class="m">' + K.mm(m.othC) + '</td><td class="m b">' + K.mm(m.pay) + '</td><td class="m">' + K.mm(m.othD) + '</td><td class="m b">' + K.money(m.close) + '</td><td class="c">' + (m.purch - m.ret > 0.0005 ? K.pc(c) : '—') + '</td></tr>'; });
+      var mrows = Z.months.map(function (m) { var c = pct(m.pay, m.purch - m.ret); return '<tr><td class="pr-lbl">' + K.dl(K.e(monthLabel(m.m)), 'zahra_position', p, 'zm:' + m.m) + '</td><td class="m">' + K.money(m.open + m.opn) + '</td><td class="m">' + K.mm(m.purch) + '</td><td class="m">' + K.mm(m.ret) + '</td><td class="m">' + K.mm(m.othC) + '</td><td class="m b">' + K.mm(m.pay) + '</td><td class="m">' + K.mm(m.othD) + '</td><td class="m b">' + K.money(m.close) + '</td><td class="c">' + (m.purch - m.ret > 0.0005 ? K.pc(c) : '—') + '</td></tr>'; });
       var mt = K.table(['الشهر', 'أول الشهر', 'المشتريات', 'المرتجعات', 'دائن آخر', 'المدفوعات', 'مدين آخر', 'آخر الشهر', 'التغطية'], mrows, '<tr><td>الإجمالي</td><td class="m">' + K.money(start) + '</td><td class="m">' + K.money(t.purch) + '</td><td class="m">' + K.money(t.ret) + '</td><td class="m">' + K.money(t.othC) + '</td><td class="m">' + K.money(t.pay) + '</td><td class="m">' + K.money(t.othD) + '</td><td class="m">' + K.money(t.close) + '</td><td class="c">' + K.pc(cov) + '</td></tr>', 'd');
-      var flow = [['الرصيد المستحق للزهراء أول المدة', start, 'hl'], ['يُضاف: فواتير الشراء', t.purch], ['يُضاف: قيود دائنة أخرى (ما دفعته الزهراء نيابة عن الشركة وغيره)', t.othC], ['يُطرح: مرتجعات الشراء', -t.ret], ['يُطرح: المدفوعات', -t.pay], ['يُطرح: قيود مدينة أخرى', -t.othD]]
-        .filter(function (r) { return r[2] || Math.abs(r[1]) > 0.0005; }).map(function (r) { return '<tr' + (r[2] ? ' class="hl"' : '') + '><td' + (r[2] ? ' class="pr-lbl"' : '') + '>' + K.e(r[0]) + '</td><td class="m b">' + K.money(r[1]) + '</td></tr>'; });
-      var ft = '<tr><td>الرصيد المستحق للزهراء حسب الدفاتر في ' + K.dmy(p.to) + '</td><td class="m">' + K.money(t.close) + '</td></tr>' + (Math.abs(Z.rc) > 0.0005 ? '<tr><td>يُطرح: حركات معلقة لدى الزهراء لم تُخفَّض بها المديونية بعد</td><td class="m">' + K.money(-Z.rc) + '</td></tr><tr><td>الرصيد بعد التسوية</td><td class="m">' + K.money(Z.adj) + '</td></tr>' : '');
-      if (Math.abs(Z.off) > 0.0005) ft = '<tr><td>الرصيد المستحق للزهراء حسب الدفاتر في ' + K.dmy(p.to) + '</td><td class="m">' + K.money(t.close) + '</td></tr><tr><td>يُطرح: ' + K.e(Z.offIds.map(accName).join(' + ')) + '</td><td class="m">' + K.money(-Z.off) + '</td></tr>' + (Math.abs(Z.rc) > 0.0005 ? '<tr><td>يُطرح: حركات معلقة لدى الزهراء لم تُخفَّض بها المديونية بعد</td><td class="m">' + K.money(-Z.rc) + '</td></tr>' : '') + '<tr><td>الرصيد المستحق للزهراء بعد التسويات</td><td class="m">' + K.money(Z.adj) + '</td></tr>';
-      var acct = K.table(['الحساب', 'أول المدة', 'المشتريات', 'المدفوعات', 'أخرى (صافي)', 'الرصيد'], Object.keys(Z.acc).map(function (id) { var A = Z.acc[id]; return '<tr><td class="pr-lbl">' + K.e(accName(id)) + ' <span class="muted">' + K.e((acc(id) || {}).code) + '</span></td><td class="m">' + K.money(A.open + A.opn) + '</td><td class="m">' + K.mm(A.purch - A.ret) + '</td><td class="m">' + K.mm(A.pay) + '</td><td class="m">' + K.mm(A.othC - A.othD) + '</td><td class="m b">' + K.money(A.close) + '</td></tr>'; }));
+      var L = function (html, key, x) { return K.dl(html, 'zahra_position', p, key, x); };
+      var flow = [['الرصيد المستحق للزهراء أول المدة', start, 'hl', 'z:opn'], ['يُضاف: فواتير الشراء', t.purch, '', 'z:purch'], ['يُضاف: قيود دائنة أخرى (ما دفعته الزهراء نيابة عن الشركة وغيره)', t.othC, '', 'z:othC'], ['يُطرح: مرتجعات الشراء', -t.ret, '', 'z:ret'], ['يُطرح: المدفوعات', -t.pay, '', 'z:pay'], ['يُطرح: قيود مدينة أخرى', -t.othD, '', 'z:othD']]
+        .filter(function (r) { return r[2] || Math.abs(r[1]) > 0.0005; }).map(function (r) { return '<tr' + (r[2] ? ' class="hl"' : '') + '><td' + (r[2] ? ' class="pr-lbl"' : '') + '>' + L(K.e(r[0]), r[3]) + '</td><td class="m b">' + K.money(r[1]) + '</td></tr>'; });
+      var ft = '<tr><td>' + L('الرصيد المستحق للزهراء حسب الدفاتر في ' + K.dmy(p.to), 'z:close') + '</td><td class="m">' + K.money(t.close) + '</td></tr>' + (Math.abs(Z.rc) > 0.0005 ? '<tr><td>' + L('يُطرح: حركات معلقة لدى الزهراء لم تُخفَّض بها المديونية بعد', 'z:rc') + '</td><td class="m">' + K.money(-Z.rc) + '</td></tr><tr><td>الرصيد بعد التسوية</td><td class="m">' + K.money(Z.adj) + '</td></tr>' : '');
+      if (Math.abs(Z.off) > 0.0005) ft = '<tr><td>' + L('الرصيد المستحق للزهراء حسب الدفاتر في ' + K.dmy(p.to), 'z:close') + '</td><td class="m">' + K.money(t.close) + '</td></tr><tr><td>' + L('يُطرح: ' + K.e(Z.offIds.map(accName).join(' + ')), 'z:off') + '</td><td class="m">' + K.money(-Z.off) + '</td></tr>' + (Math.abs(Z.rc) > 0.0005 ? '<tr><td>' + L('يُطرح: حركات معلقة لدى الزهراء لم تُخفَّض بها المديونية بعد', 'z:rc') + '</td><td class="m">' + K.money(-Z.rc) + '</td></tr>' : '') + '<tr><td>الرصيد المستحق للزهراء بعد التسويات</td><td class="m">' + K.money(Z.adj) + '</td></tr>';
+      var acct = K.table(['الحساب', 'أول المدة', 'المشتريات', 'المدفوعات', 'أخرى (صافي)', 'الرصيد'], Object.keys(Z.acc).map(function (id) { var A = Z.acc[id]; return '<tr><td class="pr-lbl">' + L(K.e(accName(id)), 'za:' + id) + ' <span class="muted">' + K.e((acc(id) || {}).code) + '</span></td><td class="m">' + K.money(A.open + A.opn) + '</td><td class="m">' + K.mm(A.purch - A.ret) + '</td><td class="m">' + K.mm(A.pay) + '</td><td class="m">' + K.mm(A.othC - A.othD) + '</td><td class="m b">' + K.money(A.close) + '</td></tr>'; }));
       var vk = Object.keys(Z.via).sort(function (a, b) { return Z.via[b] - Z.via[a]; });
-      var viat = K.table(['طريقة الدفع', 'المبلغ', 'النسبة'], vk.map(function (k) { return '<tr><td>' + K.e(k) + '</td><td class="m b">' + K.money(Z.via[k]) + '</td><td class="c">' + K.pc(pct(Z.via[k], t.pay)) + '</td></tr>'; }), '<tr><td>إجمالي المدفوعات</td><td class="m">' + K.money(t.pay) + '</td><td class="c">100%</td></tr>');
-      var big = Z.P.slice().sort(function (a, b) { return b.v - a.v; }).slice(0, 15);
-      var bigt = K.table(['التاريخ', 'السند', 'الحساب', 'الطريقة', 'المقابل', 'المبلغ'], big.map(function (o) { return '<tr><td class="c">' + K.dmy(o.d) + '</td><td class="c">' + K.e(o.btn + ' ' + o.no) + '</td><td>' + K.e(accName(o.a)) + '</td><td>' + K.e(o.via) + '</td><td>' + K.e(o.cp ? accName(o.cp) : o.many ? 'عدة حسابات' : '—') + '</td><td class="m b">' + K.money(o.v) + '</td></tr>'; }), null, 'd');
+      var viat = K.table(['طريقة الدفع', 'المبلغ', 'النسبة'], vk.map(function (k) { return '<tr><td>' + L(K.e(k), 'zvia:' + k) + '</td><td class="m b">' + K.money(Z.via[k]) + '</td><td class="c">' + K.pc(pct(Z.via[k], t.pay)) + '</td></tr>'; }), '<tr><td>إجمالي المدفوعات</td><td class="m">' + K.money(t.pay) + '</td><td class="c">100%</td></tr>');
+      var payBtn = '<div class="pr-links">' + L('⤓ كشف كل المدفوعات تفصيلياً (Excel)', 'z:pay', 1) + L('عرض كل المدفوعات في المنظومة', 'z:pay') + '</div>';
       var obs = [
         '<b>الموقف الآن:</b> المستحق لشركة الزهراء حسب الدفاتر ' + K.money(t.close) + (Math.abs(Z.rc) + Math.abs(Z.off) > 0.0005 ? '، وبعد خصم ' + (Math.abs(Z.off) > 0.0005 ? 'رصيد ' + K.e(Z.offIds.map(accName).join(' + ')) + ' (' + K.money(Z.off) + ')' : '') + (Math.abs(Z.off) > 0.0005 && Math.abs(Z.rc) > 0.0005 ? ' و' : '') + (Math.abs(Z.rc) > 0.0005 ? 'حركات معلقة لدى الزهراء لم تُخفَّض بها المديونية (' + K.money(Z.rc) + ')' : '') + ' يصبح <b>' + K.money(Z.adj) + '</b>' : '') + '.',
         '<b>اتجاه الدين:</b> ' + updn(chg, 'ارتفع', 'انخفض') + ' المستحق للزهراء من ' + K.money(start) + ' إلى ' + K.money(t.close) + ' (' + K.dev(start ? chg / Math.abs(start) * 100 : 0, false) + ')، أي ' + updn(chg, 'أن المشتريات كانت أكبر من المدفوعات', 'أن الشركة سدّدت أكثر مما اشترت') + '.',
@@ -9250,8 +9270,8 @@
         K.h2(2, 'حركة الرصيد من أول المدة إلى آخرها') + K.table(['البند', 'المبلغ'], flow, ft) +
         K.h2(3, 'لكل حساب') + acct +
         K.h2(4, 'الحركة الشهرية', true) + mt +
-        K.h2(5, 'طرق السداد وأكبر الدفعات') + viat + '<div style="height:8px"></div>' + bigt +
-        K.sig() + K.foot('الرصيد موجب = مستحق للزهراء على الشركة · ' + PAY_NOTE) + '</div>';
+        K.h2(5, 'طرق السداد') + viat + payBtn +
+        K.sig() + K.foot('الرصيد موجب = مستحق للزهراء على الشركة · الروابط في هذا الملف تفتح تفصيل كل سطر في المنظومة (يلزم تسجيل الدخول) · ' + PAY_NOTE) + '</div>';
     }
 
     /* ---------- التقييم الشامل ---------- */
