@@ -1609,7 +1609,7 @@
       if (btn) busy(btn, true);
       return call('fin_config_save', { key: k, value: value }).then(function (r) {
         F.config = r.config || {}; F.edit[k] = null; markDirty(k, false); PARSED = {};
-        S.set('fin:aux', { boxes: F.boxes, reports: F.reports, config: F.config });
+        S.set('fin:aux', { boxes: F.boxes, reports: allReports(), config: F.config });
         toast(value === null ? 'استُعيد الافتراضي' : 'حُفظ'); A.render();
       }).catch(function (e) { if (btn) busy(btn, false); toast(e.message, true); });
     }
@@ -1711,7 +1711,7 @@
     }
     function collExclSave(list, btn) {
       if (btn) busy(btn, true);
-      return call('fin_config_save', { key: 'collx', value: list }).then(function (r) { F.config = r.config || {}; S.set('fin:aux', { boxes: F.boxes, reports: F.reports, config: F.config }); resetCache(); toast('حُفظ'); A.render(); })
+      return call('fin_config_save', { key: 'collx', value: list }).then(function (r) { F.config = r.config || {}; S.set('fin:aux', { boxes: F.boxes, reports: allReports(), config: F.config }); resetCache(); toast('حُفظ'); A.render(); })
         .catch(function (e) { if (btn) busy(btn, false); toast(e.message, true); });
     }
     /* ---------- حسابات أخرى تُحسب في التحصيل ---------- */
@@ -1759,7 +1759,7 @@
     }
     function collAddSave(list, btn) {
       if (btn) busy(btn, true);
-      return call('fin_config_save', { key: 'colla', value: list }).then(function (r) { F.config = r.config || {}; S.set('fin:aux', { boxes: F.boxes, reports: F.reports, config: F.config }); resetCache(); toast('حُفظ'); A.render(); })
+      return call('fin_config_save', { key: 'colla', value: list }).then(function (r) { F.config = r.config || {}; S.set('fin:aux', { boxes: F.boxes, reports: allReports(), config: F.config }); resetCache(); toast('حُفظ'); A.render(); })
         .catch(function (e) { if (btn) busy(btn, false); toast(e.message, true); });
     }
     function bindCollAdd(m) {
@@ -1870,7 +1870,7 @@
             var x = F.boxes.filter(function (y) { return y.id === b.dataset.bdel; })[0];
             A.confirmBox('حذف التعريف', 'إلغاء ربط «' + esc(x.name) + '» بالحساب ' + esc((acc(x.acc) || {}).code || x.acc) + ' وحذف تعريفه نهائياً من المنظومة المالية؟ لن يظهر بعد ذلك في تقارير الصناديق والتحصيل. لا يتأثر سراج، ويمكنك تعريفه من جديد في أي وقت.', 'حذف التعريف').then(function (y) {
               if (!y) return;
-              call('fin_box_delete', { id: x.id }).then(function (r) { F.boxes = r.boxes; S.set('fin:aux', { boxes: F.boxes, reports: F.reports, config: F.config }); toast('حُذف التعريف'); A.render(); }).catch(function (e) { toast(e.message, true); });
+              call('fin_box_delete', { id: x.id }).then(function (r) { F.boxes = r.boxes; S.set('fin:aux', { boxes: F.boxes, reports: allReports(), config: F.config }); toast('حُذف التعريف'); A.render(); }).catch(function (e) { toast(e.message, true); });
             });
           };
         });
@@ -1944,7 +1944,7 @@
             if (todo.some(function (r) { return !String(r.name).trim(); })) { q('#bberr', s.el).innerHTML = '<div class="msg err">اكتب اسماً لكل حساب</div>'; return; }
             busy(btn, true); var done = 0, chain = Promise.resolve();
             todo.forEach(function (r, i) { chain = chain.then(function () { return call('fin_box_save', { box: { acc: r.acc, name: String(r.name).trim(), kind: r.kind, sort: F.boxes.length + i, types: bside ? ['side:' + bside] : [] } }).then(function (x) { F.boxes = x.boxes; done++; btn.textContent = 'جارٍ التعريف… ' + done + ' من ' + todo.length; }); }); });
-            chain.then(function () { S.set('fin:aux', { boxes: F.boxes, reports: F.reports, config: F.config }); resetCache(); s.close(); toast('عُرّف ' + done + ' صندوق/بنك'); A.render(); })
+            chain.then(function () { S.set('fin:aux', { boxes: F.boxes, reports: allReports(), config: F.config }); resetCache(); s.close(); toast('عُرّف ' + done + ' صندوق/بنك'); A.render(); })
               .catch(function (e) { busy(btn, false); q('#bberr', s.el).innerHTML = '<div class="msg err">' + esc(e.message) + (done ? ' (عُرّف ' + done + ' قبل الخطأ)' : '') + '</div>'; F.boxes = F.boxes; A.render(); });
           };
         });
@@ -1999,7 +1999,7 @@
           var btn = this; busy(btn, true);
           d.name = q('#bnm', s.el).value.trim(); d.sort = Number(q('#bso', s.el).value) || 0; if (b) d.active = q('#bac', s.el).checked;
           var sendBox = Object.assign({}, d, { types: d.types.concat(d.side ? ['side:' + d.side] : []) }); delete sendBox.side;
-          call('fin_box_save', { box: sendBox }).then(function (r) { F.boxes = r.boxes; S.set('fin:aux', { boxes: F.boxes, reports: F.reports, config: F.config }); resetCache(); s.close(); toast('حُفظ'); A.render(); })
+          call('fin_box_save', { box: sendBox }).then(function (r) { F.boxes = r.boxes; S.set('fin:aux', { boxes: F.boxes, reports: allReports(), config: F.config }); resetCache(); s.close(); toast('حُفظ'); A.render(); })
             .catch(function (e) { busy(btn, false); q('#berr', s.el).innerHTML = '<div class="msg err">' + esc(e.message) + '</div>'; });
         };
       });

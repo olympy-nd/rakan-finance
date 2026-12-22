@@ -8,6 +8,9 @@
     var F = { rows: null, rev: 0, meta: null, D: null, boxes: [], reports: [], config: {}, sub: 'dash', loading: null, progress: '', cur: null,
       dashPer: 'month', custom: null, dailyDate: null, dailyCols: 1 };
 
+    // سجلات النظام المحفوظة في جدول التقارير (التصنيف «__sys»): تُفصل عن تقارير المستخدم ولا تظهر في القوائم
+    (function () { var list = [], sys = {}; Object.defineProperty(F, 'reports', { configurable: true, enumerable: true, get: function () { return list; }, set: function (v) { list = []; sys = {}; (v || []).forEach(function (r) { if (r && r.cat === '__sys') sys[r.name] = r; else list.push(r); }); F.sysRec = sys; } }); F.reports = []; })();
+    function allReports() { var s = F.sysRec || {}; return F.reports.concat(Object.keys(s).map(function (k) { return s[k]; })); }
     /* ===================== أدوات ===================== */
     function N(v) { return '<span class="num">' + esc(v) + '</span>'; }
     function fm(n) { n = Number(n) || 0; return (Math.abs(n) < 0.0005 ? 0 : n).toLocaleString('en-US', { minimumFractionDigits: 3, maximumFractionDigits: 3 }); }
@@ -203,7 +206,7 @@
             // نسخة الحزم القديمة غير المشفّرة: تُعاد كتابتها مشفّرة ومضغوطة
             if (legacy.length && CK.key) legacy.forEach(function (n) { var j = JSON.stringify(F.packs[n]); zipBytes(new TextEncoder().encode(j)).then(function (z) { return S.set('fin:pk:' + n, { ver: F.pks.list[n], bin: z }); }); });
             // سجل التغييرات والإعدادات القديمة غير المشفّرة: تُعاد كتابتها مشفّرة
-            if (S.legacy && CK.key) { S.legacy = false; S.set('fin:rows', F.rows); S.set('fin:meta', F.meta); S.set('fin:aux', { boxes: F.boxes, reports: F.reports, config: F.config }); }
+            if (S.legacy && CK.key) { S.legacy = false; S.set('fin:rows', F.rows); S.set('fin:meta', F.meta); S.set('fin:aux', { boxes: F.boxes, reports: allReports(), config: F.config }); }
           });
         });
       });
@@ -230,7 +233,7 @@
           F.boxes = r[0].boxes; F.reports = r[1].reports; F.config = r[2].config || {}; F.error = null; F.syncErr = null; F.lastPull = Date.now();
           // تغيّرت الصناديق أو قواعد التحصيل من جهاز آخر: تُعاد كل الحسابات المخزّنة حتى لا تظهر أرقام بإعدادات قديمة
           if (sig0 !== JSON.stringify([F.boxes, F.config]) && F.D) { resetCache(); setTimeout(function () { if (A.render) A.render(); }, 0); }
-          return S.set('fin:aux', { boxes: F.boxes, reports: F.reports, config: F.config });
+          return S.set('fin:aux', { boxes: F.boxes, reports: allReports(), config: F.config });
         });
       }).catch(function (e) {
         if (!F.D) { F.error = e.message; throw e; }

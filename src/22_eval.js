@@ -75,15 +75,19 @@
       return { open: op, openQ: oq, soldCost: sc };
     }
     // إعدادات تقييم النشاط: تُحفظ في الخادم بمفتاح «evext» (إعدادات المنظومة)؛ وإن لم يدعمه الخادم بعد فعلى هذا الجهاز
+    // إعدادات تقييم النشاط: تُحفظ في الخادم كسجل نظام في جدول التقارير («__evext»)، فتظهر على كل الأجهزة؛ وإن تعذّر فعلى هذا الجهاز
     function evExtLocal() { try { return JSON.parse(localStorage.getItem('rk.evExt') || 'null'); } catch (e) { return null; } }
+    function evExtSrv() { var r = F.sysRec && F.sysRec.__evext; return r && r.def && (r.def.tk || r.def.rc || r.def.ab) ? r.def : null; }
     function evExt() {
-      var x = (F.config && F.config.evext) || evExtLocal() || repSet().ext || {}, tk = Object.assign({}, EV_DEF.tk, x.tk || {});
+      var x = evExtSrv() || (F.config && F.config.evext) || evExtLocal() || repSet().ext || {}, tk = Object.assign({}, EV_DEF.tk, x.tk || {});
       return { tk: tk, rc: (x.rc || []).slice(), ab: Object.assign({}, x.ab || {}) };
     }
     function evExtSave(ext) {
       var keep = function () { try { localStorage.setItem('rk.evExt', JSON.stringify(ext)); } catch (e) {} };
-      return call('fin_config_save', { key: 'evext', value: ext }).then(function (r) {
-        F.config = (r && r.config) || F.config; if (!F.config.evext) { keep(); resetCache(); return true; }
+      var cur = F.sysRec && F.sysRec.__evext;
+      return call('fin_report_save', { report: { id: cur ? cur.id : undefined, name: '__evext', cat: '__sys', def: ext } }).then(function (r) {
+        if (r && r.reports) { F.reports = r.reports; S.set('fin:aux', { boxes: F.boxes, reports: allReports(), config: F.config }); }
+        if (!evExtSrv()) { keep(); resetCache(); return true; }
         try { localStorage.removeItem('rk.evExt'); } catch (e) {}
         resetCache(); return false;
       }, function () { keep(); resetCache(); return true; });

@@ -8,7 +8,7 @@
     }
     function saveConfigKey(k, value, lsKey) {
       return call('fin_config_save', { key: k, value: value }).then(function (r) {
-        F.config = r.config || {}; if (value === null) delete F.config[k]; S.set('fin:aux', { boxes: F.boxes, reports: F.reports, config: F.config }); try { localStorage.removeItem(lsKey); } catch (e) {} return false;
+        F.config = r.config || {}; if (value === null) delete F.config[k]; S.set('fin:aux', { boxes: F.boxes, reports: allReports(), config: F.config }); try { localStorage.removeItem(lsKey); } catch (e) {} return false;
       }).catch(function (e) {
         if (!/غير معروف/.test(e.message)) throw e;
         try { if (value === null) localStorage.removeItem(lsKey); else localStorage.setItem(lsKey, JSON.stringify(value)); } catch (x) {} if (F.config) delete F.config[k]; return true;

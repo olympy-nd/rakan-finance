@@ -8,6 +8,9 @@
     var F = { rows: null, rev: 0, meta: null, D: null, boxes: [], reports: [], config: {}, sub: 'dash', loading: null, progress: '', cur: null,
       dashPer: 'month', custom: null, dailyDate: null, dailyCols: 1 };
 
+    // سجلات النظام المحفوظة في جدول التقارير (التصنيف «__sys»): تُفصل عن تقارير المستخدم ولا تظهر في القوائم
+    (function () { var list = [], sys = {}; Object.defineProperty(F, 'reports', { configurable: true, enumerable: true, get: function () { return list; }, set: function (v) { list = []; sys = {}; (v || []).forEach(function (r) { if (r && r.cat === '__sys') sys[r.name] = r; else list.push(r); }); F.sysRec = sys; } }); F.reports = []; })();
+    function allReports() { var s = F.sysRec || {}; return F.reports.concat(Object.keys(s).map(function (k) { return s[k]; })); }
     /* ===================== أدوات ===================== */
     function N(v) { return '<span class="num">' + esc(v) + '</span>'; }
     function fm(n) { n = Number(n) || 0; return (Math.abs(n) < 0.0005 ? 0 : n).toLocaleString('en-US', { minimumFractionDigits: 3, maximumFractionDigits: 3 }); }
@@ -203,7 +206,7 @@
             // نسخة الحزم القديمة غير المشفّرة: تُعاد كتابتها مشفّرة ومضغوطة
             if (legacy.length && CK.key) legacy.forEach(function (n) { var j = JSON.stringify(F.packs[n]); zipBytes(new TextEncoder().encode(j)).then(function (z) { return S.set('fin:pk:' + n, { ver: F.pks.list[n], bin: z }); }); });
             // سجل التغييرات والإعدادات القديمة غير المشفّرة: تُعاد كتابتها مشفّرة
-            if (S.legacy && CK.key) { S.legacy = false; S.set('fin:rows', F.rows); S.set('fin:meta', F.meta); S.set('fin:aux', { boxes: F.boxes, reports: F.reports, config: F.config }); }
+            if (S.legacy && CK.key) { S.legacy = false; S.set('fin:rows', F.rows); S.set('fin:meta', F.meta); S.set('fin:aux', { boxes: F.boxes, reports: allReports(), config: F.config }); }
           });
         });
       });
@@ -230,7 +233,7 @@
           F.boxes = r[0].boxes; F.reports = r[1].reports; F.config = r[2].config || {}; F.error = null; F.syncErr = null; F.lastPull = Date.now();
           // تغيّرت الصناديق أو قواعد التحصيل من جهاز آخر: تُعاد كل الحسابات المخزّنة حتى لا تظهر أرقام بإعدادات قديمة
           if (sig0 !== JSON.stringify([F.boxes, F.config]) && F.D) { resetCache(); setTimeout(function () { if (A.render) A.render(); }, 0); }
-          return S.set('fin:aux', { boxes: F.boxes, reports: F.reports, config: F.config });
+          return S.set('fin:aux', { boxes: F.boxes, reports: allReports(), config: F.config });
         });
       }).catch(function (e) {
         if (!F.D) { F.error = e.message; throw e; }
@@ -3538,7 +3541,7 @@
       if (btn) busy(btn, true);
       return call('fin_config_save', { key: k, value: value }).then(function (r) {
         F.config = r.config || {}; F.edit[k] = null; markDirty(k, false); PARSED = {};
-        S.set('fin:aux', { boxes: F.boxes, reports: F.reports, config: F.config });
+        S.set('fin:aux', { boxes: F.boxes, reports: allReports(), config: F.config });
         toast(value === null ? 'استُعيد الافتراضي' : 'حُفظ'); A.render();
       }).catch(function (e) { if (btn) busy(btn, false); toast(e.message, true); });
     }
@@ -3640,7 +3643,7 @@
     }
     function collExclSave(list, btn) {
       if (btn) busy(btn, true);
-      return call('fin_config_save', { key: 'collx', value: list }).then(function (r) { F.config = r.config || {}; S.set('fin:aux', { boxes: F.boxes, reports: F.reports, config: F.config }); resetCache(); toast('حُفظ'); A.render(); })
+      return call('fin_config_save', { key: 'collx', value: list }).then(function (r) { F.config = r.config || {}; S.set('fin:aux', { boxes: F.boxes, reports: allReports(), config: F.config }); resetCache(); toast('حُفظ'); A.render(); })
         .catch(function (e) { if (btn) busy(btn, false); toast(e.message, true); });
     }
     /* ---------- حسابات أخرى تُحسب في التحصيل ---------- */
@@ -3688,7 +3691,7 @@
     }
     function collAddSave(list, btn) {
       if (btn) busy(btn, true);
-      return call('fin_config_save', { key: 'colla', value: list }).then(function (r) { F.config = r.config || {}; S.set('fin:aux', { boxes: F.boxes, reports: F.reports, config: F.config }); resetCache(); toast('حُفظ'); A.render(); })
+      return call('fin_config_save', { key: 'colla', value: list }).then(function (r) { F.config = r.config || {}; S.set('fin:aux', { boxes: F.boxes, reports: allReports(), config: F.config }); resetCache(); toast('حُفظ'); A.render(); })
         .catch(function (e) { if (btn) busy(btn, false); toast(e.message, true); });
     }
     function bindCollAdd(m) {
@@ -3799,7 +3802,7 @@
             var x = F.boxes.filter(function (y) { return y.id === b.dataset.bdel; })[0];
             A.confirmBox('حذف التعريف', 'إلغاء ربط «' + esc(x.name) + '» بالحساب ' + esc((acc(x.acc) || {}).code || x.acc) + ' وحذف تعريفه نهائياً من المنظومة المالية؟ لن يظهر بعد ذلك في تقارير الصناديق والتحصيل. لا يتأثر سراج، ويمكنك تعريفه من جديد في أي وقت.', 'حذف التعريف').then(function (y) {
               if (!y) return;
-              call('fin_box_delete', { id: x.id }).then(function (r) { F.boxes = r.boxes; S.set('fin:aux', { boxes: F.boxes, reports: F.reports, config: F.config }); toast('حُذف التعريف'); A.render(); }).catch(function (e) { toast(e.message, true); });
+              call('fin_box_delete', { id: x.id }).then(function (r) { F.boxes = r.boxes; S.set('fin:aux', { boxes: F.boxes, reports: allReports(), config: F.config }); toast('حُذف التعريف'); A.render(); }).catch(function (e) { toast(e.message, true); });
             });
           };
         });
@@ -3873,7 +3876,7 @@
             if (todo.some(function (r) { return !String(r.name).trim(); })) { q('#bberr', s.el).innerHTML = '<div class="msg err">اكتب اسماً لكل حساب</div>'; return; }
             busy(btn, true); var done = 0, chain = Promise.resolve();
             todo.forEach(function (r, i) { chain = chain.then(function () { return call('fin_box_save', { box: { acc: r.acc, name: String(r.name).trim(), kind: r.kind, sort: F.boxes.length + i, types: bside ? ['side:' + bside] : [] } }).then(function (x) { F.boxes = x.boxes; done++; btn.textContent = 'جارٍ التعريف… ' + done + ' من ' + todo.length; }); }); });
-            chain.then(function () { S.set('fin:aux', { boxes: F.boxes, reports: F.reports, config: F.config }); resetCache(); s.close(); toast('عُرّف ' + done + ' صندوق/بنك'); A.render(); })
+            chain.then(function () { S.set('fin:aux', { boxes: F.boxes, reports: allReports(), config: F.config }); resetCache(); s.close(); toast('عُرّف ' + done + ' صندوق/بنك'); A.render(); })
               .catch(function (e) { busy(btn, false); q('#bberr', s.el).innerHTML = '<div class="msg err">' + esc(e.message) + (done ? ' (عُرّف ' + done + ' قبل الخطأ)' : '') + '</div>'; F.boxes = F.boxes; A.render(); });
           };
         });
@@ -3928,7 +3931,7 @@
           var btn = this; busy(btn, true);
           d.name = q('#bnm', s.el).value.trim(); d.sort = Number(q('#bso', s.el).value) || 0; if (b) d.active = q('#bac', s.el).checked;
           var sendBox = Object.assign({}, d, { types: d.types.concat(d.side ? ['side:' + d.side] : []) }); delete sendBox.side;
-          call('fin_box_save', { box: sendBox }).then(function (r) { F.boxes = r.boxes; S.set('fin:aux', { boxes: F.boxes, reports: F.reports, config: F.config }); resetCache(); s.close(); toast('حُفظ'); A.render(); })
+          call('fin_box_save', { box: sendBox }).then(function (r) { F.boxes = r.boxes; S.set('fin:aux', { boxes: F.boxes, reports: allReports(), config: F.config }); resetCache(); s.close(); toast('حُفظ'); A.render(); })
             .catch(function (e) { busy(btn, false); q('#berr', s.el).innerHTML = '<div class="msg err">' + esc(e.message) + '</div>'; });
         };
       });
@@ -6410,7 +6413,7 @@
         var val = d.map(function (g) { return { id: g.id, name: String(g.name).trim().slice(0, 60), codes: g.codes.slice(0, 200) }; }), b = this; busy(b, true);
         var done = function (local) { F.cgDraft = null; F.cgDirty = false; resetCache(); toast(local ? 'حُفظت على هذا الجهاز فقط حتى يُحدَّث الخادم' : 'حُفظت مجموعات العملاء'); A.render(); };
         call('fin_config_save', { key: 'cgroups', value: val.length ? val : null }).then(function (r) {
-          F.config = r.config || {}; if (!val.length) delete F.config.cgroups; S.set('fin:aux', { boxes: F.boxes, reports: F.reports, config: F.config }); try { localStorage.removeItem('rk.finCgroups'); } catch (e) {} done(false);
+          F.config = r.config || {}; if (!val.length) delete F.config.cgroups; S.set('fin:aux', { boxes: F.boxes, reports: allReports(), config: F.config }); try { localStorage.removeItem('rk.finCgroups'); } catch (e) {} done(false);
         }).catch(function (e) {
           if (!/غير معروف/.test(e.message)) { busy(b, false); toast(e.message, true); return; }
           try { localStorage.setItem('rk.finCgroups', JSON.stringify(val)); } catch (x) {} if (F.config) delete F.config.cgroups; done(true);
@@ -6497,7 +6500,7 @@
     }
     function saveConfigKey(k, value, lsKey) {
       return call('fin_config_save', { key: k, value: value }).then(function (r) {
-        F.config = r.config || {}; if (value === null) delete F.config[k]; S.set('fin:aux', { boxes: F.boxes, reports: F.reports, config: F.config }); try { localStorage.removeItem(lsKey); } catch (e) {} return false;
+        F.config = r.config || {}; if (value === null) delete F.config[k]; S.set('fin:aux', { boxes: F.boxes, reports: allReports(), config: F.config }); try { localStorage.removeItem(lsKey); } catch (e) {} return false;
       }).catch(function (e) {
         if (!/غير معروف/.test(e.message)) throw e;
         try { if (value === null) localStorage.removeItem(lsKey); else localStorage.setItem(lsKey, JSON.stringify(value)); } catch (x) {} if (F.config) delete F.config[k]; return true;
@@ -8553,15 +8556,19 @@
       return { open: op, openQ: oq, soldCost: sc };
     }
     // إعدادات تقييم النشاط: تُحفظ في الخادم بمفتاح «evext» (إعدادات المنظومة)؛ وإن لم يدعمه الخادم بعد فعلى هذا الجهاز
+    // إعدادات تقييم النشاط: تُحفظ في الخادم كسجل نظام في جدول التقارير («__evext»)، فتظهر على كل الأجهزة؛ وإن تعذّر فعلى هذا الجهاز
     function evExtLocal() { try { return JSON.parse(localStorage.getItem('rk.evExt') || 'null'); } catch (e) { return null; } }
+    function evExtSrv() { var r = F.sysRec && F.sysRec.__evext; return r && r.def && (r.def.tk || r.def.rc || r.def.ab) ? r.def : null; }
     function evExt() {
-      var x = (F.config && F.config.evext) || evExtLocal() || repSet().ext || {}, tk = Object.assign({}, EV_DEF.tk, x.tk || {});
+      var x = evExtSrv() || (F.config && F.config.evext) || evExtLocal() || repSet().ext || {}, tk = Object.assign({}, EV_DEF.tk, x.tk || {});
       return { tk: tk, rc: (x.rc || []).slice(), ab: Object.assign({}, x.ab || {}) };
     }
     function evExtSave(ext) {
       var keep = function () { try { localStorage.setItem('rk.evExt', JSON.stringify(ext)); } catch (e) {} };
-      return call('fin_config_save', { key: 'evext', value: ext }).then(function (r) {
-        F.config = (r && r.config) || F.config; if (!F.config.evext) { keep(); resetCache(); return true; }
+      var cur = F.sysRec && F.sysRec.__evext;
+      return call('fin_report_save', { report: { id: cur ? cur.id : undefined, name: '__evext', cat: '__sys', def: ext } }).then(function (r) {
+        if (r && r.reports) { F.reports = r.reports; S.set('fin:aux', { boxes: F.boxes, reports: allReports(), config: F.config }); }
+        if (!evExtSrv()) { keep(); resetCache(); return true; }
         try { localStorage.removeItem('rk.evExt'); } catch (e) {}
         resetCache(); return false;
       }, function () { keep(); resetCache(); return true; });

@@ -216,7 +216,7 @@
         var val = d.map(function (g) { return { id: g.id, name: String(g.name).trim().slice(0, 60), codes: g.codes.slice(0, 200) }; }), b = this; busy(b, true);
         var done = function (local) { F.cgDraft = null; F.cgDirty = false; resetCache(); toast(local ? 'حُفظت على هذا الجهاز فقط حتى يُحدَّث الخادم' : 'حُفظت مجموعات العملاء'); A.render(); };
         call('fin_config_save', { key: 'cgroups', value: val.length ? val : null }).then(function (r) {
-          F.config = r.config || {}; if (!val.length) delete F.config.cgroups; S.set('fin:aux', { boxes: F.boxes, reports: F.reports, config: F.config }); try { localStorage.removeItem('rk.finCgroups'); } catch (e) {} done(false);
+          F.config = r.config || {}; if (!val.length) delete F.config.cgroups; S.set('fin:aux', { boxes: F.boxes, reports: allReports(), config: F.config }); try { localStorage.removeItem('rk.finCgroups'); } catch (e) {} done(false);
         }).catch(function (e) {
           if (!/غير معروف/.test(e.message)) { busy(b, false); toast(e.message, true); return; }
           try { localStorage.setItem('rk.finCgroups', JSON.stringify(val)); } catch (x) {} if (F.config) delete F.config.cgroups; done(true);
