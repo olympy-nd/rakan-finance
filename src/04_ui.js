@@ -1007,7 +1007,18 @@
         var f = document.importNode(t.content, true), s0 = f.firstElementChild, pre = s0 && s0.getAttribute('data-join');
         B.appendChild(f); if (pre) pager(B.firstElementChild, joinRows(pre));
         var s = B.firstElementChild; if (s) s.removeAttribute('id'); M.classList.add('on'); document.body.style.overflow = 'hidden';
-        var g = id !== t.getAttribute('data-ap') ? B.querySelector('[id="' + id + '"]') : null; M.querySelector('.box').scrollTop = g ? g.offsetTop - 60 : 0;
+        var g = id !== t.getAttribute('data-ap') ? B.querySelector('[id="' + id + '"]') : null;
+        // الضغط على بند محدد (مجموعة أو شهر) يعرض تفاصيله وحده، مع رابط لعرض القائمة كاملة
+        if (g && s) {
+          var keep = [g], n = g.nextElementSibling;
+          while (n && !n.id && !n.classList.contains('ap-sub') && !/^H[12]$/.test(n.tagName)) { keep.push(n); n = n.nextElementSibling; }
+          var h2 = s.querySelector('h2'), box = document.createElement('section'); box.className = 'aps';
+          if (h2) box.appendChild(h2);
+          var lk = document.createElement('div'); lk.className = 'pr-links'; lk.innerHTML = '<a class="dl" href="#' + t.getAttribute('data-ap') + '">عرض القائمة كاملة</a>'; box.appendChild(lk);
+          keep.forEach(function (e) { box.appendChild(e); });
+          B.innerHTML = ''; B.appendChild(box); cur = { part: true };
+        }
+        M.querySelector('.box').scrollTop = 0;
       }
       function close() { M.classList.remove('on'); B.innerHTML = ''; cur = null; document.body.style.overflow = ''; }
       // ---------- تصدير Excel (xlsx حقيقي يُبنى داخل المتصفح دون إنترنت) ----------
@@ -1085,7 +1096,7 @@
       }
       var DT = (document.title || 'تقرير').trim();
       function busy(btn, fn) { var old = btn.textContent; btn.textContent = 'جارٍ التجهيز…'; btn.disabled = true; setTimeout(function () { var done = function () { btn.textContent = old; btn.disabled = false; }; try { Promise.resolve(fn()).then(done, done); } catch (e) { done(); } }, 30); }
-      function exportCur(btn) { if (!cur) return; busy(btn, function () { var s = document.createElement('div'); s.appendChild(build(cur)); var nm = title(s) || 'تفاصيل'; return xlsx([{ name: nm, rows: rowsOf(s) }], DT + ' - ' + nm); }); }
+      function exportCur(btn) { if (!cur) return; busy(btn, function () { var s = document.createElement('div'); if (cur.part) s.appendChild(B.firstElementChild.cloneNode(true)); else s.appendChild(build(cur)); var sub = s.querySelector('.ap-sub'); var nm = (sub ? tx(sub.querySelector('b') || sub) : '') || title(s) || 'تفاصيل'; return xlsx([{ name: nm, rows: rowsOf(s) }], DT + ' - ' + nm); }); }
       function exportAll(btn) {
         busy(btn, function () {
           var sk = [];
