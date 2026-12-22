@@ -20,7 +20,7 @@
       var kinds = {}, n = {}; cand.forEach(function (x) { var k = payMethod(x.a); kinds[k] = 1; n[x.a] = 1; });
       var ks = Object.keys(kinds), cnt = Object.keys(n).length;
       var head = ks.length === 1 ? ks[0] + (ks[0] === 'مصرفي' ? (cnt === 2 ? ' من مصرفين' : ' من ' + cnt + ' مصارف') : ' (' + cnt + ' حسابات)') : ks.join(' + ');
-      var gist = String(ed || '').split(/\s[-–]\s|،|\//)[0].replace(/\bسعر\b.*$/, '').replace(/\d{5,}/g, '').replace(/\s+/g, ' ').trim().split(' ').slice(0, 6).join(' ');
+      var gist = String(ed || '').split(/\s[-–]\s|،|\//)[0].replace(/\bسعر\b.*$/, '').replace(/\d{5,}/g, '').replace(/\s+/g, ' ').trim().split(' ').slice(0, 5).join(' ');
       return head + (gist ? ' — ' + gist : '');
     }
     function payItems(root, from, to) {
