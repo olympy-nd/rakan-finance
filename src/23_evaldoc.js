@@ -145,7 +145,7 @@
       var t = Z.t, ms = Z.months.filter(function (m) { return m.purch + m.pay + m.ret + m.othC + m.othD + Math.abs(m.opn) > 0.0005; }), net = t.purch - t.ret, cov = pct(t.pay, net), avgP = ms.length ? net / ms.length : 0;
       var start = t.open + t.opn, chg = t.close - start;
       // ملاحق التفاصيل داخل نفس الملف: كل سطر يقفز إلى ملحقه (لا يحتاج المنظومة ولا تسجيل دخول)
-      var AP = p.app !== 'no', apIds = { 'z:opn': 'opn', 'z:purch': 'purch', 'z:othC': 'othC', 'z:ret': 'ret', 'z:pay': 'pay', 'z:othD': 'othD', 'z:off': 'off', 'z:rc': 'rc', 'z:close': 'pay' };
+      var AP = p.app === 'yes', apIds = { 'z:opn': 'opn', 'z:purch': 'purch', 'z:othC': 'othC', 'z:ret': 'ret', 'z:pay': 'pay', 'z:othD': 'othD', 'z:off': 'off', 'z:rc': 'rc', 'z:close': 'pay' };
       var vIdx = {}; Object.keys(Z.via).forEach(function (k, i) { vIdx[k] = i; });
       var L = function (html, key, x) {
         if (!AP) return K.dl(html, 'zahra_position', p, key, x);

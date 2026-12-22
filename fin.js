@@ -2793,7 +2793,7 @@
       c.res = res;
       var p = c.p;
       var h = '<div class="card head-card"><div class="hc-top">' + backBtnHTML() + '<div class="grow"><h2>' + esc(res.title || def.name) + '</h2><div class="small muted hc-desc">' + esc(res.subtitle || def.desc || '') + '</div></div>' +
-        '<div class="rh-act"><button class="btn sm" data-xls aria-label="Excel">' + ICON_XLS + '<span class="bt-txt">Excel</span></button><button class="btn sm" data-prt aria-label="طباعة">' + ICON.print + '<span class="bt-txt">طباعة</span></button>' + (c.custom && canEdit() ? '<button class="btn sm ' + (c.custom.tmp ? 'accent' : 'ghost') + '" data-edit aria-label="تعديل">' + ICON_EDIT + '<span class="bt-txt">' + (c.custom.tmp ? 'رجوع للتعديل والحفظ' : 'تعديل') + '</span></button>' : '') + '</div></div>' +
+        '<div class="rh-act"><button class="btn sm" data-xls aria-label="Excel">' + ICON_XLS + '<span class="bt-txt">Excel</span></button>' + (curDef() && curDef().drill ? '<button class="btn sm" data-xlsl aria-label="Excel مع التفاصيل" title="ملف Excel: الملخص + ورقة لكل سطر، والضغط على السطر يفتح تفاصيله">' + ICON_XLS + '<span class="bt-txt">Excel مع التفاصيل</span></button>' : '') + '<button class="btn sm" data-prt aria-label="طباعة">' + ICON.print + '<span class="bt-txt">طباعة</span></button>' + (c.custom && canEdit() ? '<button class="btn sm ' + (c.custom.tmp ? 'accent' : 'ghost') + '" data-edit aria-label="تعديل">' + ICON_EDIT + '<span class="bt-txt">' + (c.custom.tmp ? 'رجوع للتعديل والحفظ' : 'تعديل') + '</span></button>' : '') + '</div></div>' +
         (p._pin && p.flt ? '<div class="pin-note">📌 مُطبَّق الفلتر المثبّت «' + esc(p._pin) + '» · يُلغى من صفحة التقارير ← الفلاتر الجاهزة</div>' : '') + paramsHTML(def, p) + (res.empty && !hasView(p.view) ? '' : viewPanelHTML(res, p)) +
         (res.note ? '<div class="small muted rep-note">' + esc(plain(res.note)) + '</div>' : '') + (res._custRows ? '' : grpDefaultHTML()) + splitBarHTML(res, p) + '</div>';
       if (res.empty) return h + '<div class="card empty">' + esc(res.empty) + '</div>';
@@ -2856,6 +2856,7 @@
       qa('[data-kdr]', m).forEach(function (el) { el.onclick = function () { openDrill(def, p, el.dataset.kdr); }; });
       qa('tr[data-box]', m).forEach(function (tr) { tr.onclick = function () { p.box = tr.dataset.box; save(); A.render(); }; });
       q('[data-xls]', m).onclick = function () { exportXLSX(c.res, def.name, p); };
+      var xl2 = q('[data-xlsl]', m); if (xl2) xl2.onclick = function () { busy(xl2, true); toast('يُجهَّز الملف…'); setTimeout(function () { exportLinkedXLSX(def, c.res, p, def.name).then(function (n) { busy(xl2, false); toast('نُزّل الملف: الملخص + ' + n + ' ورقة تفاصيل'); }).catch(function (e) { busy(xl2, false); toast(e.message, true); }); }, 30); };
       q('[data-prt]', m).onclick = function () { printReport(c.res, def.name, p); };
       bindViewPanel(m, save);
       var ed = q('[data-edit]', m);
@@ -2865,9 +2866,9 @@
     /* ---------- التصدير والطباعة ---------- */
     function periodText(p, def) { return def.params.indexOf('asof') >= 0 ? 'في ' + p.asof : def.params.indexOf('period') >= 0 ? (isCmp(p.preset) ? presetName(p.preset, p.year) + ' · ' : '') + (p.from === p.to ? p.from : 'من ' + p.from + ' إلى ' + p.to) : ''; }
     function plain(s) { return String(s || '').replace(/<[^>]+>/g, ''); }
-    function exportXLSX(res, name, p) {
-      A.withXLSX().then(function (X) {
-        var def = curDef(), ws = {}, r = 0, nc = res.cols.length;
+    // ورقة Excel من نتيجة تقرير؛ rowAt[i] = رقم صف السطر i (لإضافة روابط)
+    function xlsxSheet(X, res, name, p) {
+        var def = curDef(), ws = {}, r = 0, nc = res.cols.length, rowAt = [];
         var put = function (rr, cc, cl) { ws[X.utils.encode_cell({ r: rr, c: cc })] = cl; };
         put(r++, 0, xcell('شركة راكان لاستيراد المواد الغذائية والتوزيع', { font: XS.font({ color: { rgb: '595959' } }) }));
         put(r++, 0, xcell(res.title || name, { font: XS.font({ bold: true, sz: 14, color: { rgb: '0C4CA2' } }) }));
@@ -2880,7 +2881,8 @@
         r++;
         var zOf = function (c, row) { var f = row && row._fmt ? FMT_SHORT[row._fmt] || row._fmt : null; if (f && c.t === 'money') return f === 'pct' ? '0.0"%"' : f === 'int' || f === 'money0' ? '#,##0' : f === 'qty' ? '#,##0.##' : f === 'dec2' ? '#,##0.00' : '#,##0.000'; return c.t === 'money' ? '#,##0.000' : c.t === 'int' || c.t === 'money0' ? '#,##0' : c.t === 'qty' ? '#,##0.##' : c.t === 'pct' ? '0.0"%"' : null; };
         var val = function (c, v, j, row) { if (v === undefined || v === null || v === '') return ''; if (isNum(c) && typeof v === 'number') return Math.round(v * 1000) / 1000; return plain(v); };
-        res.rows.forEach(function (row) {
+        res.rows.forEach(function (row, ri) {
+          rowAt[ri] = r;
           res.cols.forEach(function (c, j) {
             var v = val(c, row[c.k], j, row); if (row._lvl && typeof v === 'string' && j === lvlCol(res)) v = new Array(row._lvl + 1).join('    ') + v;
             var s = { font: XS.font({ bold: !!row._b }), border: XS.border }; if (row._hl) s.fill = { fgColor: { rgb: 'E8EFFA' } };
@@ -2897,10 +2899,40 @@
         ws['!cols'] = res.cols.map(function (c) { return { wch: c.t === 'text' ? 30 : 16 }; });
         ws['!views'] = [{ RTL: true }];
         ws['!autofilter'] = { ref: X.utils.encode_range({ s: { r: hr, c: 0 }, e: { r: hr, c: Math.max(nc - 1, 0) } }) };
+        return { ws: ws, rowAt: rowAt, hr: hr };
+    }
+    function exportXLSX(res, name, p) {
+      A.withXLSX().then(function (X) {
+        var ws = xlsxSheet(X, res, name, p).ws;
         var wb = X.utils.book_new(); wb.Workbook = { Views: [{ RTL: true }] };
         X.utils.book_append_sheet(wb, ws, 'التقرير');
         download(X, wb, 'rakan-' + (res.title || name).replace(/[\\/:*?"<>|]/g, '').slice(0, 40) + '-' + today() + '.xlsx');
       }).catch(function (e) { toast(e.message, true); });
+    }
+    // ملف Excel تفاعلي: ورقة الملخص، وورقة لكل تفصيل؛ الضغط على سطر في الملخص ينقل لورقته، و«↩ الملخص» للعودة
+    function exportLinkedXLSX(def, res, p, name) {
+      return A.withXLSX().then(function (X) {
+        var wb = X.utils.book_new(); wb.Workbook = { Views: [{ RTL: true }] };
+        var keys = [], seen = {}; res.rows.forEach(function (r) { if (r._dr && !seen[r._dr]) { seen[r._dr] = 1; keys.push(r._dr); } });
+        (res.kpis || []).forEach(function (k) { if (k.dr && !seen[k.dr]) { seen[k.dr] = 1; keys.push(k.dr); } });
+        var sheets = {}, used = {}, n = 0;
+        var sname = function (t) { var b = String(t || 'تفصيل').replace(/[\\\/:*?\[\]']/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 26) || 'تفصيل', x = b, i = 2; while (used[x]) x = b.slice(0, 24) + ' ' + i++; used[x] = 1; return x; };
+        used['الملخص'] = 1;
+        var details = [];
+        keys.forEach(function (k) { var d; try { d = def.drill(p, k); } catch (e) { d = null; } if (!d || !d.cols || !(d.rows || []).length) return; var nm = sname(d.title); sheets[k] = nm; details.push({ k: k, nm: nm, d: d }); });
+        var S = xlsxSheet(X, res, name, p), link = function (ws, addr, sh) { if (ws[addr]) { ws[addr].l = { Target: "#'" + sh + "'!A1", Tooltip: 'اضغط لفتح التفاصيل' }; ws[addr].s = Object.assign({}, ws[addr].s || {}, { font: XS.font({ color: { rgb: '0C4CA2' }, underline: true, bold: !!(ws[addr].s && ws[addr].s.font && ws[addr].s.font.bold) }) }); } };
+        res.rows.forEach(function (r, i) { if (r._dr && sheets[r._dr]) link(S.ws, X.utils.encode_cell({ r: S.rowAt[i], c: lvlCol(res) }), sheets[r._dr]); });
+        X.utils.book_append_sheet(wb, S.ws, 'الملخص');
+        details.forEach(function (x) {
+          var res2 = { title: x.d.title, cols: x.d.cols, rows: x.d.rows, total: x.d.total, note: (x.d.how || []).map(plain).join(' · ') };
+          var D = xlsxSheet(X, res2, x.d.title, p);
+          D.ws['A1'] = { t: 's', v: '↩ الرجوع إلى الملخص', l: { Target: "#'الملخص'!A1" }, s: { font: XS.font({ bold: true, color: { rgb: '0C4CA2' }, underline: true }) } };
+          x.d.rows.forEach(function (r, i) { if (r._dr && sheets[r._dr]) link(D.ws, X.utils.encode_cell({ r: D.rowAt[i], c: 0 }), sheets[r._dr]); });
+          X.utils.book_append_sheet(wb, D.ws, x.nm);
+        });
+        download(X, wb, 'rakan-' + (res.title || name).replace(/[\\/:*?"<>|]/g, '').slice(0, 40) + '-تفاعلي-' + today() + '.xlsx');
+        return details.length;
+      });
     }
     /* ---------- الطباعة الاحترافية: اختيار الاتجاه وحجم الخط تلقائياً، وتقسيم الأعمدة على أجزاء عند الحاجة دون فقد أي عمود ---------- */
     var PX2MM = 25.4 / 96;
@@ -8927,7 +8959,7 @@
     }
     R.zahra_position = { cat: 'eval', year: true, name: 'موقف الشركة تجاه شركة الزهراء', desc: 'رصيد الزهراء (الشركة والسلف) أول المدة، والمشتريات والمرتجعات والمدفوعات، والرصيد الآن قبل وبعد المدفوعات غير المقيدة — ملخص وشهري',
       params: ['period'],
-      sel: [['view', 'العرض', [['sum', 'ملخص: حركة الرصيد'], ['month', 'شهرياً'], ['acc', 'لكل حساب']]], ['app', 'التفاصيل في ملف PDF', [['yes', 'ملاحق داخل الملف (دون المنظومة)'], ['no', 'روابط إلى المنظومة']]]],
+      sel: [['view', 'العرض', [['sum', 'ملخص: حركة الرصيد'], ['month', 'شهرياً'], ['acc', 'لكل حساب']]], ['app', 'التفاصيل في ملف PDF', [['no', 'الملخص فقط (روابط إلى المنظومة)'], ['yes', 'مع ملاحق التفاصيل داخل الملف']]]],
       run: function (p) {
         var Z = zData(p.from, p.to);
         if (!Z.ids.length) return emptyR('لا يوجد حساب «شركة الزهراء» في دليل هذا الفرع. اختر «الإدارة العامة».');
@@ -9283,7 +9315,7 @@
       var t = Z.t, ms = Z.months.filter(function (m) { return m.purch + m.pay + m.ret + m.othC + m.othD + Math.abs(m.opn) > 0.0005; }), net = t.purch - t.ret, cov = pct(t.pay, net), avgP = ms.length ? net / ms.length : 0;
       var start = t.open + t.opn, chg = t.close - start;
       // ملاحق التفاصيل داخل نفس الملف: كل سطر يقفز إلى ملحقه (لا يحتاج المنظومة ولا تسجيل دخول)
-      var AP = p.app !== 'no', apIds = { 'z:opn': 'opn', 'z:purch': 'purch', 'z:othC': 'othC', 'z:ret': 'ret', 'z:pay': 'pay', 'z:othD': 'othD', 'z:off': 'off', 'z:rc': 'rc', 'z:close': 'pay' };
+      var AP = p.app === 'yes', apIds = { 'z:opn': 'opn', 'z:purch': 'purch', 'z:othC': 'othC', 'z:ret': 'ret', 'z:pay': 'pay', 'z:othD': 'othD', 'z:off': 'off', 'z:rc': 'rc', 'z:close': 'pay' };
       var vIdx = {}; Object.keys(Z.via).forEach(function (k, i) { vIdx[k] = i; });
       var L = function (html, key, x) {
         if (!AP) return K.dl(html, 'zahra_position', p, key, x);
