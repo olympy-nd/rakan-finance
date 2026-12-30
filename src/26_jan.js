@@ -59,12 +59,6 @@
       F.janOn = true; useBr('');
       try { return fn(); } finally { F.janOn = false; useBr(''); }
     }
-    // العكس: تنفيذ حساب ببيانات سراج وحدها داخل تقرير يشمل يناير من Odoo
-    function noJan(fn) {
-      if (!F.janOn) return fn();
-      F.janOn = false; useBr('');
-      try { return fn(); } finally { F.janOn = true; useBr(''); }
-    }
     var JAN_NOTE = 'يناير 2026 من Odoo، ومن 31/01 وما بعده من سراج';
     function janWrap() {
       Object.keys(R).forEach(function (k) {
@@ -73,7 +67,7 @@
         r.run = function (p) {
           var on = !F.janOn && janFor(p), res = withJan(p, function () { return run.call(r, p); });
           if (on && res && !res.empty) {
-            res.note = (k === 'zahra_position' ? 'الرصيد الافتتاحي في 31/01/2026 من سراج، ومشتريات يناير داخلة فيه؛ وتحصيلات يناير من Odoo' : JAN_NOTE) + (res.note ? ' · ' + res.note : '');
+            res.note = JAN_NOTE + (k === 'zahra_position' ? ' · رصيد 31/12/2025 محسوب في Odoo عكسياً (رصيد 31/01 ناقص صافي فواتير يناير)، فأي دفعات للزهراء في يناير غير ظاهرة فيه' : '') + (res.note ? ' · ' + res.note : '');
             if (res.printDoc) { var pd = res.printDoc; res.printDoc = function () { var h = withJan(p, pd); return h.replace('المصدر: منظومة سراج', 'المصدر: منظومة سراج، ويناير 2026 من Odoo'); }; }
           }
           return res;
