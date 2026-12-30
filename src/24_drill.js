@@ -149,6 +149,22 @@
       var key0 = kind, KN = { srj: 'من سراج', jan: 'من ' + zcSrcN('jan'), cash: 'نقدي', bank: 'مصرفي', oth: 'خصومات وتسويات', lump: 'غير مفصّلة' }, CT = { purch: 'مشتريات الزهراء', pay: 'المدفوعات للزهراء', coll: 'التحصيلات', sales: 'المبيعات', acct: 'حساب شركة الزهراء', stock: 'المخزون' }[cat];
       var pn = per === 'm' || per === 'a' ? '' : per === 'j' ? ' — يناير 2026' : per === 'r' ? ' — باقي الفترة' : ' — ' + monthLabel(per), ind = function (x) { return x.d >= f && x.d <= t; };
       var tap = 'اضغط أي شهر لرؤية كل حركاته.';
+      if (per === 'src' || per === 'sd') {
+        var LI = zSrcItems(p, Z, cat), G = {}, O = [], sp = p.from <= JAN_FROM && p.to > JAN_END;
+        LI.forEach(function (x) { var q = x.s + '|' + x.it; if (!G[q]) { G[q] = { s: x.s, src: ZSRC[x.s], name: x.it, n: 0, j: 0, r: 0, v: 0, L: [] }; O.push(G[q]); } var g = G[q]; g.v += x.v; g[x.d <= JAN_END ? 'j' : 'r'] += x.v; if (x.d) { g.L.push(x); } });
+        var so = ['miz', 'odo', 'srj']; O = O.map(function (g, i) { g.i = i; return g; }).sort(function (a, b) { return so.indexOf(a.s) - so.indexOf(b.s) || a.i - b.i; });
+        if (per === 'sd') {
+          var g1 = O[+kind], byI = {}, rI = [];
+          if (cat === 'sales') g1.L.forEach(function (x) { var q = byI[x.inv.id]; if (!q) { q = byI[x.inv.id] = { d: x.d, doc: (x.it === 'المرتجعات' ? 'مرتجع مبيع ' : 'مبيع ') + x.inv.no, cp: acc(x.inv.ck) ? accName(brDisp(x.inv.ck)) : x.inv.name || '', ed: x.inv.note || '', v: 0 }; rI.push(q); } q.v += x.v; });
+          else rI = g1.L.map(function (x) { return { d: x.d, doc: drDoc(x.o), cp: x.o.cp ? accName(x.o.cp) : '', ed: x.o.ld || x.o.ed || '', v: x.v, _acc: x.o.a }; });
+          rI = drSort(rI);
+          return { title: CT + ' — ' + g1.name + ' (المصدر: ' + g1.src + ')', how: [rI.length + ' حركة، مجموعها <b>' + fm(sum(rI, 'v')) + '</b>.'], cols: [C('d', 'التاريخ'), C('doc', 'السند'), C('cp', cat === 'sales' ? 'العميل' : 'الحساب المقابل', 'long'), C('ed', 'البيان', 'long'), C('v', 'المبلغ', 'money')], rows: rI, total: { d: 'الإجمالي', doc: '', v: sum(rI, 'v') } };
+        }
+        var rG = O.map(function (g, i) { return { src: g.src, name: g.name, n: g.L.length || '', j: g.j, r: g.r, v: g.v, _dr: g.L.length ? 'zq:' + cat + ':sd:' + i : undefined }; });
+        var cG = [C('src', 'المصدر'), C('name', 'البند', 'long'), C('n', 'الحركات', 'int')].concat(sp ? [C('j', 'يناير', 'money'), C('r', 'باقي الفترة', 'money')] : [], [C('v', 'المبلغ', 'money')]), tG = sumRow(rG, cG); tG.src = 'الإجمالي'; tG.name = '';
+        var hs = so.map(function (s) { var m = O.filter(function (g) { return g.s === s; }); return m.length ? ZSRC[s] + ' ' + fm(sum(m, 'v')) : ''; }).filter(Boolean), bl = cat === 'acct' || cat === 'stock';
+        return { title: CT + ' حسب المصدر', how: [hs.join(' + ') + ' = <b>' + fm(tG.v) + '</b>.'].concat(bl ? ['كل مصدر يظهر بصافي أثره على الرصيد: الزيادة موجبة والنقص سالب، فقد يكون صافي أحد المصادر سالباً. المجموع هو رصيد آخر الفترة.'] : [], cat === 'stock' && Z.jan ? ['مخزون يناير من Odoo، ومن 31/01 يبدأ مخزون سراج، والفرق بينهما في سطر مستقل.'] : [], ['اضغط أي سطر لرؤية حركاته.']), cols: cG, rows: rG, total: tG };
+      }
       if (cat === 'sales') {
         if (per === 'm') { var ds = drSalesMonths(p, null, 'المبيعات حسب الشهر', ['من فواتير البيع ومرتجعاته: الصافي = المبيعات − المرتجعات.', tap]); evMonths(p.from, p.to).forEach(function (m, i) { ds.rows[i]._dr = 'zq:sales:' + m; }); return ds; }
         var brs = brList(), bi = {}, bc = []; brs.forEach(function (b) { b.ids.forEach(function (x) { bi[x] = 1; }); bc = bc.concat(b.codes); });
