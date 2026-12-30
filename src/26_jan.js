@@ -14,7 +14,7 @@
       for (i = 1; i <= d.cp; i++) { x = (S0['__evjc' + i] || {}).def; if (!x || !x.R) { ok = false; break; } x.R.forEach(function (q) { L.push([q[0], z, q[1], [x.D[q[6]], x.D[q[7]], q[8]].filter(Boolean).join(' · '), q[2] ? 'cash' : 'bank', ('0' + q[3]).slice(-2), x.D[q[4]] + q[5]]); }); }
       if (ok && Math.abs(sum(L, function (q) { return q[0]; }) - d.ct) > 0.005) ok = false;
       if (!ok && window.console) console.warn('تفصيل تحصيلات يناير غير مكتمل، استُعملت المبالغ المجملة');
-      JAN_MEMO = { s: S0, d: d, o: ok ? Object.assign({}, d, { coll: L }) : d }; return JAN_MEMO.o;
+      JAN_MEMO = { s: S0, d: d, o: ok ? Object.assign({}, d, { coll: L, collO: d.coll }) : d }; return JAN_MEMO.o;
     }
     CF_CLS.janx = ['op', 'تحصيلات يناير بلا تفصيل في Odoo', 'نقدية وبطاقات وتحويلات الزهراء وتاجوراء: سُجّلت في Odoo بمبلغ واحد، فتُحسب تحصيلاً ثم يُخرج منها هنا ما لم تُعرف وجهته (بعد الدفعات النقدية للزهراء)'];
     CF_ORDER.splice(CF_ORDER.indexOf('custr') + 1, 0, 'janx');

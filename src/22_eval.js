@@ -463,6 +463,11 @@
     /* بطاقات موقف الزهراء: مسار الرصيد، ثم المشتريات والمدفوعات (مع الزهراء) والمبيعات والتحصيلات (مصدر السداد) */
     // نوع حركة التحصيل: نقدي أو مصرفي، و«غير مفصّل» لمبلغ يناير المسجل في Odoo جملةً واحدة
     function zcKind(x) { return x.kind === 'نقدي' ? 'cash' : /بلا تفصيل/.test(x.ed || '') ? 'lump' : 'bank'; }
+    // مصدر حركة التحصيل: طبقة يناير (الميزان إن كانت مفصّلة، وإلا Odoo) أو سراج
+    function zcSrc(x) { return String(x._e).indexOf('990000') === 0 ? 'jan' : 'srj'; }
+    function zcSrcN(s) { return s === 'srj' ? 'سراج' : (((janData() || {}).coll || [])[0] || [])[4] ? 'الميزان' : 'Odoo'; }
+    // أين دخل المبلغ في يناير
+    function zcDest(x) { var e = String(x.ed || ''), w = e.split(' · ')[1] || ''; return zcSrc(x) === 'srj' ? 'سندات قبض سراج بتاريخ يناير' : /· نقدي$/.test(e) ? 'نقدية الخزينة' : /الحاج رشيد/.test(e) ? 'حساب الحاج رشيد' : /ركان|راكان/.test(w) ? (/^بطاقة/.test(w) ? 'بطاقة راكان (المتحد)' : 'مصارف راكان (حوالات)') : /بلا تفصيل|الموجودة في المصارف/.test(e) ? e : 'مصارف الزهراء (حوالات وبطاقات)'; }
     function zvKind(o) { return String(o.via).indexOf('مصرفي') === 0 ? 'bank' : o.via === 'نقدي' ? 'cash' : 'oth'; }
     function zPanelData(p, Z) {
       var t = Z.t, jn = Z.jan, m0 = Z.months[0] || { close: Z.t.close }, split = p.from <= JAN_FROM && p.to > JAN_END, dm = function (d) { return d.slice(8, 10) + '/' + d.slice(5, 7) + '/' + d.slice(0, 4); };
@@ -483,6 +488,7 @@
       var op0 = jn ? jn.open : start, adv = jn ? start - jn.open : 0, oth = t.close - start - net + t.pay;
       var eq = [['الرصيد الافتتاحي', op0], ['رصيد حساب السلف', adv], ['صافي المشتريات', net], ['المدفوعات', -t.pay], [jn ? 'إعادة التقييم والقيود الأخرى' : 'قيود أخرى', oth]].filter(function (x, i) { return !i || Math.abs(x[1]) > 0.0005; });
       var cr = [ln('نقدي', 'cash', kd(CR, zcKind, 'cash')), ln('حوالات وبطاقات وصكوك', 'bank', kd(CR, zcKind, 'bank')), ln('نقدية وحوالات غير مفصّلة', 'lump', kd(CR, zcKind, 'lump')), ln('إجمالي التحصيلات', 'all', cT, { b: 1 })];
+      if (split && CR.some(function (x) { return zcSrc(x) === 'jan'; })) ['srj', 'jan'].forEach(function (k) { cr.push(ln('المصدر: ' + zcSrcN(k), k, two(CR, function (x) { return zcSrc(x) === k; }), { sub: 1, dk: { j: 'zq:coll:jsrc', r: 'zq:coll:r:' + k, a: 'zq:coll:a:' + k } })); });
       if (srcs.length > 1) srcs.forEach(function (n, i) { cr.push(ln('منها ' + n, 'src' + i, two(CR, function (x) { return x.src === n; }), { sub: 1 })); });
       var sl = [ln('فواتير البيع', 'all', ss('sales')), ln('المرتجعات', 'all', neg(ss('ret'))), ln('صافي المبيعات', 'all', ss('net'), { b: 1 })];
       if (bA) sl.push(ln('منه للفروع', 'br', [bJ, bA - bJ], { sub: 1 }), ln('منه لعملاء آخرين', 'oth', [sJ.net - bJ, sA.net - bA - sJ.net + bJ], { sub: 1 }));

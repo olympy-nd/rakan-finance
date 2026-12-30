@@ -146,7 +146,7 @@
     /* تفصيل بطاقات الزهراء: zq:القسم:الفترة:النوع — الفترة: m كل الأشهر، j يناير، r باقي الفترة، a الكل، أو YYYY-MM */
     function zqDrill(p, Z, cat, per, kind) {
       var f = p.from, t = p.to; if (per === 'j') t = JAN_END < t ? JAN_END : t; else if (per === 'r') f = '2026-02-01'; else if (/^\d{4}-/.test(per)) { f = per + '-01' > f ? per + '-01' : f; t = monthEnd(per) < t ? monthEnd(per) : t; }
-      var KN = { cash: 'نقدي', bank: 'مصرفي', oth: 'خصومات وتسويات', lump: 'غير مفصّلة' }, CT = { purch: 'مشتريات الزهراء', pay: 'المدفوعات للزهراء', coll: 'التحصيلات', sales: 'المبيعات', acct: 'حساب شركة الزهراء', stock: 'المخزون' }[cat];
+      var key0 = kind, KN = { srj: 'من سراج', jan: 'من ' + zcSrcN('jan'), cash: 'نقدي', bank: 'مصرفي', oth: 'خصومات وتسويات', lump: 'غير مفصّلة' }, CT = { purch: 'مشتريات الزهراء', pay: 'المدفوعات للزهراء', coll: 'التحصيلات', sales: 'المبيعات', acct: 'حساب شركة الزهراء', stock: 'المخزون' }[cat];
       var pn = per === 'm' || per === 'a' ? '' : per === 'j' ? ' — يناير 2026' : per === 'r' ? ' — باقي الفترة' : ' — ' + monthLabel(per), ind = function (x) { return x.d >= f && x.d <= t; };
       var tap = 'اضغط أي شهر لرؤية كل حركاته.';
       if (cat === 'sales') {
@@ -186,7 +186,19 @@
           var rm = evMonths(p.from, p.to).map(function (m) { var o = { name: monthLabel(m), cash: 0, bank: 0, lump: 0, v: 0, _dr: 'zq:coll:' + m }; srcs.forEach(function (n, i) { o['s' + i] = 0; }); L.forEach(function (x) { if (x.d.slice(0, 7) !== m) return; o[zcKind(x)] += x.v; o.v += x.v; o['s' + srcs.indexOf(x.src)] += x.v; }); return o; });
           var tm = sumRow(rm, cm); tm.name = 'الإجمالي'; return { title: 'التحصيلات حسب الشهر', how: [tap], cols: cm, rows: rm, total: tm };
         }
-        var sc = /^src\d/.test(kind) ? srcs[+kind.slice(3)] : '', rw = L.filter(function (x) { return ind(x) && (kind === 'all' || (sc ? x.src === sc : zcKind(x) === kind)); });
+        if (per === 'jsrc' || per === 'jd') {
+          var LJ = L.filter(function (x) { return x.d <= JAN_END; });
+          if (per === 'jd') LJ = LJ.filter(function (x) { return zcDest(x) === key0; });
+          else {
+            var gd = {}, od = []; LJ.forEach(function (x) { var n = zcDest(x); if (!gd[n]) { gd[n] = { src: zcSrcN(zcSrc(x)), name: n, n: 0, cash: 0, bank: 0, v: 0, _dr: 'zq:coll:jd:' + n, _s: zcSrc(x) }; od.push(gd[n]); } gd[n].n++; gd[n].v += x.v; gd[n][zcKind(x) === 'cash' ? 'cash' : 'bank'] += x.v; });
+            od.sort(function (a, b) { return a._s !== b._s ? (a._s === 'srj' ? -1 : 1) : b.v - a.v; });
+            var cj = [C('src', 'المصدر'), C('name', 'أين دخل المبلغ', 'long'), C('n', 'الحركات', 'int'), C('cash', 'نقدي', 'money'), C('bank', 'حوالات وبطاقات وصكوك', 'money'), C('v', 'المبلغ', 'money')], tj = sumRow(od, cj); tj.src = 'الإجمالي'; tj.name = '';
+            var oT = sum((janData() || {}).collO || [], function (q) { return q[0]; }), mT = sum(od.filter(function (x) { return x._s === 'jan'; }), 'v'), sT = tj.v - mT;
+            return { title: 'تحصيلات يناير 2026 حسب المصدر', how: ['سراج ' + fm(sT) + ' + ' + zcSrcN('jan') + ' ' + fm(mT) + ' = <b>' + fm(tj.v) + '</b>. سراج بدأ العمل في 31/01، وفيه سندات قليلة مؤرخة في يناير، وبقية تحصيلات الشهر من ' + zcSrcN('jan') + '.'].concat(oT ? ['Odoo لا يُضاف: يحوي نفس تحصيلات الميزان بمبلغين مجملين مجموعهما ' + fm(oT) + '، أي أقل من الميزان بـ ' + fm(mT - oT) + '.'] : []).concat(['اضغط أي سطر لرؤية حركاته.']), cols: cj, rows: od, total: tj };
+          }
+          return { title: 'تحصيلات يناير — ' + key0, how: [LJ.length + ' حركة، مجموعها <b>' + fm(sum(LJ, 'v')) + '</b>.'], cols: d0.cols, rows: LJ, total: { d: 'الإجمالي', doc: '', v: sum(LJ, 'v') } };
+        }
+        var sc = /^src\d/.test(kind) ? srcs[+kind.slice(3)] : '', rw = L.filter(function (x) { return ind(x) && (kind === 'all' || (sc ? x.src === sc : kind === 'srj' || kind === 'jan' ? zcSrc(x) === kind : zcKind(x) === kind)); });
         return { title: CT + (sc ? ' — ' + sc : KN[kind] ? ' — ' + KN[kind] : '') + pn, how: [rw.length + ' حركة، مجموعها <b>' + fm(sum(rw, 'v')) + '</b>.'], cols: d0.cols, rows: rw, total: { d: 'الإجمالي', doc: '', v: sum(rw, 'v') } };
       }
       var cols = DRC.mv(true);

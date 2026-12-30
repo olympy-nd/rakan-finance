@@ -9180,6 +9180,11 @@
     /* بطاقات موقف الزهراء: مسار الرصيد، ثم المشتريات والمدفوعات (مع الزهراء) والمبيعات والتحصيلات (مصدر السداد) */
     // نوع حركة التحصيل: نقدي أو مصرفي، و«غير مفصّل» لمبلغ يناير المسجل في Odoo جملةً واحدة
     function zcKind(x) { return x.kind === 'نقدي' ? 'cash' : /بلا تفصيل/.test(x.ed || '') ? 'lump' : 'bank'; }
+    // مصدر حركة التحصيل: طبقة يناير (الميزان إن كانت مفصّلة، وإلا Odoo) أو سراج
+    function zcSrc(x) { return String(x._e).indexOf('990000') === 0 ? 'jan' : 'srj'; }
+    function zcSrcN(s) { return s === 'srj' ? 'سراج' : (((janData() || {}).coll || [])[0] || [])[4] ? 'الميزان' : 'Odoo'; }
+    // أين دخل المبلغ في يناير
+    function zcDest(x) { var e = String(x.ed || ''), w = e.split(' · ')[1] || ''; return zcSrc(x) === 'srj' ? 'سندات قبض سراج بتاريخ يناير' : /· نقدي$/.test(e) ? 'نقدية الخزينة' : /الحاج رشيد/.test(e) ? 'حساب الحاج رشيد' : /ركان|راكان/.test(w) ? (/^بطاقة/.test(w) ? 'بطاقة راكان (المتحد)' : 'مصارف راكان (حوالات)') : /بلا تفصيل|الموجودة في المصارف/.test(e) ? e : 'مصارف الزهراء (حوالات وبطاقات)'; }
     function zvKind(o) { return String(o.via).indexOf('مصرفي') === 0 ? 'bank' : o.via === 'نقدي' ? 'cash' : 'oth'; }
     function zPanelData(p, Z) {
       var t = Z.t, jn = Z.jan, m0 = Z.months[0] || { close: Z.t.close }, split = p.from <= JAN_FROM && p.to > JAN_END, dm = function (d) { return d.slice(8, 10) + '/' + d.slice(5, 7) + '/' + d.slice(0, 4); };
@@ -9200,6 +9205,7 @@
       var op0 = jn ? jn.open : start, adv = jn ? start - jn.open : 0, oth = t.close - start - net + t.pay;
       var eq = [['الرصيد الافتتاحي', op0], ['رصيد حساب السلف', adv], ['صافي المشتريات', net], ['المدفوعات', -t.pay], [jn ? 'إعادة التقييم والقيود الأخرى' : 'قيود أخرى', oth]].filter(function (x, i) { return !i || Math.abs(x[1]) > 0.0005; });
       var cr = [ln('نقدي', 'cash', kd(CR, zcKind, 'cash')), ln('حوالات وبطاقات وصكوك', 'bank', kd(CR, zcKind, 'bank')), ln('نقدية وحوالات غير مفصّلة', 'lump', kd(CR, zcKind, 'lump')), ln('إجمالي التحصيلات', 'all', cT, { b: 1 })];
+      if (split && CR.some(function (x) { return zcSrc(x) === 'jan'; })) ['srj', 'jan'].forEach(function (k) { cr.push(ln('المصدر: ' + zcSrcN(k), k, two(CR, function (x) { return zcSrc(x) === k; }), { sub: 1, dk: { j: 'zq:coll:jsrc', r: 'zq:coll:r:' + k, a: 'zq:coll:a:' + k } })); });
       if (srcs.length > 1) srcs.forEach(function (n, i) { cr.push(ln('منها ' + n, 'src' + i, two(CR, function (x) { return x.src === n; }), { sub: 1 })); });
       var sl = [ln('فواتير البيع', 'all', ss('sales')), ln('المرتجعات', 'all', neg(ss('ret'))), ln('صافي المبيعات', 'all', ss('net'), { b: 1 })];
       if (bA) sl.push(ln('منه للفروع', 'br', [bJ, bA - bJ], { sub: 1 }), ln('منه لعملاء آخرين', 'oth', [sJ.net - bJ, sA.net - bA - sJ.net + bJ], { sub: 1 }));
@@ -9977,7 +9983,7 @@
     /* تفصيل بطاقات الزهراء: zq:القسم:الفترة:النوع — الفترة: m كل الأشهر، j يناير، r باقي الفترة، a الكل، أو YYYY-MM */
     function zqDrill(p, Z, cat, per, kind) {
       var f = p.from, t = p.to; if (per === 'j') t = JAN_END < t ? JAN_END : t; else if (per === 'r') f = '2026-02-01'; else if (/^\d{4}-/.test(per)) { f = per + '-01' > f ? per + '-01' : f; t = monthEnd(per) < t ? monthEnd(per) : t; }
-      var KN = { cash: 'نقدي', bank: 'مصرفي', oth: 'خصومات وتسويات', lump: 'غير مفصّلة' }, CT = { purch: 'مشتريات الزهراء', pay: 'المدفوعات للزهراء', coll: 'التحصيلات', sales: 'المبيعات', acct: 'حساب شركة الزهراء', stock: 'المخزون' }[cat];
+      var key0 = kind, KN = { srj: 'من سراج', jan: 'من ' + zcSrcN('jan'), cash: 'نقدي', bank: 'مصرفي', oth: 'خصومات وتسويات', lump: 'غير مفصّلة' }, CT = { purch: 'مشتريات الزهراء', pay: 'المدفوعات للزهراء', coll: 'التحصيلات', sales: 'المبيعات', acct: 'حساب شركة الزهراء', stock: 'المخزون' }[cat];
       var pn = per === 'm' || per === 'a' ? '' : per === 'j' ? ' — يناير 2026' : per === 'r' ? ' — باقي الفترة' : ' — ' + monthLabel(per), ind = function (x) { return x.d >= f && x.d <= t; };
       var tap = 'اضغط أي شهر لرؤية كل حركاته.';
       if (cat === 'sales') {
@@ -10017,7 +10023,19 @@
           var rm = evMonths(p.from, p.to).map(function (m) { var o = { name: monthLabel(m), cash: 0, bank: 0, lump: 0, v: 0, _dr: 'zq:coll:' + m }; srcs.forEach(function (n, i) { o['s' + i] = 0; }); L.forEach(function (x) { if (x.d.slice(0, 7) !== m) return; o[zcKind(x)] += x.v; o.v += x.v; o['s' + srcs.indexOf(x.src)] += x.v; }); return o; });
           var tm = sumRow(rm, cm); tm.name = 'الإجمالي'; return { title: 'التحصيلات حسب الشهر', how: [tap], cols: cm, rows: rm, total: tm };
         }
-        var sc = /^src\d/.test(kind) ? srcs[+kind.slice(3)] : '', rw = L.filter(function (x) { return ind(x) && (kind === 'all' || (sc ? x.src === sc : zcKind(x) === kind)); });
+        if (per === 'jsrc' || per === 'jd') {
+          var LJ = L.filter(function (x) { return x.d <= JAN_END; });
+          if (per === 'jd') LJ = LJ.filter(function (x) { return zcDest(x) === key0; });
+          else {
+            var gd = {}, od = []; LJ.forEach(function (x) { var n = zcDest(x); if (!gd[n]) { gd[n] = { src: zcSrcN(zcSrc(x)), name: n, n: 0, cash: 0, bank: 0, v: 0, _dr: 'zq:coll:jd:' + n, _s: zcSrc(x) }; od.push(gd[n]); } gd[n].n++; gd[n].v += x.v; gd[n][zcKind(x) === 'cash' ? 'cash' : 'bank'] += x.v; });
+            od.sort(function (a, b) { return a._s !== b._s ? (a._s === 'srj' ? -1 : 1) : b.v - a.v; });
+            var cj = [C('src', 'المصدر'), C('name', 'أين دخل المبلغ', 'long'), C('n', 'الحركات', 'int'), C('cash', 'نقدي', 'money'), C('bank', 'حوالات وبطاقات وصكوك', 'money'), C('v', 'المبلغ', 'money')], tj = sumRow(od, cj); tj.src = 'الإجمالي'; tj.name = '';
+            var oT = sum((janData() || {}).collO || [], function (q) { return q[0]; }), mT = sum(od.filter(function (x) { return x._s === 'jan'; }), 'v'), sT = tj.v - mT;
+            return { title: 'تحصيلات يناير 2026 حسب المصدر', how: ['سراج ' + fm(sT) + ' + ' + zcSrcN('jan') + ' ' + fm(mT) + ' = <b>' + fm(tj.v) + '</b>. سراج بدأ العمل في 31/01، وفيه سندات قليلة مؤرخة في يناير، وبقية تحصيلات الشهر من ' + zcSrcN('jan') + '.'].concat(oT ? ['Odoo لا يُضاف: يحوي نفس تحصيلات الميزان بمبلغين مجملين مجموعهما ' + fm(oT) + '، أي أقل من الميزان بـ ' + fm(mT - oT) + '.'] : []).concat(['اضغط أي سطر لرؤية حركاته.']), cols: cj, rows: od, total: tj };
+          }
+          return { title: 'تحصيلات يناير — ' + key0, how: [LJ.length + ' حركة، مجموعها <b>' + fm(sum(LJ, 'v')) + '</b>.'], cols: d0.cols, rows: LJ, total: { d: 'الإجمالي', doc: '', v: sum(LJ, 'v') } };
+        }
+        var sc = /^src\d/.test(kind) ? srcs[+kind.slice(3)] : '', rw = L.filter(function (x) { return ind(x) && (kind === 'all' || (sc ? x.src === sc : kind === 'srj' || kind === 'jan' ? zcSrc(x) === kind : zcKind(x) === kind)); });
         return { title: CT + (sc ? ' — ' + sc : KN[kind] ? ' — ' + KN[kind] : '') + pn, how: [rw.length + ' حركة، مجموعها <b>' + fm(sum(rw, 'v')) + '</b>.'], cols: d0.cols, rows: rw, total: { d: 'الإجمالي', doc: '', v: sum(rw, 'v') } };
       }
       var cols = DRC.mv(true);
@@ -10585,7 +10603,7 @@
       for (i = 1; i <= d.cp; i++) { x = (S0['__evjc' + i] || {}).def; if (!x || !x.R) { ok = false; break; } x.R.forEach(function (q) { L.push([q[0], z, q[1], [x.D[q[6]], x.D[q[7]], q[8]].filter(Boolean).join(' · '), q[2] ? 'cash' : 'bank', ('0' + q[3]).slice(-2), x.D[q[4]] + q[5]]); }); }
       if (ok && Math.abs(sum(L, function (q) { return q[0]; }) - d.ct) > 0.005) ok = false;
       if (!ok && window.console) console.warn('تفصيل تحصيلات يناير غير مكتمل، استُعملت المبالغ المجملة');
-      JAN_MEMO = { s: S0, d: d, o: ok ? Object.assign({}, d, { coll: L }) : d }; return JAN_MEMO.o;
+      JAN_MEMO = { s: S0, d: d, o: ok ? Object.assign({}, d, { coll: L, collO: d.coll }) : d }; return JAN_MEMO.o;
     }
     CF_CLS.janx = ['op', 'تحصيلات يناير بلا تفصيل في Odoo', 'نقدية وبطاقات وتحويلات الزهراء وتاجوراء: سُجّلت في Odoo بمبلغ واحد، فتُحسب تحصيلاً ثم يُخرج منها هنا ما لم تُعرف وجهته (بعد الدفعات النقدية للزهراء)'];
     CF_ORDER.splice(CF_ORDER.indexOf('custr') + 1, 0, 'janx');
