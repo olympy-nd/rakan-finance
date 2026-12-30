@@ -157,8 +157,8 @@
       var tap = 'اضغط أي شهر لرؤية كل حركاته.';
       // كل حركات بند من البطاقة في فترة، ومعها عمود المصدر
       if (per === 'li') {
-        var lp = kind.split('|'), lj = lp[0] === 'j', lr = lp[0] === 'r', LL = zSrcItems(p, Z, cat).filter(function (x) { return x.d && x.it === lp[1] && (!lj || x.d <= JAN_END) && (!lr || x.d > JAN_END); }), rL = zqList(LL, cat);
-        return { title: CT + ' — ' + lp[1] + (lj ? ' — يناير 2026' : lr ? ' — باقي الفترة' : ''), how: [rL.length + ' حركة، مجموعها <b>' + fm(sum(rL, 'v')) + '</b>.'], cols: zqCols(cat, true), rows: rL, total: { d: 'الإجمالي', doc: '', v: sum(rL, 'v') } };
+        var lp = kind.split('|'), lj = lp[0] === 'j', lr = lp[0] === 'r', LL = zSrcItems(p, Z, cat).filter(function (x) { return x.d && x.it === lp[1] && (!lp[2] || x.s === lp[2]) && (!lj || x.d <= JAN_END) && (!lr || x.d > JAN_END); }), rL = zqList(LL, cat);
+        return { title: CT + ' — ' + lp[1] + (lp[2] ? ' (' + ZSRC[lp[2]] + ')' : '') + (lj ? ' — يناير 2026' : lr ? ' — باقي الفترة' : ''), how: [rL.length + ' حركة، مجموعها <b>' + fm(sum(rL, 'v')) + '</b>.'], cols: zqCols(cat, true), rows: rL, total: { d: 'الإجمالي', doc: '', v: sum(rL, 'v') } };
       }
       if (per === 'src' || per === 'sd' || per === 'si') {
         var LI = zSrcItems(p, Z, cat), G = {}, O = [], sp = p.from <= JAN_FROM && p.to > JAN_END;
@@ -168,7 +168,7 @@
           var g1 = O[+kind], rI = zqList(g1.L, cat);
           return { title: CT + ' — ' + g1.name + ' (المصدر: ' + g1.src + ')', how: [rI.length + ' حركة، مجموعها <b>' + fm(sum(rI, 'v')) + '</b>.'], cols: zqCols(cat), rows: rI, total: { d: 'الإجمالي', doc: '', v: sum(rI, 'v') } };
         }
-        O.forEach(function (g, i) { g.ix = i; }); var sN = per === 'si' ? kind.split('+') : null; if (sN) O = O.filter(function (g) { return sN.indexOf(g.name) >= 0; });
+        O.forEach(function (g, i) { g.ix = i; }); var sP = per === 'si' ? kind.split('|') : [], sN = sP[0] ? sP[0].split('+') : null; if (sN) O = O.filter(function (g) { return sN.indexOf(g.name) >= 0 && (!Z.jan || !sP[1] || g.name === 'فرق افتتاحي سراج عن Odoo' || (g.s === 'srj') === (sP[1] === 'srj')); });
         var rG = O.map(function (g) { return { src: g.src, name: g.name, n: g.L.length || '', j: g.j, r: g.r, v: g.v, _dr: g.L.length ? 'zq:' + cat + ':sd:' + g.ix : undefined }; });
         var cG = [C('src', 'المصدر'), C('name', 'البند', 'long'), C('n', 'الحركات', 'int')].concat(sp ? [C('j', 'يناير', 'money'), C('r', 'باقي الفترة', 'money')] : [], [C('v', 'المبلغ', 'money')]), tG = sumRow(rG, cG); tG.src = 'الإجمالي'; tG.name = '';
         var hs = so.map(function (s) { var m = O.filter(function (g) { return g.s === s; }); return m.length ? ZSRC[s] + ' ' + fm(sum(m, 'v')) : ''; }).filter(Boolean), bl = cat === 'acct' || cat === 'stock';
@@ -223,8 +223,9 @@
           }
           return { title: 'تحصيلات يناير — ' + key0, how: [LJ.length + ' حركة، مجموعها <b>' + fm(sum(LJ, 'v')) + '</b>.'], cols: d0.cols, rows: LJ, total: { d: 'الإجمالي', doc: '', v: sum(LJ, 'v') } };
         }
-        var sc = /^src\d/.test(kind) ? srcs[+kind.slice(3)] : '', rw = L.filter(function (x) { return ind(x) && (kind === 'all' || (sc ? x.src === sc : kind === 'srj' || kind === 'jan' ? zcSrc(x) === kind : zcKind(x) === kind)); });
-        return { title: CT + (sc ? ' — ' + sc : KN[kind] ? ' — ' + KN[kind] : '') + pn, how: [rw.length + ' حركة، مجموعها <b>' + fm(sum(rw, 'v')) + '</b>.'], cols: d0.cols, rows: rw, total: { d: 'الإجمالي', doc: '', v: sum(rw, 'v') } };
+        var kk = kind.split('+'), ks0 = kk[1] || ''; kind = kk[0];
+        var sc = /^src\d/.test(kind) ? srcs[+kind.slice(3)] : '', rw = L.filter(function (x) { return ind(x) && (!ks0 || zcSrc(x) === ks0) && (kind === 'all' || (sc ? x.src === sc : kind === 'srj' || kind === 'jan' ? zcSrc(x) === kind : zcKind(x) === kind)); });
+        return { title: CT + (sc ? ' — ' + sc : KN[kind] ? ' — ' + KN[kind] : '') + (ks0 ? ' (' + (ks0 === 'srj' ? ZSRC.srj : zcSrcN('jan')) + ')' : '') + pn, how: [rw.length + ' حركة، مجموعها <b>' + fm(sum(rw, 'v')) + '</b>.'], cols: d0.cols, rows: rw, total: { d: 'الإجمالي', doc: '', v: sum(rw, 'v') } };
       }
       var cols = DRC.mv(true);
       if (per === 'm') {

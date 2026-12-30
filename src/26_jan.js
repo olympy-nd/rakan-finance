@@ -78,7 +78,7 @@
       F.janOn = true; useBr('');
       try { return fn(); } finally { F.janOn = false; useBr(''); }
     }
-    var JAN_NOTE = 'يناير 2026 من Odoo، ومن 31/01 وما بعده من سراج';
+    var JAN_NOTE = 'يناير 2026 من Odoo / الميزان، ومن 31/01 وما بعده من سراج';
     function janWrap() {
       Object.keys(R).forEach(function (k) {
         var r = R[k]; if (r.cat !== 'eval' || r._jan) return; r._jan = 1;
@@ -87,7 +87,7 @@
           var on = !F.janOn && janFor(p), res = withJan(p, function () { return run.call(r, p); });
           if (on && res && !res.empty) {
             res.note = JAN_NOTE + (k === 'zahra_position' && (janData() || {}).zpay ? ' · رصيد الزهراء في 31/12/2025 ودفعات يناير وتقييم المخزون من كشف حسابها في الميزان' : '') + ((((janData() || {}).coll || [])[0] || [])[4] ? ' · تحصيلات يناير مفصّلة من الميزان' : '') + (res.note ? ' · ' + res.note : '');
-            if (res.printDoc) { var pd = res.printDoc; res.printDoc = function () { var h = withJan(p, pd); return h.replace('المصدر: منظومة سراج', 'المصدر: منظومة سراج، ويناير 2026 من Odoo'); }; }
+            if (res.printDoc) { var pd = res.printDoc; res.printDoc = function () { var h = withJan(p, pd); return h.replace('المصدر: منظومة سراج', 'المصدر: منظومة سراج، ويناير 2026 من Odoo / الميزان'); }; }
           }
           return res;
         };
