@@ -172,7 +172,7 @@
         var c2 = [C('d', 'التاريخ'), C('bank', 'المصرف'), C('note', 'البيان', 'long'), C('v', 'المبلغ', 'money')], r2 = L.map(function (x) { return { d: x.d, bank: x.bank || '', note: (x.k === 'zbr' ? 'تحصيل الفرع في مصرف الزهراء' : 'مدفوعات للزهراء') + (x.note ? ' — ' + x.note : ''), v: Number(x.v) }; });
         return { title: key === 'z:rcp' ? 'دفعات للزهراء غير مسجلة في الدفاتر' : 'حركات معلقة لدى الزهراء لم تُخفَّض بها المديونية بعد', how: ['من الإعدادات ← تقييم النشاط والتسويات: مدفوعات ظاهرة في المصارف، وتحصيلات الفرع المودعة في مصارف الزهراء (تخفّض أيضاً دين الفرع للإدارة).', 'الرصيد بعد التسوية = رصيد الدفاتر ' + fm(t.close) + ' − ' + fm(Z.rc) + ' = ' + fm(Z.adj) + '.'], cols: c2, rows: r2, total: { d: 'الإجمالي', v: sum(r2, 'v') } };
       } else {
-        var sign = -1, open = key === 'z:open', b = drBal(Z.ids, p.from, p.to, sign);
+        var sign = -1, open = key === 'z:open', b = noJan(function () { return drBal(Z.ids, p.from, p.to, sign); });
         if (open) b.rows.forEach(function (r) { r.close = r.open; r.ch = ''; });
         return { title: open ? 'رصيد الزهراء أول المدة' : 'رصيد الزهراء حسب الدفاتر', how: ['رصيد كل حساب من حسابي الزهراء كما في الدفاتر. الموجب مستحق للزهراء على الشركة.', open ? 'رصيد أول المدة ' + fm(t.open) + (Math.abs(t.opn) > 0.0005 ? '، ثم قُيِّدت أرصدة افتتاحية داخل الفترة بـ ' + fm(t.opn) : '') + '.' : 'الرصيد = ' + fm(t.open + t.opn) + ' + ' + fm(t.purch) + ' + ' + fm(t.othC) + ' − ' + fm(t.ret) + ' − ' + fm(t.pay) + ' − ' + fm(t.othD) + ' = ' + fm(t.close) + '.'], cols: b.cols, rows: b.rows, total: b.total };
       }

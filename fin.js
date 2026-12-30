@@ -9137,7 +9137,9 @@
       } };
 
     /* ---------- موقف الشركة تجاه شركة الزهراء ---------- */
-    function zData(from, to) {
+    // موقف الزهراء يبدأ من الرصيد الافتتاحي في سراج (31/01/2026) ومشتريات يناير داخلة فيه، فلا تُستعمل طبقة Odoo هنا
+    function zData(from, to) { return noJan(function () { return zData0(from, to); }); }
+    function zData0(from, to) {
       var ids = zahraIds(), root = payDefAcc(), D = { ids: ids, root: root, acc: {}, m: {}, L: { opn: [], purch: [], othC: [], ret: [], othD: [] } };
       var it = function (k, l, v) { D.L[k].push({ e: l.e, d: l.d, no: l.no, btn: l.btn || '', a: l.a, v: v, ed: l.ld || l.ed || '' }); };
       if (!ids.length) return D;
@@ -9234,7 +9236,7 @@
       // الفروع كعملاء: نصيب كل فرع من المبيعات والتحصيل والمديونية
       o.brs = brList().map(function (b) { var bs = salesStats(from, to, { acc: b.codes }), bi0 = {}; b.ids.forEach(function (x) { bi0[x] = 1; }); var g = { inn: sum(o.cf.L.filter(function (q) { return bi0[q.a]; }), 'v'), out: 0 }; return { n: b.n, k: b.k, ids: b.ids, codes: b.codes, sales: bs.net, profit: bs.profit, coll: g.inn - g.out, open: balance(b.ids, null, d0).close, close: balance(b.ids, null, to).close, tk: tkBal(b.ids, tk.d) }; });
       o.brOn = o.brs.length > 0; o.brSales = sum(o.brs, 'sales'); o.brClose = sum(o.brs, 'close'); o.brOpen = sum(o.brs, 'open'); o.brTk = sum(o.brs, 'tk');
-      o.Z = zData(from, to);
+      o.Z = zData(from, to); if (F.janOn && o.Z.t) o.zOpen = o.Z.t.open + o.Z.t.opn;
       o.rc = { coll: rcSum(from, to, 'coll'), zahra: rcSum(from, to, 'zahra'), exp: rcSum(from, to, 'exp'), oin: rcSum(from, to, 'oin'), oout: rcSum(from, to, 'oout'), zbr: rcSum(from, to, 'zbr') };
       o.days = Math.max(1, Math.round((d2t(to) - d2t(from)) / 864e5) + 1);
       o.months = evMonths(from, to).map(function (m) {
@@ -9895,7 +9897,7 @@
         var c2 = [C('d', 'التاريخ'), C('bank', 'المصرف'), C('note', 'البيان', 'long'), C('v', 'المبلغ', 'money')], r2 = L.map(function (x) { return { d: x.d, bank: x.bank || '', note: (x.k === 'zbr' ? 'تحصيل الفرع في مصرف الزهراء' : 'مدفوعات للزهراء') + (x.note ? ' — ' + x.note : ''), v: Number(x.v) }; });
         return { title: key === 'z:rcp' ? 'دفعات للزهراء غير مسجلة في الدفاتر' : 'حركات معلقة لدى الزهراء لم تُخفَّض بها المديونية بعد', how: ['من الإعدادات ← تقييم النشاط والتسويات: مدفوعات ظاهرة في المصارف، وتحصيلات الفرع المودعة في مصارف الزهراء (تخفّض أيضاً دين الفرع للإدارة).', 'الرصيد بعد التسوية = رصيد الدفاتر ' + fm(t.close) + ' − ' + fm(Z.rc) + ' = ' + fm(Z.adj) + '.'], cols: c2, rows: r2, total: { d: 'الإجمالي', v: sum(r2, 'v') } };
       } else {
-        var sign = -1, open = key === 'z:open', b = drBal(Z.ids, p.from, p.to, sign);
+        var sign = -1, open = key === 'z:open', b = noJan(function () { return drBal(Z.ids, p.from, p.to, sign); });
         if (open) b.rows.forEach(function (r) { r.close = r.open; r.ch = ''; });
         return { title: open ? 'رصيد الزهراء أول المدة' : 'رصيد الزهراء حسب الدفاتر', how: ['رصيد كل حساب من حسابي الزهراء كما في الدفاتر. الموجب مستحق للزهراء على الشركة.', open ? 'رصيد أول المدة ' + fm(t.open) + (Math.abs(t.opn) > 0.0005 ? '، ثم قُيِّدت أرصدة افتتاحية داخل الفترة بـ ' + fm(t.opn) : '') + '.' : 'الرصيد = ' + fm(t.open + t.opn) + ' + ' + fm(t.purch) + ' + ' + fm(t.othC) + ' − ' + fm(t.ret) + ' − ' + fm(t.pay) + ' − ' + fm(t.othD) + ' = ' + fm(t.close) + '.'], cols: b.cols, rows: b.rows, total: b.total };
       }
@@ -10459,6 +10461,12 @@
       F.janOn = true; useBr('');
       try { return fn(); } finally { F.janOn = false; useBr(''); }
     }
+    // العكس: تنفيذ حساب ببيانات سراج وحدها داخل تقرير يشمل يناير من Odoo
+    function noJan(fn) {
+      if (!F.janOn) return fn();
+      F.janOn = false; useBr('');
+      try { return fn(); } finally { F.janOn = true; useBr(''); }
+    }
     var JAN_NOTE = 'يناير 2026 من Odoo، ومن 31/01 وما بعده من سراج';
     function janWrap() {
       Object.keys(R).forEach(function (k) {
@@ -10467,7 +10475,7 @@
         r.run = function (p) {
           var on = !F.janOn && janFor(p), res = withJan(p, function () { return run.call(r, p); });
           if (on && res && !res.empty) {
-            res.note = JAN_NOTE + (res.note ? ' · ' + res.note : '');
+            res.note = (k === 'zahra_position' ? 'الرصيد الافتتاحي في 31/01/2026 من سراج، ومشتريات يناير داخلة فيه؛ وتحصيلات يناير من Odoo' : JAN_NOTE) + (res.note ? ' · ' + res.note : '');
             if (res.printDoc) { var pd = res.printDoc; res.printDoc = function () { var h = withJan(p, pd); return h.replace('المصدر: منظومة سراج', 'المصدر: منظومة سراج، ويناير 2026 من Odoo'); }; }
           }
           return res;

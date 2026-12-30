@@ -421,7 +421,9 @@
       } };
 
     /* ---------- موقف الشركة تجاه شركة الزهراء ---------- */
-    function zData(from, to) {
+    // موقف الزهراء يبدأ من الرصيد الافتتاحي في سراج (31/01/2026) ومشتريات يناير داخلة فيه، فلا تُستعمل طبقة Odoo هنا
+    function zData(from, to) { return noJan(function () { return zData0(from, to); }); }
+    function zData0(from, to) {
       var ids = zahraIds(), root = payDefAcc(), D = { ids: ids, root: root, acc: {}, m: {}, L: { opn: [], purch: [], othC: [], ret: [], othD: [] } };
       var it = function (k, l, v) { D.L[k].push({ e: l.e, d: l.d, no: l.no, btn: l.btn || '', a: l.a, v: v, ed: l.ld || l.ed || '' }); };
       if (!ids.length) return D;
@@ -518,7 +520,7 @@
       // الفروع كعملاء: نصيب كل فرع من المبيعات والتحصيل والمديونية
       o.brs = brList().map(function (b) { var bs = salesStats(from, to, { acc: b.codes }), bi0 = {}; b.ids.forEach(function (x) { bi0[x] = 1; }); var g = { inn: sum(o.cf.L.filter(function (q) { return bi0[q.a]; }), 'v'), out: 0 }; return { n: b.n, k: b.k, ids: b.ids, codes: b.codes, sales: bs.net, profit: bs.profit, coll: g.inn - g.out, open: balance(b.ids, null, d0).close, close: balance(b.ids, null, to).close, tk: tkBal(b.ids, tk.d) }; });
       o.brOn = o.brs.length > 0; o.brSales = sum(o.brs, 'sales'); o.brClose = sum(o.brs, 'close'); o.brOpen = sum(o.brs, 'open'); o.brTk = sum(o.brs, 'tk');
-      o.Z = zData(from, to);
+      o.Z = zData(from, to); if (F.janOn && o.Z.t) o.zOpen = o.Z.t.open + o.Z.t.opn;
       o.rc = { coll: rcSum(from, to, 'coll'), zahra: rcSum(from, to, 'zahra'), exp: rcSum(from, to, 'exp'), oin: rcSum(from, to, 'oin'), oout: rcSum(from, to, 'oout'), zbr: rcSum(from, to, 'zbr') };
       o.days = Math.max(1, Math.round((d2t(to) - d2t(from)) / 864e5) + 1);
       o.months = evMonths(from, to).map(function (m) {
