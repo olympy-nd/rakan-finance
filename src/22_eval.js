@@ -435,7 +435,7 @@
         (F.D.byAcc[id] || []).forEach(function (l) {
           if (l.d < from || l.d > to) return;
           var m = mo(l.d);
-          if (l.bt === '11') { var v0 = l.cr - l.dr; A.opn += v0; t.opn += v0; m.opn += v0; it('opn', l, v0); return; }
+          if (l.bt === '11' && !l.rv) { var v0 = l.cr - l.dr; A.opn += v0; t.opn += v0; m.opn += v0; it('opn', l, v0); return; }
           if (l.cr > 0.0005) { if (l.bt === '9') { A.purch += l.cr; t.purch += l.cr; m.purch += l.cr; it('purch', l, l.cr); } else { A.othC += l.cr; t.othC += l.cr; m.othC += l.cr; it('othC', l, l.cr); } }
           if (l.dr > 0.0005) { if (l.bt === '4') { A.ret += l.dr; t.ret += l.dr; m.ret += l.dr; it('ret', l, l.dr); } else { dE[l.e] = (dE[l.e] || 0) + l.dr; (dE._l = dE._l || {})[l.e] = l; } }
         });
@@ -449,8 +449,8 @@
         // قيد إقفال طبقة Odoo والقيد الافتتاحي في سراج متعاكسان: لا يظهران في التفاصيل. وتُفصل حركة يناير لعرضها خطوة خطوة
         ids.forEach(function (id) { if (Math.abs(D.acc[id].opn) < 0.005) { D.L.opn = D.L.opn.filter(function (o) { return o.a !== id; }); } });
         var oj = {}; ids.forEach(function (id) { (F.D.byAcc[id] || []).forEach(function (l) { if (l.oj) oj[l.e] = 1; }); });
-        var jp = D.L.purch.filter(function (o) { return oj[o.e]; }), jr = D.L.ret.filter(function (o) { return oj[o.e]; });
-        if (from <= JAN_FROM && to >= JAN_END && jp.length) { D.oj = oj; D.jan = { open: t.open, purch: sum(jp, 'v'), ret: sum(jr, 'v'), n: jp.length, nr: jr.length }; D.jan.net = D.jan.purch - D.jan.ret; D.jan.close = D.jan.open + D.jan.net; }
+        var jf = function (o) { return oj[o.e]; }, jp = D.L.purch.filter(jf), jr = D.L.ret.filter(jf);
+        if (from <= JAN_FROM && to >= JAN_END && jp.length) { D.oj = oj; D.jan = { open: t.open, purch: sum(jp, 'v'), ret: sum(jr, 'v'), rev: sum(D.L.othC.filter(jf), 'v'), pay: sum(P.filter(jf), 'v'), n: jp.length, nr: jr.length, src: (((janData() || {}).open || []).filter(function (o) { return o[2]; })[0] || [])[2] || 'Odoo' }; D.jan.net = D.jan.purch - D.jan.ret; D.jan.close = D.jan.open + D.jan.net + D.jan.rev - D.jan.pay; }
       }
       t.close = t.open + t.opn + t.purch - t.ret - t.pay + t.othC - t.othD;
       Object.keys(D.acc).forEach(function (id) { var A = D.acc[id]; A.close = A.open + A.opn + A.purch - A.ret - A.pay + A.othC - A.othD; });
@@ -495,15 +495,19 @@
           { name: 'الرصيد المستحق للزهراء حسب الدفاتر', v: t.close, _b: true, _hl: true, _dr: 'z:close' }
         ].filter(function (r) { return r._b || Math.abs(r.v) > 0.0005; });
         if (Z.jan) rows3 = [
-          { name: 'الرصيد الافتتاحي في 31/12/2025 (Odoo)', v: Z.jan.open, _b: true, _dr: 'z:open' },
+          { name: 'الرصيد الافتتاحي في 31/12/2025 (' + Z.jan.src + ')', v: Z.jan.open, _b: true, _dr: 'z:open' },
           { name: 'يُضاف: مشتريات يناير (Odoo)', v: Z.jan.purch, _lvl: 1, _dr: 'z:jp' },
           { name: 'يُطرح: مرتجعات يناير (Odoo)', v: -Z.jan.ret, _lvl: 1, _dr: 'z:jr' },
           { name: 'صافي مشتريات يناير', v: Z.jan.net, _lvl: 2, _sub: true, _dr: 'z:jn' },
-          { name: 'الرصيد في 31/01/2026 (الافتتاحي في سراج)', v: Z.jan.close, _b: true, _hl: true, _dr: 'z:jn' }
-        ].concat(rows3.slice(1).map(function (r) {
+          { name: 'يُضاف: تقييم المخزون بالسعر الجديد (الميزان)', v: Z.jan.rev, _lvl: 1, _dr: 'z:jc' },
+          { name: 'يُطرح: مدفوعات يناير (الميزان)', v: -Z.jan.pay, _lvl: 1, _dr: 'z:jy' },
+          { name: 'الرصيد في 31/01/2026 (الافتتاحي في سراج)', v: Z.jan.close, _b: true, _hl: true, _dr: 'z:ja' }
+        ].filter(function (r) { return r._b || Math.abs(r.v) > 0.0005; }).concat(rows3.slice(1).map(function (r) {
           if (r._dr === 'z:opn') return Object.assign({}, r, { name: 'يُضاف: الرصيد الافتتاحي لحساب السلف' });
           if (r._dr === 'z:purch') return Object.assign({}, r, { name: 'يُضاف: فواتير الشراء من فبراير', v: t.purch - Z.jan.purch, _dr: 'z:p2' });
           if (r._dr === 'z:ret') return Object.assign({}, r, { name: 'يُطرح: مرتجعات الشراء من فبراير', v: -(t.ret - Z.jan.ret), _dr: 'z:r2' });
+          if (r._dr === 'z:othC') return Object.assign({}, r, { v: t.othC - Z.jan.rev, _dr: 'z:c2' });
+          if (r._dr === 'z:pay') return Object.assign({}, r, { name: 'يُطرح: المدفوعات من فبراير (سند دفع وسند قيد والصندوق)', v: -(t.pay - Z.jan.pay), _dr: 'z:y2' });
           return r;
         }).filter(function (r) { return r._b || Math.abs(r.v) > 0.0005; }));
         var oi = rows3.map(function (r) { return r._dr; }).indexOf('z:opn');

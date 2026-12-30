@@ -9151,7 +9151,7 @@
         (F.D.byAcc[id] || []).forEach(function (l) {
           if (l.d < from || l.d > to) return;
           var m = mo(l.d);
-          if (l.bt === '11') { var v0 = l.cr - l.dr; A.opn += v0; t.opn += v0; m.opn += v0; it('opn', l, v0); return; }
+          if (l.bt === '11' && !l.rv) { var v0 = l.cr - l.dr; A.opn += v0; t.opn += v0; m.opn += v0; it('opn', l, v0); return; }
           if (l.cr > 0.0005) { if (l.bt === '9') { A.purch += l.cr; t.purch += l.cr; m.purch += l.cr; it('purch', l, l.cr); } else { A.othC += l.cr; t.othC += l.cr; m.othC += l.cr; it('othC', l, l.cr); } }
           if (l.dr > 0.0005) { if (l.bt === '4') { A.ret += l.dr; t.ret += l.dr; m.ret += l.dr; it('ret', l, l.dr); } else { dE[l.e] = (dE[l.e] || 0) + l.dr; (dE._l = dE._l || {})[l.e] = l; } }
         });
@@ -9165,8 +9165,8 @@
         // قيد إقفال طبقة Odoo والقيد الافتتاحي في سراج متعاكسان: لا يظهران في التفاصيل. وتُفصل حركة يناير لعرضها خطوة خطوة
         ids.forEach(function (id) { if (Math.abs(D.acc[id].opn) < 0.005) { D.L.opn = D.L.opn.filter(function (o) { return o.a !== id; }); } });
         var oj = {}; ids.forEach(function (id) { (F.D.byAcc[id] || []).forEach(function (l) { if (l.oj) oj[l.e] = 1; }); });
-        var jp = D.L.purch.filter(function (o) { return oj[o.e]; }), jr = D.L.ret.filter(function (o) { return oj[o.e]; });
-        if (from <= JAN_FROM && to >= JAN_END && jp.length) { D.oj = oj; D.jan = { open: t.open, purch: sum(jp, 'v'), ret: sum(jr, 'v'), n: jp.length, nr: jr.length }; D.jan.net = D.jan.purch - D.jan.ret; D.jan.close = D.jan.open + D.jan.net; }
+        var jf = function (o) { return oj[o.e]; }, jp = D.L.purch.filter(jf), jr = D.L.ret.filter(jf);
+        if (from <= JAN_FROM && to >= JAN_END && jp.length) { D.oj = oj; D.jan = { open: t.open, purch: sum(jp, 'v'), ret: sum(jr, 'v'), rev: sum(D.L.othC.filter(jf), 'v'), pay: sum(P.filter(jf), 'v'), n: jp.length, nr: jr.length, src: (((janData() || {}).open || []).filter(function (o) { return o[2]; })[0] || [])[2] || 'Odoo' }; D.jan.net = D.jan.purch - D.jan.ret; D.jan.close = D.jan.open + D.jan.net + D.jan.rev - D.jan.pay; }
       }
       t.close = t.open + t.opn + t.purch - t.ret - t.pay + t.othC - t.othD;
       Object.keys(D.acc).forEach(function (id) { var A = D.acc[id]; A.close = A.open + A.opn + A.purch - A.ret - A.pay + A.othC - A.othD; });
@@ -9211,15 +9211,19 @@
           { name: 'الرصيد المستحق للزهراء حسب الدفاتر', v: t.close, _b: true, _hl: true, _dr: 'z:close' }
         ].filter(function (r) { return r._b || Math.abs(r.v) > 0.0005; });
         if (Z.jan) rows3 = [
-          { name: 'الرصيد الافتتاحي في 31/12/2025 (Odoo)', v: Z.jan.open, _b: true, _dr: 'z:open' },
+          { name: 'الرصيد الافتتاحي في 31/12/2025 (' + Z.jan.src + ')', v: Z.jan.open, _b: true, _dr: 'z:open' },
           { name: 'يُضاف: مشتريات يناير (Odoo)', v: Z.jan.purch, _lvl: 1, _dr: 'z:jp' },
           { name: 'يُطرح: مرتجعات يناير (Odoo)', v: -Z.jan.ret, _lvl: 1, _dr: 'z:jr' },
           { name: 'صافي مشتريات يناير', v: Z.jan.net, _lvl: 2, _sub: true, _dr: 'z:jn' },
-          { name: 'الرصيد في 31/01/2026 (الافتتاحي في سراج)', v: Z.jan.close, _b: true, _hl: true, _dr: 'z:jn' }
-        ].concat(rows3.slice(1).map(function (r) {
+          { name: 'يُضاف: تقييم المخزون بالسعر الجديد (الميزان)', v: Z.jan.rev, _lvl: 1, _dr: 'z:jc' },
+          { name: 'يُطرح: مدفوعات يناير (الميزان)', v: -Z.jan.pay, _lvl: 1, _dr: 'z:jy' },
+          { name: 'الرصيد في 31/01/2026 (الافتتاحي في سراج)', v: Z.jan.close, _b: true, _hl: true, _dr: 'z:ja' }
+        ].filter(function (r) { return r._b || Math.abs(r.v) > 0.0005; }).concat(rows3.slice(1).map(function (r) {
           if (r._dr === 'z:opn') return Object.assign({}, r, { name: 'يُضاف: الرصيد الافتتاحي لحساب السلف' });
           if (r._dr === 'z:purch') return Object.assign({}, r, { name: 'يُضاف: فواتير الشراء من فبراير', v: t.purch - Z.jan.purch, _dr: 'z:p2' });
           if (r._dr === 'z:ret') return Object.assign({}, r, { name: 'يُطرح: مرتجعات الشراء من فبراير', v: -(t.ret - Z.jan.ret), _dr: 'z:r2' });
+          if (r._dr === 'z:othC') return Object.assign({}, r, { v: t.othC - Z.jan.rev, _dr: 'z:c2' });
+          if (r._dr === 'z:pay') return Object.assign({}, r, { name: 'يُطرح: المدفوعات من فبراير (سند دفع وسند قيد والصندوق)', v: -(t.pay - Z.jan.pay), _dr: 'z:y2' });
           return r;
         }).filter(function (r) { return r._b || Math.abs(r.v) > 0.0005; }));
         var oi = rows3.map(function (r) { return r._dr; }).indexOf('z:opn');
@@ -9626,7 +9630,7 @@
       var t = Z.t, ms = Z.months.filter(function (m) { return m.purch + m.pay + m.ret + m.othC + m.othD + Math.abs(m.opn) > 0.0005; }), net = t.purch - t.ret, cov = pct(t.pay, net), avgP = ms.length ? net / ms.length : 0;
       var start = t.open + t.opn, chg = t.close - start;
       // ملاحق التفاصيل داخل نفس الملف: كل سطر يقفز إلى ملحقه (لا يحتاج المنظومة ولا تسجيل دخول)
-      var AP = p.app === 'yes', apIds = { 'z:opn': 'opn', 'z:purch': 'purch', 'z:othC': 'othC', 'z:ret': 'ret', 'z:pay': 'pay', 'z:othD': 'othD', 'z:off': 'off', 'z:rc': 'rcb', 'z:rcb': 'rcb', 'z:rcp': 'rcp', 'z:close': 'pay', 'z:open': 'opn', 'z:jp': 'purch', 'z:jr': 'ret', 'z:jn': 'purch', 'z:p2': 'purch', 'z:r2': 'ret' };
+      var AP = p.app === 'yes', apIds = { 'z:opn': 'opn', 'z:purch': 'purch', 'z:othC': 'othC', 'z:ret': 'ret', 'z:pay': 'pay', 'z:othD': 'othD', 'z:off': 'off', 'z:rc': 'rcb', 'z:rcb': 'rcb', 'z:rcp': 'rcp', 'z:close': 'pay', 'z:open': 'opn', 'z:jp': 'purch', 'z:jr': 'ret', 'z:jn': 'purch', 'z:jc': 'othC', 'z:c2': 'othC', 'z:jy': 'pay', 'z:y2': 'pay', 'z:ja': 'm-2026-01', 'z:p2': 'purch', 'z:r2': 'ret' };
       var vIdx = {}; Object.keys(Z.via).forEach(function (k, i) { vIdx[k] = i; });
       var L = function (html, key, x) {
         if (!AP) return K.dl(html, 'zahra_position', p, key, x);
@@ -9635,7 +9639,7 @@
       };
       var mrows = Z.months.map(function (m) { var c = pct(m.pay, m.purch - m.ret); return '<tr><td class="pr-lbl">' + L(K.e(monthLabel(m.m)), 'zm:' + m.m) + '</td><td class="m">' + K.money(m.open + m.opn) + '</td><td class="m">' + K.mm(m.purch) + '</td><td class="m">' + K.mm(m.ret) + '</td><td class="m">' + K.mm(m.othC) + '</td><td class="m b">' + K.mm(m.pay) + '</td><td class="m">' + K.mm(m.othD) + '</td><td class="m b">' + K.money(m.close) + '</td><td class="c">' + (m.purch - m.ret > 0.0005 ? K.pc(c) : '—') + '</td></tr>'; });
       var mt = K.table(['الشهر', 'أول الشهر', '(+) المشتريات', '(−) المرتجعات', '(+) دائن آخر', '(−) المدفوعات', '(−) مدين آخر', '(=) آخر الشهر', 'التغطية'], mrows, '<tr><td>الإجمالي</td><td class="m">' + K.money(start) + '</td><td class="m">' + K.money(t.purch) + '</td><td class="m">' + K.money(t.ret) + '</td><td class="m">' + K.money(t.othC) + '</td><td class="m">' + K.money(t.pay) + '</td><td class="m">' + K.money(t.othD) + '</td><td class="m">' + K.money(t.close) + '</td><td class="c">' + K.pc(cov) + '</td></tr>', 'd');
-      var jn = Z.jan, flow = (jn ? [['الرصيد الافتتاحي في 31/12/2025 (Odoo)', jn.open, 'hl', 'z:open'], ['يُضاف: مشتريات يناير (Odoo)', jn.purch, '', 'z:jp'], ['يُطرح: مرتجعات يناير (Odoo)', -jn.ret, '', 'z:jr'], ['الرصيد في 31/01/2026 (الافتتاحي في سراج) — صافي مشتريات يناير ' + K.money(jn.net), jn.close, 'hl', 'z:jn'], ['يُضاف: الرصيد الافتتاحي لحساب السلف', t.opn, '', 'z:opn']] : [['الرصيد المستحق للزهراء أول المدة', start, 'hl', 'z:opn']]).concat([[jn ? 'يُضاف: فواتير الشراء من فبراير' : 'يُضاف: فواتير الشراء', t.purch - (jn ? jn.purch : 0), '', jn ? 'z:p2' : 'z:purch'], ['يُضاف: قيود دائنة أخرى (ما دفعته الزهراء نيابة عن الشركة وغيره)', t.othC, '', 'z:othC'], [jn ? 'يُطرح: مرتجعات الشراء من فبراير' : 'يُطرح: مرتجعات الشراء', -(t.ret - (jn ? jn.ret : 0)), '', jn ? 'z:r2' : 'z:ret'], ['يُطرح: المدفوعات', -t.pay, '', 'z:pay'], ['يُطرح: قيود مدينة أخرى', -t.othD, '', 'z:othD']])
+      var jn = Z.jan, flow = (jn ? [['الرصيد الافتتاحي في 31/12/2025 (' + jn.src + ')', jn.open, 'hl', 'z:open'], ['يُضاف: مشتريات يناير (Odoo)', jn.purch, '', 'z:jp'], ['يُطرح: مرتجعات يناير (Odoo)', -jn.ret, '', 'z:jr'], ['صافي مشتريات يناير (مجموع السطرين السابقين)', jn.net, '', 'z:jn'], ['يُضاف: تقييم المخزون بالسعر الجديد (الميزان)', jn.rev, '', 'z:jc'], ['يُطرح: مدفوعات يناير (الميزان)', -jn.pay, '', 'z:jy'], ['الرصيد في 31/01/2026 (الافتتاحي في سراج)', jn.close, 'hl', 'z:ja'], ['يُضاف: الرصيد الافتتاحي لحساب السلف', t.opn, '', 'z:opn']] : [['الرصيد المستحق للزهراء أول المدة', start, 'hl', 'z:opn']]).concat([[jn ? 'يُضاف: فواتير الشراء من فبراير' : 'يُضاف: فواتير الشراء', t.purch - (jn ? jn.purch : 0), '', jn ? 'z:p2' : 'z:purch'], ['يُضاف: قيود دائنة أخرى (ما دفعته الزهراء نيابة عن الشركة وغيره)', t.othC - (jn ? jn.rev : 0), '', jn ? 'z:c2' : 'z:othC'], [jn ? 'يُطرح: مرتجعات الشراء من فبراير' : 'يُطرح: مرتجعات الشراء', -(t.ret - (jn ? jn.ret : 0)), '', jn ? 'z:r2' : 'z:ret'], [jn ? 'يُطرح: المدفوعات من فبراير' : 'يُطرح: المدفوعات', -(t.pay - (jn ? jn.pay : 0)), '', jn ? 'z:y2' : 'z:pay'], ['يُطرح: قيود مدينة أخرى', -t.othD, '', 'z:othD']])
         .filter(function (r) { return r[2] || Math.abs(r[1]) > 0.0005; }).map(function (r) { return '<tr' + (r[2] ? ' class="hl"' : '') + '><td' + (r[2] ? ' class="pr-lbl"' : '') + '>' + L(K.e(r[0]), r[3]) + '</td><td class="m b">' + K.money(r[1]) + '</td></tr>'; });
       var rcRows = (Math.abs(Z.rcP) > 0.0005 ? '<tr><td>' + L('يُطرح: دفعات للزهراء غير مسجلة في الدفاتر (معلقة في التسوية المصرفية)', 'z:rcp') + '</td><td class="m">' + K.money(-Z.rcP) + '</td></tr>' : '') + (Math.abs(Z.rcB) > 0.0005 ? '<tr><td>' + L('يُطرح: حركات معلقة لدى الزهراء لم تُخفَّض بها المديونية بعد', 'z:rcb') + '</td><td class="m">' + K.money(-Z.rcB) + '</td></tr>' : '');
       var ft = '<tr><td>' + L('الرصيد المستحق للزهراء حسب الدفاتر في ' + K.dmy(p.to), 'z:close') + '</td><td class="m">' + K.money(t.close) + '</td></tr>' + (Math.abs(Z.rc) > 0.0005 ? rcRows + '<tr><td>الرصيد بعد التسوية</td><td class="m">' + K.money(Z.adj) + '</td></tr>' : '');
@@ -9892,11 +9896,11 @@
       var cats = { purch: ['purch', 'فواتير الشراء من الزهراء', 'كل سطر دائن على حسابي الزهراء من نوع «شراء».'], othC: ['othC', 'قيود دائنة أخرى', 'كل سطر دائن على حسابي الزهراء من غير فواتير الشراء: مثل ما دفعته الزهراء نيابة عن الشركة أو تسويات.'],
         ret: ['ret', 'مرتجعات الشراء', 'كل سطر مدين على حسابي الزهراء من نوع «مرتجع شراء».'], othD: ['othD', 'قيود مدينة أخرى', 'مبالغ مدينة لم تُعدّ دفعات: رد قيمة في نفس القيد أو تحويل بين حسابي الزهراء.'], opn: ['opn', 'الأرصدة الافتتاحية المقيدة في الفترة', 'القيود الافتتاحية على حسابي الزهراء.'],
         pay: ['pay', 'المدفوعات للزهراء', PAY_NOTE] };
-      if (Z.jan && k[0] === 'z' && ['jp', 'jr', 'jn', 'p2', 'r2'].indexOf(k[1]) >= 0) {
-        var inJ = k[1].charAt(0) === 'j', cs2 = { jp: ['purch'], jr: ['ret'], jn: ['purch', 'ret'], p2: ['purch'], r2: ['ret'] }[k[1]];
+      if (Z.jan && k[0] === 'z' && ['jp', 'jr', 'jn', 'jc', 'jy', 'ja', 'p2', 'r2', 'c2', 'y2'].indexOf(k[1]) >= 0) {
+        var inJ = k[1].charAt(0) === 'j', cs2 = { jp: ['purch'], jr: ['ret'], jn: ['purch', 'ret'], jc: ['othC'], jy: ['pay'], ja: ['purch', 'ret', 'othC', 'pay'], p2: ['purch'], r2: ['ret'], c2: ['othC'], y2: ['pay'] }[k[1]];
         rows = zRows(Z, cs2, function (o) { return !!Z.oj[o.e] === inJ; });
-        title = { jp: 'مشتريات يناير من الزهراء', jr: 'مرتجعات يناير', jn: 'صافي مشتريات يناير', p2: 'فواتير الشراء من فبراير', r2: 'مرتجعات الشراء من فبراير' }[k[1]];
-        how.push(inJ ? 'فواتير يناير 2026 من Odoo: رصيد 31/12/2025 ' + fm(Z.jan.open) + ' + المشتريات ' + fm(Z.jan.purch) + ' − المرتجعات ' + fm(Z.jan.ret) + ' = ' + fm(Z.jan.close) + '.' : 'من سراج، بعد الرصيد الافتتاحي في 31/01/2026.');
+        title = { jp: 'مشتريات يناير من الزهراء', jr: 'مرتجعات يناير', jn: 'صافي مشتريات يناير', p2: 'فواتير الشراء من فبراير', r2: 'مرتجعات الشراء من فبراير', jc: 'تقييم المخزون في يناير', jy: 'مدفوعات يناير للزهراء', ja: 'حركة الزهراء في يناير حتى 31/01/2026', c2: 'قيود دائنة أخرى من فبراير', y2: 'المدفوعات للزهراء من فبراير' }[k[1]];
+        how.push(inJ ? 'المشتريات والمرتجعات من Odoo، والرصيد والمدفوعات والتقييم من كشف الميزان: رصيد 31/12/2025 ' + fm(Z.jan.open) + ' + المشتريات ' + fm(Z.jan.purch) + ' − المرتجعات ' + fm(Z.jan.ret) + ' + تقييم المخزون ' + fm(Z.jan.rev) + ' − المدفوعات ' + fm(Z.jan.pay) + ' = ' + fm(Z.jan.close) + '.' : 'من سراج، بعد الرصيد الافتتاحي في 31/01/2026.');
       }
       else if (cats[k[1]] && k[0] === 'z') { var c = cats[k[1]]; rows = zRows(Z, [c[0]]); title = c[1]; how.push(c[2]); }
       else if (k[0] === 'zao') { rows = zRows(Z, ['opn'], function (o) { return o.a === k[1]; }); title = 'الأرصدة الافتتاحية — ' + accName(k[1]); how.push('القيود الافتتاحية المقيدة على هذا الحساب داخل الفترة.'); }
@@ -10431,7 +10435,7 @@
      * فأرصدة 31/01 وما بعدها تبقى كما في سراج تماماً. البيانات محفوظة في الخادم («__evjan») لا في ملفات الموقع. */
     var JAN_FROM = '2026-01-01', JAN_END = '2026-01-31', JAN_X = '990000000000000001';
     function janData() { var r = F.sysRec && F.sysRec.__evjan, d = r && r.def; return d && d.v === 1 ? d : null; }
-    CF_CLS.janx = ['op', 'تحصيلات يناير بلا تفصيل في Odoo', 'نقدية وبطاقات وتحويلات الزهراء وتاجوراء: سُجّلت في Odoo بمبلغ واحد، فتُحسب تحصيلاً ثم تُخرج هنا لأن وجهتها غير مفصّلة'];
+    CF_CLS.janx = ['op', 'تحصيلات يناير بلا تفصيل في Odoo', 'نقدية وبطاقات وتحويلات الزهراء وتاجوراء: سُجّلت في Odoo بمبلغ واحد، فتُحسب تحصيلاً ثم يُخرج منها هنا ما لم تُعرف وجهته (بعد الدفعات النقدية للزهراء)'];
     CF_ORDER.splice(CF_ORDER.indexOf('custr') + 1, 0, 'janx');
     IND_LBL.janx = 'تحصيلات يناير بلا تفصيل في Odoo';
     function janLayer(T) {
@@ -10441,13 +10445,13 @@
       var eq = by['2102'], need = function (c) { if (!by[c]) throw new Error('حساب ' + c + ' غير موجود في دليل سراج (بيانات يناير من Odoo)'); return by[c]; };
       need('2102');
       T.acc[JAN_X] = { id: JAN_X, br: '', code: '2199001', name: 'تحصيلات يناير بلا تفصيل في Odoo', parent: T.acc[eq].parent, lvl: T.acc[eq].lvl, fin: T.acc[eq].fin };
-      T.it.ojc = { id: 'ojc', name: 'تحصيل (Odoo)' }; T.it.ojd = { id: 'ojd', name: 'قيد (Odoo)' };
+      T.it.ojc = { id: 'ojc', name: 'تحصيل (Odoo)' }; T.it.ojd = { id: 'ojd', name: 'قيد (Odoo)' }; T.it.ojp = { id: 'ojp', name: 'دفعة (الميزان)' };
       T.item.oj = { id: 'oj', name: 'مبيعات يناير من Odoo (غير مفصّلة بالأصناف)', unit: '' };
       var id = function () { return '99000000000001' + String(1000 + (++n)); };
       // lines: [حساب، مدين، دائن] — bal يجمع أرصدة الميزانية لتُقفل في 31/01
-      var post = function (d, bt, no, ed, lines, src) {
+      var post = function (d, bt, no, ed, lines, src, rv) {
         var e = id();
-        lines.forEach(function (x, i) { T.jl.push({ br: '', id: id(), e: e, dt: d + ' 00:00:00', bt: bt, no: no, ed: ed, ld: ed, a: x[0], dr: r3(x[1] || 0), cr: r3(x[2] || 0), so: i, src: src || '', u: '', oj: 1 }); bal[x[0]] = (bal[x[0]] || 0) + (x[1] || 0) - (x[2] || 0); });
+        lines.forEach(function (x, i) { T.jl.push({ br: '', id: id(), e: e, dt: d + ' 00:00:00', bt: bt, no: no, ed: ed, ld: ed, a: x[0], dr: r3(x[1] || 0), cr: r3(x[2] || 0), so: i, src: src || '', u: '', oj: 1, rv: rv ? 1 : 0 }); bal[x[0]] = (bal[x[0]] || 0) + (x[1] || 0) - (x[2] || 0); });
       };
       var inv = function (c, d, no, a, net, cost, note) {
         var v = id(); T.inv[v] = { br: '', id: v, t: '', c: c, no: no, dt: d + ' 00:00:00', cu: '', acc: a, st: '', net: net, items: net, qty: 0, pt: 2, u: '', note: note, oj: 1 };
@@ -10455,7 +10459,7 @@
       };
       var st = need('112005'), z = need('2610040001');
       // 1) الأرصدة في 31/12/2025
-      J.open.forEach(function (o) { var a = need(o[0]), v = o[1]; post('2025-12-31', '11', '', 'رصيد 31/12/2025 من Odoo', v > 0 ? [[a, v, 0], [eq, 0, v]] : [[a, 0, -v], [eq, -v, 0]]); });
+      J.open.forEach(function (o) { var a = need(o[0]), v = o[1]; post('2025-12-31', '11', '', 'رصيد 31/12/2025 من ' + (o[2] || 'Odoo'), v > 0 ? [[a, v, 0], [eq, 0, v]] : [[a, 0, -v], [eq, -v, 0]]); });
       // 2) المبيعات ومرتجعاتها: [رقم Odoo، التاريخ، المرجع، رمز العميل، المبلغ، التكلفة] (السالب = مرتجع)
       J.sales.forEach(function (x) {
         var d = '2026-01-' + x[1], a = need(x[3]), ret = x[4] < 0, v = Math.abs(x[4]), c = Math.abs(x[5]), ed = x[2] + ' · Odoo ' + x[0], i = inv(ret ? SRET : SALE, d, x[0], a, v, c, ed);
@@ -10474,6 +10478,10 @@
       });
       // قيود أخرى: [مدين، دائن، المبلغ، البيان]
       (J.other || []).forEach(function (x) { post(JAN_END, 'ojd', 'Odoo', x[3], [[need(x[0]), x[2], 0], [need(x[1]), 0, x[2]]]); });
+      // حساب الزهراء من كشف الميزان — zrev: تقييم المخزون [اليوم، المبلغ، رقم القيد، البيان]؛ لا يمس المخزون لأن رصيده في Odoo بالسعر الجديد
+      (J.zrev || []).forEach(function (x) { post('2026-01-' + x[0], '11', x[2], x[3], [[eq, x[1], 0], [z, 0, x[1]]], '', 1); });
+      // zpay: دفعات يناير [اليوم، المبلغ، رمز الصندوق أو المصرف، رقم القيد، البيان، نقدية؟]. النقدية من تحصيلات بلا تفصيل، والمصارف داخلة في افتتاحيات سراج
+      (J.zpay || []).forEach(function (x) { var c = need(x[2]), d = '2026-01-' + x[0]; post(d, 'ojp', x[3], x[4], [[z, x[1], 0], [c, 0, x[1]]]); post(d, 'ojd', x[3], 'مقابل: ' + x[4], [[c, x[1], 0], [x[5] ? JAN_X : eq, 0, x[1]]]); });
       // 3) إقفال الطبقة: كل حساب ميزانية يعود إلى الصفر، فيبقى رصيد 31/01 كما في سراج
       Object.keys(bal).forEach(function (a) {
         var rc = String((T.acc[a] || {}).code || '').charAt(0), v = r3(bal[a]); if (a === eq || rc === '3' || rc === '4' || Math.abs(v) < 0.0005) return;
@@ -10494,7 +10502,7 @@
         r.run = function (p) {
           var on = !F.janOn && janFor(p), res = withJan(p, function () { return run.call(r, p); });
           if (on && res && !res.empty) {
-            res.note = JAN_NOTE + (k === 'zahra_position' ? ' · رصيد 31/12/2025 محسوب في Odoo عكسياً (رصيد 31/01 ناقص صافي فواتير يناير)، فأي دفعات للزهراء في يناير غير ظاهرة فيه' : '') + (res.note ? ' · ' + res.note : '');
+            res.note = JAN_NOTE + (k === 'zahra_position' && (janData() || {}).zpay ? ' · رصيد الزهراء في 31/12/2025 ودفعات يناير وتقييم المخزون من كشف حسابها في الميزان' : '') + (res.note ? ' · ' + res.note : '');
             if (res.printDoc) { var pd = res.printDoc; res.printDoc = function () { var h = withJan(p, pd); return h.replace('المصدر: منظومة سراج', 'المصدر: منظومة سراج، ويناير 2026 من Odoo'); }; }
           }
           return res;
