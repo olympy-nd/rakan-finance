@@ -9229,7 +9229,7 @@
           var M = L.filter(function (x) { return x.it === d[2]; });
           (split ? [['j', ' يناير', M.filter(isJ)], ['r', ' باقي الفترة', M.filter(function (x) { return !isJ(x); })]] : [['a', '', M]]).forEach(function (q) {
             var v = sum(q[2], 'v'); if (Math.abs(v) < 0.0005) return;
-            o.push({ st: d[0], tn: v < 0 ? 'dn' : 'up', l: q[0] === 'r' && o.length && o[o.length - 1].st === d[0] ? 'باقي الفترة' : d[1] + q[1], v: v, src: srcAmt(q[2]), dr: d[3] ? 'zq:' + cat + ':' + q[0] + ':' + d[3] : 'zq:' + cat + ':li:' + q[0] + '|' + d[2], ds: cat === 'coll' ? (q[0] === 'j' ? 'zq:coll:jsrc' : '') : 'zq:' + cat + ':src', jan: q[0] === 'j' });
+            o.push({ st: d[0], tn: v < 0 ? 'dn' : 'up', l: q[0] === 'r' && o.length && o[o.length - 1].st === d[0] ? 'باقي الفترة' : d[1] + (q[0] === 'r' ? '' : q[1]), v: v, src: srcAmt(q[2]), dr: d[3] ? 'zq:' + cat + ':' + q[0] + ':' + d[3] : 'zq:' + cat + ':li:' + q[0] + '|' + d[2], ds: cat === 'coll' ? (q[0] === 'j' ? 'zq:coll:jsrc' : '') : 'zq:' + cat + ':src', jan: q[0] === 'j' });
           });
         });
         o.push(Object.assign({ st: 'المجموع', tn: 'fin', src: '', dr: 'zq:' + cat + ':m' }, fin)); return o;
@@ -9285,7 +9285,7 @@
           return '<div class="zk-c' + (c.o ? ' o' : '') + '" data-kdr="zq:' + c.q + ':m"><div class="zk-h"><div><span class="zk-t">' + lk(esc(c.t), 'zq:' + c.q + ':m') + '</span><span class="zk-s">' + esc(c.s) + ' · <span dir="ltr">' + esc(X.pr) + '</span></span></div><b class="zk-v" dir="ltr">' + fm(c.v) + '</b></div>' +
             '<div class="zk-ws">' + c.S.map(function (r, i) {
               var same = i && c.S[i - 1].st === r.st;
-              return '<div class="zk-w ' + r.tn + (same ? ' same' : '') + '" data-kdr="' + esc(r.dr) + '"><span class="zk-k">' + (same ? '' : esc(r.st)) + '</span><span class="zk-i">' + esc(r.l) + '</span><span class="zk-a">' + lk(n(r.v), r.dr) + '</span><span class="zk-o">' + (r.src ? lk(esc(r.src), r.ds) : '') + '</span></div>';
+              return '<div class="zk-w ' + r.tn + (same ? ' same' : '') + '" data-kdr="' + esc(r.dr) + '"><span class="zk-k">' + (same ? '' : esc(r.st)) + '</span><span class="zk-i">' + esc(r.l) + '</span><span class="zk-a">' + lk(n(r.v), r.dr) + '</span><span class="zk-o">' + (r.src ? lk(r.src.split(' · ').map(function (x) { return '<span>' + esc(x) + '</span>'; }).join(''), r.ds) : '') + '</span></div>';
             }).join('') + '</div>' +
             ((c.x || []).length ? '<div class="zk-x">' + c.x.map(function (x) { return '<span>' + esc(x[0]) + ' ' + lk(n(x[1]), x[2]) + '</span>'; }).join('') + '</div>' : '') +
             (c.f ? '<div class="zk-f"><div><span>' + esc(c.f[0]) + '</span><b dir="ltr">' + c.f[1].toFixed(1) + '%</b></div><i><u style="width:' + Math.max(0, Math.min(100, c.f[1])).toFixed(1) + '%"></u></i></div>' : '') + '</div>';
