@@ -9248,8 +9248,8 @@
       sr[8].dk = { j: 'zq:stock:m', r: 'zq:stock:m', a: 'zq:stock:m' };
       return { st: st, eq: eq, close: t.close, per: split ? ['يناير', 'باقي الفترة', 'الإجمالي'] : ['الفترة المحددة'], perS: split ? [dm(p.from).slice(0, 5) + ' – 31/01', '01/02 – ' + dm(p.to), dm(p.from).slice(0, 5) + ' – ' + dm(p.to)] : [dm(p.from) + ' – ' + dm(p.to)], split: split, g: [
         { h: 'الأرصدة: حساب الزهراء والمخزون', c: [
-          { t: 'حساب شركة الزهراء', q: 'acct', s: 'كيف وصل المستحق للزهراء إلى رصيده الحالي', v: t.close, L: ac.concat(zSrcRows(p, Z, 'acct', split, 1)) },
-          { t: 'المخزون', q: 'stock', o: 1, s: 'مخزون ' + (F.D.br === '' ? 'الإدارة العامة' : F.D.br === '*' ? 'كل الجهات' : brName(F.D.br || '')) + ' بالتكلفة حسب الدفاتر', v: SK.close, L: sr.concat(zSrcRows(p, Z, 'stock', split, 1)) }] },
+          { t: 'حساب شركة الزهراء', q: 'acct', s: 'كيف وصل المستحق للزهراء إلى رصيده الحالي', v: t.close, L: ac },
+          { t: 'المخزون', q: 'stock', o: 1, s: 'مخزون ' + (F.D.br === '' ? 'الإدارة العامة' : F.D.br === '*' ? 'كل الجهات' : brName(F.D.br || '')) + ' بالتكلفة حسب الدفاتر', v: SK.close, L: sr }] },
         { h: 'مع شركة الزهراء', c: [
           { t: 'المشتريات', q: 'purch', s: 'فواتير الشراء من الزهراء بعد المرتجعات', v: net, L: [ln('فواتير الشراء', 'purch', pu), ln('المرتجعات', 'ret', neg(re)), ln('صافي المشتريات', 'net', [pu[0] - re[0], pu[1] - re[1]], { b: 1 })].concat(zSrcRows(p, Z, 'purch', split)) },
           { t: 'المدفوعات', q: 'pay', o: 1, s: 'كل ما خُصم من المستحق كدفعات', v: t.pay, L: [ln('نقدي', 'cash', kd(Z.P, zvKind, 'cash')), ln('حوالات وصكوك مصرفية', 'bank', kd(Z.P, zvKind, 'bank')), ln('خصومات وتسويات', 'oth', kd(Z.P, zvKind, 'oth')), ln('إجمالي المدفوعات', 'all', pT, { b: 1 })].concat(zSrcRows(p, Z, 'pay', split)), f: ['تغطية صافي المشتريات', pct(t.pay, net)] }] },
