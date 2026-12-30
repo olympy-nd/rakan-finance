@@ -143,16 +143,40 @@
       });
       return drSort(rows);
     }
-    /* تفصيل بطاقات الزهراء: zq:القسم:الفترة:النوع — الفترة: m كل الأشهر، j يناير، r من فبراير، a الكل، أو YYYY-MM */
+    /* تفصيل بطاقات الزهراء: zq:القسم:الفترة:النوع — الفترة: m كل الأشهر، j يناير، r باقي الفترة، a الكل، أو YYYY-MM */
     function zqDrill(p, Z, cat, per, kind) {
       var f = p.from, t = p.to; if (per === 'j') t = JAN_END < t ? JAN_END : t; else if (per === 'r') f = '2026-02-01'; else if (/^\d{4}-/.test(per)) { f = per + '-01' > f ? per + '-01' : f; t = monthEnd(per) < t ? monthEnd(per) : t; }
-      var KN = { cash: 'نقدي', bank: 'مصرفي', oth: 'خصومات وتسويات', lump: 'غير مفصّلة' }, CT = { purch: 'مشتريات الزهراء', pay: 'المدفوعات للزهراء', coll: 'التحصيلات', sales: 'المبيعات' }[cat];
-      var pn = per === 'm' || per === 'a' ? '' : per === 'j' ? ' — يناير 2026' : per === 'r' ? ' — من فبراير' : ' — ' + monthLabel(per), ind = function (x) { return x.d >= f && x.d <= t; };
+      var KN = { cash: 'نقدي', bank: 'مصرفي', oth: 'خصومات وتسويات', lump: 'غير مفصّلة' }, CT = { purch: 'مشتريات الزهراء', pay: 'المدفوعات للزهراء', coll: 'التحصيلات', sales: 'المبيعات', acct: 'حساب شركة الزهراء', stock: 'المخزون' }[cat];
+      var pn = per === 'm' || per === 'a' ? '' : per === 'j' ? ' — يناير 2026' : per === 'r' ? ' — باقي الفترة' : ' — ' + monthLabel(per), ind = function (x) { return x.d >= f && x.d <= t; };
       var tap = 'اضغط أي شهر لرؤية كل حركاته.';
       if (cat === 'sales') {
         if (per === 'm') { var ds = drSalesMonths(p, null, 'المبيعات حسب الشهر', ['من فواتير البيع ومرتجعاته: الصافي = المبيعات − المرتجعات.', tap]); evMonths(p.from, p.to).forEach(function (m, i) { ds.rows[i]._dr = 'zq:sales:' + m; }); return ds; }
         var brs = brList(), bi = {}, bc = []; brs.forEach(function (b) { b.ids.forEach(function (x) { bi[x] = 1; }); bc = bc.concat(b.codes); });
         return drTopCust({ from: f, to: t }, kind === 'br' ? { acc: bc } : null, kind === 'oth' ? bi : null, 'صافي المبيعات' + (kind === 'br' ? ' للفروع' : kind === 'oth' ? ' لعملاء آخرين' : ' حسب العميل') + pn, ['صافي المبيعات لكل عميل = الفواتير − المرتجعات.']);
+      }
+      if (cat === 'stock') {
+        var SK = stkData(p.from, p.to), SN = { purch: 'المشتريات', ret: 'مرتجعات الشراء', cogs: 'تكلفة المبيعات', sret: 'تكلفة مرتجعات المبيعات', iss: 'إخراج: تالف ودعاية وغيره', opn: 'أرصدة افتتاحية', oth: 'قيود أخرى' }, sks = Object.keys(SN);
+        if (per === 'm') {
+          var used = sks.filter(function (x) { return SK.L.some(function (y) { return y.k === x; }); }), run = SK.open;
+          var cs = [C('name', 'الشهر'), C('open', 'أول الشهر', 'money')].concat(used.map(function (x) { return C(x, SN[x], 'money'); }), [C('close', 'آخر الشهر', 'money')]);
+          var rs = evMonths(p.from, p.to).map(function (m) { var o = { name: monthLabel(m), open: run, _dr: 'zq:stock:' + m }; used.forEach(function (x) { o[x] = 0; }); SK.L.forEach(function (y) { if (y.d.slice(0, 7) === m) { o[y.k] += y.v; run += y.v; } }); o.close = run; return o; });
+          var ts = sumRow(rs, cs); ts.name = 'الإجمالي'; ts.open = SK.open; ts.close = SK.close;
+          return { title: 'المخزون حسب الشهر (بالتكلفة)', how: ['من حسابات المخزون في الدفاتر: آخر الشهر = أول الشهر + الحركة. الموجب زيادة والسالب نقص.', tap], cols: cs, rows: rs, total: ts };
+        }
+        var LS = SK.L.filter(function (x) { return ind(x) && (kind === 'all' || x.k === kind); });
+        var r4 = LS.map(function (x) { var cp = (F.D.byEntry[x.l.e] || []).filter(function (y) { return !SK.set[y.a]; }).map(function (y) { return accName(y.a); }).filter(function (v, i, a) { return a.indexOf(v) === i; }).slice(0, 2).join(' + '); return { d: x.d, doc: drDoc(x.l), cls: SN[x.k], cp: cp, ed: x.l.ld || x.l.ed || '', inn: x.v > 0 ? x.v : '', out: x.v < 0 ? -x.v : '', _acc: x.l.a }; });
+        r4 = drSort(r4); var c4 = [C('d', 'التاريخ'), C('doc', 'السند'), C('cls', 'النوع'), C('cp', 'الحساب المقابل', 'long'), C('ed', 'البيان', 'long'), C('inn', 'زيادة', 'money'), C('out', 'نقص', 'money')];
+        return { title: 'المخزون' + (SN[kind] ? ' — ' + SN[kind] : '') + pn, how: [r4.length + ' حركة على حسابات المخزون بالتكلفة. الصافي <b>' + fm(sum(LS, 'v')) + '</b>.'].concat(kind === 'opn' && F.janOn ? ['رصيد يناير من Odoo يُقفل في 31/01 ويحل محله الرصيد الافتتاحي في سراج: الفرق بينهما هو هذا السطر.'] : []), cols: c4, rows: r4, total: drTot(r4, c4) };
+      }
+      if (cat === 'acct') {
+        if (per === 'm') {
+          var ca = [C('name', 'الشهر'), C('open', 'أول الشهر', 'money'), C('purch', 'فواتير الشراء', 'money'), C('ret', 'المرتجعات', 'money'), C('othC', 'تقييم وقيود دائنة أخرى', 'money'), C('pay', 'المدفوعات', 'money'), C('othD', 'قيود مدينة أخرى', 'money'), C('close', 'آخر الشهر', 'money')];
+          var ra = Z.months.map(function (m) { return { name: monthLabel(m.m), open: m.open + m.opn, purch: m.purch, ret: -m.ret, othC: m.othC, pay: -m.pay, othD: -m.othD, close: m.close, _dr: 'zm:' + m.m }; });
+          var ta = sumRow(ra, ca); ta.name = 'الإجمالي'; ta.open = Z.t.open + Z.t.opn; ta.close = Z.t.close;
+          return { title: 'حساب شركة الزهراء حسب الشهر', how: ['آخر الشهر = أول الشهر + المشتريات − المرتجعات + القيود الدائنة − المدفوعات − القيود المدينة.', tap], cols: ca, rows: ra, total: ta };
+        }
+        var ra2 = zRows(Z, [kind === 'rev' ? 'othC' : kind], function (x) { return ind(x) && (kind === 'othD' || !!(Z.oj && Z.oj[x.e]) === (kind === 'rev')); }), ca2 = DRC.mv(true);
+        return { title: { rev: 'إعادة تقييم المخزون', othC: 'قيود دائنة أخرى على حساب الزهراء', othD: 'قيود مدينة أخرى على حساب الزهراء' }[kind] + pn, how: [ra2.length + ' حركة. «مدين» يخفض المستحق للزهراء، و«دائن» يزيده.'], cols: ca2, rows: ra2, total: drTot(ra2, ca2) };
       }
       if (cat === 'coll') {
         var d0 = R.eval_overview.drill(p, 'act:coll'), L = d0.rows, srcs = L.map(function (x) { return x.src; }).filter(function (v, i, a) { return a.indexOf(v) === i; });
@@ -182,7 +206,7 @@
       if (Z.jan && k[0] === 'z' && ['jp', 'jr', 'jn', 'jc', 'jy', 'ja', 'p2', 'r2', 'c2', 'y2'].indexOf(k[1]) >= 0) {
         var inJ = k[1].charAt(0) === 'j', cs2 = { jp: ['purch'], jr: ['ret'], jn: ['purch', 'ret'], jc: ['othC'], jy: ['pay'], ja: ['purch', 'ret', 'othC', 'pay'], p2: ['purch'], r2: ['ret'], c2: ['othC'], y2: ['pay'] }[k[1]];
         rows = zRows(Z, cs2, function (o) { return !!Z.oj[o.e] === inJ; });
-        title = { jp: 'مشتريات يناير من الزهراء', jr: 'مرتجعات يناير', jn: 'صافي مشتريات يناير', p2: 'فواتير الشراء من فبراير', r2: 'مرتجعات الشراء من فبراير', jc: 'تقييم المخزون في يناير', jy: 'مدفوعات يناير للزهراء', ja: 'حركة الزهراء في يناير حتى 31/01/2026', c2: 'قيود دائنة أخرى من فبراير', y2: 'المدفوعات للزهراء في سراج من 31/01' }[k[1]];
+        title = { jp: 'مشتريات يناير من الزهراء', jr: 'مرتجعات يناير', jn: 'صافي مشتريات يناير', p2: 'فواتير الشراء — باقي الفترة', r2: 'مرتجعات الشراء — باقي الفترة', jc: 'تقييم المخزون في يناير', jy: 'مدفوعات يناير للزهراء', ja: 'حركة الزهراء في يناير حتى 31/01/2026', c2: 'قيود دائنة أخرى — باقي الفترة', y2: 'المدفوعات للزهراء في سراج من 31/01' }[k[1]];
         how.push(inJ ? 'المشتريات والمرتجعات من Odoo، والرصيد والمدفوعات والتقييم من كشف الميزان: رصيد 31/12/2025 ' + fm(Z.jan.open) + ' + المشتريات ' + fm(Z.jan.purch) + ' − المرتجعات ' + fm(Z.jan.ret) + ' + تقييم المخزون ' + fm(Z.jan.rev) + ' − المدفوعات ' + fm(Z.jan.pay) + ' = ' + fm(Z.jan.close) + '.' : 'من سراج، بعد الرصيد الافتتاحي في 31/01/2026.');
       }
       else if (cats[k[1]] && k[0] === 'z') { var c = cats[k[1]]; rows = zRows(Z, [c[0]]); title = c[1]; how.push(c[2]); }

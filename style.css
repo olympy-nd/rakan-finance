@@ -1185,3 +1185,4 @@ input[type=date].input::-webkit-calendar-picker-indicator { position: absolute; 
 .zk-tb tr.sub td, .zk-tb tr.sub td:first-child { color: var(--muted); font-size: 12.5px; }
 @media (max-width: 560px) { .zk-tb { font-size: 11.5px; } .zk-c { padding: 10px; } .zk-tb td, .zk-tb th { padding-left: 2px; } }
 .pro .zk-gs { grid-template-columns: 1fr; } .pro .zk-tb { font-size: 9.3px; margin-bottom: 4px; } .pro .zk-tb th { font-size: 8.5px; background: none; } .pro .zk-tb td, .pro .zk-tb th { padding: 2.5px 0 2.5px 4px; border-left: 0; border-right: 0; } .pro .zk-tb tr.sub td { font-size: 8.6px; } .pro .zk-tb a.dl { text-decoration: none; border-bottom: 0; }
+.zk-tb th small { display: block; font-size: 10.5px; font-weight: 500; } .pro .zk-tb th small { font-size: 7.3px; }
