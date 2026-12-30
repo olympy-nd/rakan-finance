@@ -62,13 +62,13 @@
     // الرصيد «لحظة الاستلام»: كل ما قبل يوم الاستلام + القيود الافتتاحية في يومه، وقبل حركات النشاط في نفس اليوم (مثل فواتير التوزيع على الفروع)
     function tkBal(ids, d) {
       var set = {}, v = 0; ids.forEach(function (x) { set[x] = 1; });
-      ids.forEach(function (id) { (F.D.byAcc[id] || []).forEach(function (l) { if (l.d < d || (l.d === d && l.bt === '11')) v += l.dr - l.cr; }); });
+      ids.forEach(function (id) { (F.D.byAcc[id] || []).forEach(function (l) { if (!l.oj && (l.d < d || (l.d === d && l.bt === '11'))) v += l.dr - l.cr; }); });
       return v;
     }
     function stockBridge(d) {
       var op = 0, oq = 0, sc = 0;
       F.D.invs.forEach(function (v) {
-        if (v.d > d) return;
+        if (v.d > d || v.oj) return;
         if (v.c === OPEN_STOCK) v.lines.forEach(function (l) { op += l.tot; oq += l.qb / ((T().item[l.item] || {}).f || 1); });
         if (v.c === SALE || v.c === SRET) v.lines.forEach(function (l) { sc += (v.c === SALE ? 1 : -1) * (l.cost || 0); });
       });
@@ -194,7 +194,8 @@
       var a = acc(id), k;
       if (!F.cache.evSets) { var s = { rv: {}, z: {}, py: {}, br: {} }; brList().forEach(function (b) { b.ids.forEach(function (x) { s.br[x] = b.k; }); }); recvIds().forEach(function (x) { s.rv[x] = 1; }); zahraIds().forEach(function (x) { s.z[x] = 1; }); payIds().forEach(function (x) { s.py[x] = 1; }); F.cache.evSets = s; }
       var S0 = F.cache.evSets, nm = evAnc(id), rc = a ? String(a.rootCode) : '';
-      if (interIds()[id] || (F.D.br && F.D.br !== '*' && a && /الادارة العامة|الإدارة العامة/.test(a.name || ''))) k = 'br';
+      if (id === JAN_X) k = 'janx';
+      else if (interIds()[id] || (F.D.br && F.D.br !== '*' && a && /الادارة العامة|الإدارة العامة/.test(a.name || ''))) k = 'br';
       else if (S0.z[id]) k = 'zahra';
       else if (S0.br[id]) k = S0.br[id];
       else if (S0.rv[id]) k = 'cust';

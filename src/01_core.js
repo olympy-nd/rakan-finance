@@ -343,8 +343,9 @@
     function useBr(code) {
       code = multiBr() ? code : '*';
       F.Dby = F.Dby || {}; F.Dcache = F.Dcache || {};
-      if (!F.Dby[code]) F.Dby[code] = build(code);
-      F.D = F.Dby[code]; F.cache = F.Dcache[code] || (F.Dcache[code] = {}); F.curBr = code;
+      var ky = code === '' && F.janOn ? '~jan' : code;   // نموذج الإدارة ومعه يناير من Odoo (تقييم النشاط فقط)
+      if (!F.Dby[ky]) F.Dby[ky] = build(code);
+      F.D = F.Dby[ky]; F.cache = F.Dcache[ky] || (F.Dcache[ky] = {}); F.curBr = code;
       return F.D;
     }
     function rebuild() { F.Dby = {}; F.Dcache = {}; useBr(viewBr() === 'cmp' ? '*' : viewBr()); }
@@ -379,6 +380,7 @@
         d.br = d.br || '';
         put(v[0], d);
       });
+      if (code === '' && F.janOn) janLayer(T);
       // الحسابات: الشجرة والمسار والطبيعة
       Object.keys(T.acc).forEach(function (id) { var a = T.acc[id]; a.kids = []; a.lvl = Number(a.lvl) || 1; a.fin = Number(a.fin) || 0; a.code = String(a.code || ''); });
       Object.keys(T.acc).forEach(function (id) { var a = T.acc[id], p = T.acc[a.parent]; if (p && a.parent !== id) p.kids.push(id); });
