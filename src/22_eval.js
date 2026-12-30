@@ -507,7 +507,7 @@
           if (r._dr === 'z:purch') return Object.assign({}, r, { name: 'يُضاف: فواتير الشراء من فبراير', v: t.purch - Z.jan.purch, _dr: 'z:p2' });
           if (r._dr === 'z:ret') return Object.assign({}, r, { name: 'يُطرح: مرتجعات الشراء من فبراير', v: -(t.ret - Z.jan.ret), _dr: 'z:r2' });
           if (r._dr === 'z:othC') return Object.assign({}, r, { v: t.othC - Z.jan.rev, _dr: 'z:c2' });
-          if (r._dr === 'z:pay') return Object.assign({}, r, { name: 'يُطرح: المدفوعات من فبراير (سند دفع وسند قيد والصندوق)', v: -(t.pay - Z.jan.pay), _dr: 'z:y2' });
+          if (r._dr === 'z:pay') return Object.assign({}, r, { name: 'يُطرح: المدفوعات في سراج من 31/01 (سند دفع وسند قيد والصندوق)', v: -(t.pay - Z.jan.pay), _dr: 'z:y2' });
           return r;
         }).filter(function (r) { return r._b || Math.abs(r.v) > 0.0005; }));
         var oi = rows3.map(function (r) { return r._dr; }).indexOf('z:opn');

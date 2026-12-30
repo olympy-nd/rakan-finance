@@ -151,7 +151,7 @@
       if (Z.jan && k[0] === 'z' && ['jp', 'jr', 'jn', 'jc', 'jy', 'ja', 'p2', 'r2', 'c2', 'y2'].indexOf(k[1]) >= 0) {
         var inJ = k[1].charAt(0) === 'j', cs2 = { jp: ['purch'], jr: ['ret'], jn: ['purch', 'ret'], jc: ['othC'], jy: ['pay'], ja: ['purch', 'ret', 'othC', 'pay'], p2: ['purch'], r2: ['ret'], c2: ['othC'], y2: ['pay'] }[k[1]];
         rows = zRows(Z, cs2, function (o) { return !!Z.oj[o.e] === inJ; });
-        title = { jp: 'مشتريات يناير من الزهراء', jr: 'مرتجعات يناير', jn: 'صافي مشتريات يناير', p2: 'فواتير الشراء من فبراير', r2: 'مرتجعات الشراء من فبراير', jc: 'تقييم المخزون في يناير', jy: 'مدفوعات يناير للزهراء', ja: 'حركة الزهراء في يناير حتى 31/01/2026', c2: 'قيود دائنة أخرى من فبراير', y2: 'المدفوعات للزهراء من فبراير' }[k[1]];
+        title = { jp: 'مشتريات يناير من الزهراء', jr: 'مرتجعات يناير', jn: 'صافي مشتريات يناير', p2: 'فواتير الشراء من فبراير', r2: 'مرتجعات الشراء من فبراير', jc: 'تقييم المخزون في يناير', jy: 'مدفوعات يناير للزهراء', ja: 'حركة الزهراء في يناير حتى 31/01/2026', c2: 'قيود دائنة أخرى من فبراير', y2: 'المدفوعات للزهراء في سراج من 31/01' }[k[1]];
         how.push(inJ ? 'المشتريات والمرتجعات من Odoo، والرصيد والمدفوعات والتقييم من كشف الميزان: رصيد 31/12/2025 ' + fm(Z.jan.open) + ' + المشتريات ' + fm(Z.jan.purch) + ' − المرتجعات ' + fm(Z.jan.ret) + ' + تقييم المخزون ' + fm(Z.jan.rev) + ' − المدفوعات ' + fm(Z.jan.pay) + ' = ' + fm(Z.jan.close) + '.' : 'من سراج، بعد الرصيد الافتتاحي في 31/01/2026.');
       }
       else if (cats[k[1]] && k[0] === 'z') { var c = cats[k[1]]; rows = zRows(Z, [c[0]]); title = c[1]; how.push(c[2]); }
@@ -179,7 +179,7 @@
         return { title: key === 'z:rcp' ? 'دفعات للزهراء غير مسجلة في الدفاتر' : 'حركات معلقة لدى الزهراء لم تُخفَّض بها المديونية بعد', how: ['من الإعدادات ← تقييم النشاط والتسويات: مدفوعات ظاهرة في المصارف، وتحصيلات الفرع المودعة في مصارف الزهراء (تخفّض أيضاً دين الفرع للإدارة).', 'الرصيد بعد التسوية = رصيد الدفاتر ' + fm(t.close) + ' − ' + fm(Z.rc) + ' = ' + fm(Z.adj) + '.'], cols: c2, rows: r2, total: { d: 'الإجمالي', v: sum(r2, 'v') } };
       } else {
         var sign = -1, open = key === 'z:open', b = drBal(Z.ids, p.from, p.to, sign);
-        if (open) b.rows.forEach(function (r) { r.close = r.open; r.ch = ''; });
+        if (open) { b.rows.forEach(function (r) { r.close = r.open; r.ch = ''; }); if (b.total) { b.total.close = b.total.open; b.total.ch = ''; } }
         return { title: open ? 'رصيد الزهراء أول المدة' : 'رصيد الزهراء حسب الدفاتر', how: ['رصيد كل حساب من حسابي الزهراء كما في الدفاتر. الموجب مستحق للزهراء على الشركة.', open ? 'رصيد أول المدة ' + fm(t.open) + (Math.abs(t.opn) > 0.0005 ? '، ثم قُيِّدت أرصدة افتتاحية داخل الفترة بـ ' + fm(t.opn) : '') + '.' : 'الرصيد = ' + fm(t.open + t.opn) + ' + ' + fm(t.purch) + ' + ' + fm(t.othC) + ' − ' + fm(t.ret) + ' − ' + fm(t.pay) + ' − ' + fm(t.othD) + ' = ' + fm(t.close) + '.'], cols: b.cols, rows: b.rows, total: b.total };
       }
       return { title: title, how: how, cols: cols, rows: rows, total: drTot(rows, cols) };
