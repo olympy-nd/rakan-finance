@@ -10600,7 +10600,7 @@
       if (!d.cp) return d;
       if (JAN_MEMO && JAN_MEMO.s === S0 && JAN_MEMO.d === d) return JAN_MEMO.o;
       var L = [], ok = true, z = '16010190001', i, x;   // كلها من عملاء فرع طرابلس (الكريمية وتاجوراء)
-      for (i = 1; i <= d.cp; i++) { x = (S0['__evjc' + i] || {}).def; if (!x || !x.R) { ok = false; break; } x.R.forEach(function (q) { L.push([q[0], z, q[1], [x.D[q[6]], x.D[q[7]], q[8]].filter(Boolean).join(' · '), q[2] ? 'cash' : 'bank', ('0' + q[3]).slice(-2), x.D[q[4]] + q[5]]); }); }
+      for (i = 1; i <= d.cp; i++) { x = (S0['__evjc' + i] || {}).def; if (!x || !x.R) { ok = false; break; } x.R.forEach(function (q) { L.push([q[0], z, q[1], [x.D[q[6]], x.D[q[7]] + (q[1] && x.D[q[7]] && !/ركان/.test(x.D[q[7]]) ? ' ركان' : ''), q[8]].filter(Boolean).join(' · '), q[2] ? 'cash' : 'bank', ('0' + q[3]).slice(-2), x.D[q[4]] + q[5]]); }); }
       if (ok && Math.abs(sum(L, function (q) { return q[0]; }) - d.ct) > 0.005) ok = false;
       if (!ok && window.console) console.warn('تفصيل تحصيلات يناير غير مكتمل، استُعملت المبالغ المجملة');
       JAN_MEMO = { s: S0, d: d, o: ok ? Object.assign({}, d, { coll: L, collO: d.coll }) : d }; return JAN_MEMO.o;
