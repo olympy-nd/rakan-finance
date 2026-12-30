@@ -461,45 +461,61 @@
       return D;
     }
     /* بطاقات موقف الزهراء: مسار الرصيد، ثم المشتريات والمدفوعات (مع الزهراء) والمبيعات والتحصيلات (مصدر السداد) */
+    // نوع حركة التحصيل: نقدي أو مصرفي، و«غير مفصّل» لمبلغ يناير المسجل في Odoo جملةً واحدة
+    function zcKind(x) { return x.kind === 'نقدي' ? 'cash' : /بلا تفصيل/.test(x.ed || '') ? 'lump' : 'bank'; }
+    function zvKind(o) { return String(o.via).indexOf('مصرفي') === 0 ? 'bank' : o.via === 'نقدي' ? 'cash' : 'oth'; }
     function zPanelData(p, Z) {
-      var t = Z.t, jn = Z.jan, split = p.from <= JAN_FROM && p.to > JAN_END, m0 = Z.months[0] || {}, CA = collAll(p.from, p.to), CK = collKinds(p), ss = salesStats(p.from, p.to), dm = function (d) { return d.slice(8, 10) + '/' + d.slice(5, 7) + '/' + d.slice(0, 4); };
-      var brs = brList(), brS = sum(brs, function (b) { return salesStats(p.from, p.to, { acc: b.codes }).net; });
-      var j = split ? { purch: m0.purch - m0.ret, pay: m0.pay, sales: salesStats(JAN_FROM, JAN_END).net, coll: collAll(JAN_FROM, JAN_END).tot } : null;
-      var via = { bank: 0, cash: 0, oth: 0 }; Object.keys(Z.via).forEach(function (k) { via[k.indexOf('مصرفي') === 0 ? 'bank' : k === 'نقدي' ? 'cash' : 'oth'] += Z.via[k]; });
-      var net = t.purch - t.ret, start = t.open + t.opn, rest = 'من فبراير', per = function (tot, k) { return j ? [['يناير', j[k]], [rest, tot - j[k]]] : []; };
+      var t = Z.t, jn = Z.jan, split = p.from <= JAN_FROM && p.to > JAN_END, dm = function (d) { return d.slice(8, 10) + '/' + d.slice(5, 7) + '/' + d.slice(0, 4); };
+      var CR = R.eval_overview.drill(p, 'act:coll').rows || [], brs = brList(), brc = []; brs.forEach(function (b) { brc = brc.concat(b.codes); });
+      var inJ = function (x) { return x.d <= JAN_END; };
+      // كل سطر: [العنوان، يناير، باقي الفترة، النوع، إجمالي؟، فرعي؟]
+      var two = function (L, f) { var M = L.filter(f), a = split ? sum(M.filter(inJ), 'v') : 0; return [a, sum(M, 'v') - a]; };
+      var ln = function (l, k, v, o) { return Object.assign({ l: l, k: k, j: v[0], r: v[1], a: v[0] + v[1] }, o || {}); };
+      var neg = function (v) { return [-v[0], -v[1]]; }, all = function () { return true; };
+      var pu = two(Z.L.purch, all), re = two(Z.L.ret, all), kd = function (L, fn, k) { return two(L, function (x) { return fn(x) === k; }); };
+      var sR = split ? [JAN_END.slice(0, 8) + '01', JAN_END] : null, sA = salesStats(p.from, p.to), sJ = sR ? salesStats(sR[0], sR[1]) : { sales: 0, ret: 0, net: 0 };
+      var bA = brs.length ? sum(brs, function (b) { return salesStats(p.from, p.to, { acc: b.codes }).net; }) : 0, bJ = brs.length && sR ? sum(brs, function (b) { return salesStats(sR[0], sR[1], { acc: b.codes }).net; }) : 0;
+      var ss = function (k) { return [sJ[k], sA[k] - sJ[k]]; }, srcs = CR.map(function (x) { return x.src; }).filter(function (v, i, a) { return a.indexOf(v) === i; });
+      var net = t.purch - t.ret, start = t.open + t.opn, cT = two(CR, all), pT = two(Z.P, all);
       var st = jn ? [{ l: 'الرصيد في 31/12/2025', v: jn.open, dr: 'z:open' }, { l: 'الرصيد في 31/01/2026', v: jn.close, dr: 'z:ja' }] : [{ l: 'الرصيد أول المدة', v: start, dr: 'z:open' }];
       st.push({ l: 'المستحق الآن حسب الدفاتر', v: t.close, dr: 'z:close', hero: 1, s: dm(p.to) });
       if (Math.abs(Z.rc) + Math.abs(Z.off) > 0.0005) st.push({ l: 'المستحق بعد التسويات', v: Z.adj, dr: Math.abs(Z.off) > 0.0005 ? 'z:off' : 'z:rc', s: 'بعد خصم ' + fk(Z.rc + Z.off) });
       var op0 = jn ? jn.open : start, adv = jn ? start - jn.open : 0, oth = t.close - start - net + t.pay;
       var eq = [['الرصيد الافتتاحي', op0], ['رصيد حساب السلف', adv], ['صافي المشتريات', net], ['المدفوعات', -t.pay], [jn ? 'إعادة التقييم والقيود الأخرى' : 'قيود أخرى', oth]].filter(function (x, i) { return !i || Math.abs(x[1]) > 0.0005; });
-      return { st: st, eq: eq, close: t.close, g: [
+      var cr = [ln('نقدي', 'cash', kd(CR, zcKind, 'cash')), ln('حوالات وبطاقات وصكوك', 'bank', kd(CR, zcKind, 'bank')), ln('نقدية وحوالات غير مفصّلة', 'lump', kd(CR, zcKind, 'lump')), ln('إجمالي التحصيلات', 'all', cT, { b: 1 })];
+      if (srcs.length > 1) srcs.forEach(function (n, i) { cr.push(ln('منها ' + n, 'src' + i, two(CR, function (x) { return x.src === n; }), { sub: 1 })); });
+      var sl = [ln('فواتير البيع', 'all', ss('sales')), ln('المرتجعات', 'all', neg(ss('ret'))), ln('صافي المبيعات', 'all', ss('net'), { b: 1 })];
+      if (bA) sl.push(ln('منه للفروع', 'br', [bJ, bA - bJ], { sub: 1 }), ln('منه لعملاء آخرين', 'oth', [sJ.net - bJ, sA.net - bA - sJ.net + bJ], { sub: 1 }));
+      return { st: st, eq: eq, close: t.close, per: split ? ['يناير', 'من فبراير', 'الإجمالي'] : ['المبلغ'], split: split, g: [
         { h: 'مع شركة الزهراء', c: [
-          { t: 'المشتريات', s: 'صافي بعد المرتجعات', v: net, dr: 'z:purch', a: [['فواتير الشراء', t.purch, 'z:purch'], ['المرتجعات', -t.ret, 'z:ret']], b: per(net, 'purch'), bk: jn ? ['z:jn', 'z:p2'] : [] },
-          { t: 'المدفوعات', s: 'كل ما خُصم من المستحق كدفعات', v: t.pay, dr: 'z:pay', o: 1, a: [['مصرفي', via.bank], ['نقدي', via.cash], ['خصومات وتسويات', via.oth]], b: per(t.pay, 'pay'), bk: j ? ['zm:2026-01'] : [], f: ['تغطية صافي المشتريات', pct(t.pay, net)] }] },
+          { t: 'المشتريات', q: 'purch', s: 'فواتير الشراء من الزهراء بعد المرتجعات', v: net, L: [ln('فواتير الشراء', 'purch', pu), ln('المرتجعات', 'ret', neg(re)), ln('صافي المشتريات', 'net', [pu[0] - re[0], pu[1] - re[1]], { b: 1 })] },
+          { t: 'المدفوعات', q: 'pay', o: 1, s: 'كل ما خُصم من المستحق كدفعات', v: t.pay, L: [ln('نقدي', 'cash', kd(Z.P, zvKind, 'cash')), ln('حوالات وصكوك مصرفية', 'bank', kd(Z.P, zvKind, 'bank')), ln('خصومات وتسويات', 'oth', kd(Z.P, zvKind, 'oth')), ln('إجمالي المدفوعات', 'all', pT, { b: 1 })], f: ['تغطية صافي المشتريات', pct(t.pay, net)] }] },
         { h: 'مصدر السداد: نشاط الشركة', c: [
-          { t: 'المبيعات', s: 'صافي مبيعات الإدارة العامة', v: ss.net, dr: 'zs', a: brs.length ? [['للفروع', brS], ['للعملاء الآخرين', ss.net - brS]] : [], b: per(ss.net, 'sales'), f: ['هامش مجمل الربح', pct(ss.profit, ss.net)] },
-          { t: 'التحصيلات', s: CA.parts.length > 1 ? 'الإدارة العامة والفروع من عملائها' : 'من العملاء', v: CA.tot, dr: 'zc', o: 1, a: (CA.parts.length > 1 ? CA.parts.map(function (x) { return [x.n, x.v, 'zc']; }) : []).concat([['منها مصرفي', CK.bank, '', 1], ['منها نقدي', CK.cash, '', 1]]), b: per(CA.tot, 'coll'), f: ['المدفوع للزهراء نسبةً إليها', pct(t.pay, CA.tot)] }] }
+          { t: 'المبيعات', q: 'sales', s: 'مبيعات الإدارة العامة بعد المرتجعات', v: sA.net, L: sl, f: ['هامش مجمل الربح', pct(sA.profit, sA.net)] },
+          { t: 'التحصيلات', q: 'coll', o: 1, s: srcs.length > 1 ? 'الإدارة العامة والفروع من عملائها' : 'من العملاء', v: cT[0] + cT[1], L: cr, f: ['المدفوع للزهراء نسبةً إليها', pct(t.pay, cT[0] + cT[1])] }] }
       ] };
     }
+    function zCells(X, r) { return X.split ? [['j', r.j], ['r', r.r], ['a', r.a]] : [['a', r.a]]; }
+    function zHas(r) { return r.b || Math.abs(r.j) + Math.abs(r.r) > 0.0005; }
     function zPanelKpis(X) {
       var o = X.st.map(function (x) { return { l: x.l, v: x.v, t: 'money', s: x.s || '', dr: x.dr }; });
       X.eq.slice(1).forEach(function (r) { if (/السلف|أخرى/.test(r[0])) o.push({ l: r[0], v: r[1], t: 'money' }); });
-      X.g.forEach(function (g) { g.c.forEach(function (c) { o.push({ l: c.t, v: c.v, t: 'money', s: c.s + (c.f ? ' · ' + c.f[0] + ' ' + c.f[1].toFixed(1) + '%' : ''), dr: c.dr }); c.a.concat(c.b).forEach(function (r) { if (Math.abs(r[1]) > 0.0005) o.push({ l: c.t + ' — ' + r[0], v: r[1], t: 'money' }); }); }); });
+      X.g.forEach(function (g) { g.c.forEach(function (c) { c.L.filter(zHas).forEach(function (r) { zCells(X, r).forEach(function (x, i) { if (Math.abs(x[1]) > 0.0005) o.push({ l: c.t + ' — ' + r.l + (X.split ? ' — ' + X.per[i] : ''), v: x[1], t: 'money', s: r.b && c.f && x[0] === 'a' ? c.f[0] + ' ' + c.f[1].toFixed(1) + '%' : '', dr: x[0] === 'j' ? 'zq:' + c.q + ':j:' + r.k : r.b && x[0] === 'a' ? 'zq:' + c.q + ':m' : '' }); }); }); }); });
       return o;
     }
     function zPanelsHTML(X, lk) {
-      var n = function (v) { return '<span class="zk-n" dir="ltr">' + (v < -0.0005 ? '(' + fm(-v) + ')' : fm(v)) + '</span>'; };
-      var row = function (r, k) { return Math.abs(r[1]) > 0.0005 ? '<div class="zk-r' + (r[3] ? ' sub' : '') + '"><span>' + lk(esc(r[0]), r[2] || k || '') + '</span>' + n(r[1]) + '</div>' : ''; };
+      var n = function (v) { return '<span class="zk-n" dir="ltr">' + (v < -0.0005 ? '(' + fm(-v) + ')' : Math.abs(v) < 0.0005 ? '—' : fm(v)) + '</span>'; };
       var h = '<div class="zk"><div class="zk-path">' + X.st.map(function (x, i) {
         var d = i ? x.v - X.st[i - 1].v : 0;
-        return '<div class="zk-st' + (x.hero ? ' hero' : '') + '">' + (i ? '<i class="zk-d ' + (d > 0 ? 'up' : 'dn') + '" dir="ltr">' + (d > 0 ? '+' : '−') + fk(Math.abs(d)) + '</i>' : '') + '<span class="zk-l">' + lk(esc(x.l), x.dr) + '</span><b dir="ltr">' + fm(x.v) + '</b><small>' + esc(x.s || 'د.ل') + '</small></div>';
+        return '<div class="zk-st' + (x.hero ? ' hero' : '') + '" data-kdr="' + esc(x.dr) + '">' + (i ? '<i class="zk-d ' + (d > 0 ? 'up' : 'dn') + '" dir="ltr">' + (d > 0 ? '+' : '−') + fk(Math.abs(d)) + '</i>' : '') + '<span class="zk-l">' + lk(esc(x.l), x.dr) + '</span><b dir="ltr">' + fm(x.v) + '</b><small>' + esc(x.s || 'د.ل') + '</small></div>';
       }).join('') + '</div>';
       h += '<div class="zk-eq">' + X.eq.map(function (r, i) { return (i ? '<i>' + (r[1] < 0 ? '−' : '+') + '</i>' : '') + '<div><span>' + esc(r[0]) + '</span>' + n(i ? Math.abs(r[1]) : r[1]) + '</div>'; }).join('') + '<i>=</i><div class="t"><span>المستحق الآن</span>' + n(X.close) + '</div></div>';
       h += '<div class="zk-gs">' + X.g.map(function (g) {
         return '<section class="zk-g"><h3>' + esc(g.h) + '</h3><div class="zk-cs">' + g.c.map(function (c) {
-          return '<div class="zk-c' + (c.o ? ' o' : '') + '"><div class="zk-h"><span class="zk-t">' + lk(esc(c.t), c.dr) + '</span><span class="zk-s">' + esc(c.s) + '</span></div><b class="zk-v" dir="ltr">' + fm(c.v) + '</b>' +
-            (c.a.length ? '<div class="zk-b">' + c.a.map(function (r) { return row(r); }).join('') + '</div>' : '') +
-            (c.b.length ? '<div class="zk-b"><em>حسب الفترة</em>' + c.b.map(function (r, i) { return row(r, (c.bk || [])[i]); }).join('') + '</div>' : '') +
+          return '<div class="zk-c' + (c.o ? ' o' : '') + '" data-kdr="zq:' + c.q + ':m"><div class="zk-h"><div><span class="zk-t">' + lk(esc(c.t), 'zq:' + c.q + ':m') + '</span><span class="zk-s">' + esc(c.s) + '</span></div><b class="zk-v" dir="ltr">' + fm(c.v) + '</b></div>' +
+            '<table class="zk-tb"><thead><tr><th></th>' + X.per.map(function (x) { return '<th>' + esc(x) + '</th>'; }).join('') + '</tr></thead><tbody>' + c.L.filter(zHas).map(function (r) {
+              return '<tr class="' + (r.b ? 'b' : r.sub ? 'sub' : '') + '"><td>' + esc(r.l) + '</td>' + zCells(X, r).map(function (x) { return '<td>' + (Math.abs(x[1]) > 0.0005 ? lk(n(x[1]), 'zq:' + c.q + ':' + x[0] + ':' + r.k) : n(0)) + '</td>'; }).join('') + '</tr>';
+            }).join('') + '</tbody></table>' +
             (c.f ? '<div class="zk-f"><div><span>' + esc(c.f[0]) + '</span><b dir="ltr">' + c.f[1].toFixed(1) + '%</b></div><i><u style="width:' + Math.max(0, Math.min(100, c.f[1])).toFixed(1) + '%"></u></i></div>' : '') + '</div>';
         }).join('') + '</div></section>';
       }).join('') + '</div></div>';

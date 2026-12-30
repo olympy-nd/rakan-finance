@@ -921,7 +921,7 @@
       qa('tr[data-acc]', m).forEach(function (tr) { tr.onclick = function () { var asof = def.params.indexOf('asof') >= 0; openReport('statement', { account: tr.dataset.acc, preset: asof ? 'custom' : p.preset, from: asof ? p.asof.slice(0, 4) + '-01-01' : p.from, to: asof ? p.asof : p.to }); }; });
       qa('tr[data-c1]', m).forEach(function (tr) { tr.onclick = function () { var asof = def.params.indexOf('asof') >= 0; c1Last(tr.dataset.c1); openReport('c1_card', { cust1: tr.dataset.c1, preset: asof ? 'custom' : p.preset, from: asof ? p.asof.slice(0, 4) + '-01-01' : p.from, to: asof ? p.asof : p.to }); }; });
       qa('tr[data-dr]', m).forEach(function (tr) { tr.onclick = function () { openDrill(def, p, tr.dataset.dr); }; });
-      qa('[data-kdr]', m).forEach(function (el) { el.onclick = function () { openDrill(def, p, el.dataset.kdr); }; });
+      qa('[data-kdr]', m).forEach(function (el) { el.onclick = function (ev) { ev.stopPropagation(); openDrill(def, p, el.dataset.kdr); }; });
       qa('tr[data-box]', m).forEach(function (tr) { tr.onclick = function () { p.box = tr.dataset.box; save(); A.render(); }; });
       q('[data-xls]', m).onclick = function () { exportXLSX(c.res, def.name, p); };
       var hd = q('[data-htmd]', m); if (hd) hd.onclick = function () { busy(hd, true); toast('يُجهَّز الملف…'); setTimeout(function () { exportHTMLDoc(def, p, def.name).then(function (kb) { busy(hd, false); toast('نُزّل الملف التفاعلي (' + kb + ' ك.ب)'); }).catch(function (e) { busy(hd, false); toast(e.message, true); }); }, 30); };

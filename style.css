@@ -1176,3 +1176,12 @@ input[type=date].input::-webkit-calendar-picker-indicator { position: absolute; 
 .zk-eq { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; background: var(--tint); border: 1px solid var(--line); border-radius: var(--r); padding: 9px 18px; font-size: 14px; }
 .zk-eq span:first-child { display: block; font-size: 11.5px; color: var(--muted); } .zk-eq .zk-n { font-weight: 800; white-space: nowrap; } .zk-eq i { font-style: normal; font-weight: 800; color: var(--orange); font-size: 17px; } .zk-eq .t .zk-n { color: var(--blue-deep); }
 .pro .zk-eq { padding: 6px 9px; gap: 3px 8px; font-size: 9.8px; border-radius: 8px; break-inside: avoid; } .pro .zk-eq span:first-child { font-size: 8.5px; } .pro .zk-eq i { font-size: 11px; }
+.zk-gs { grid-template-columns: 1fr; } .zk-cs { grid-template-columns: repeat(auto-fit, minmax(min(100%, 430px), 1fr)); }
+.zk [data-kdr] { cursor: pointer; } .zk-c[data-kdr]:hover { border-color: var(--blue); } .zk-c.o[data-kdr]:hover { border-color: var(--orange); } .zk-st[data-kdr]:not(.hero):hover { background: var(--tint); }
+.zk-h { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; flex-wrap: wrap; margin-bottom: 6px; }
+.zk-tb { width: 100%; border-collapse: collapse; font-size: 13.5px; margin-bottom: 8px; } .zk-tb th { font-size: 12px; font-weight: 700; color: var(--muted); text-align: left; padding: 4px 0 4px 6px; border-bottom: 1px solid var(--line); }
+.zk-tb td { padding: 5px 0 5px 6px; text-align: left; white-space: nowrap; border-bottom: 1px solid var(--line); } .zk-tb td:first-child { text-align: right; white-space: normal; color: var(--ink); } .zk-tb .zk-n { font-weight: 700; }
+.zk-tb tr.b td { background: var(--tint); font-weight: 800; } .zk-tb tr.b td:first-child { padding-right: 6px; } .zk-tb tr.b .zk-n { font-weight: 800; color: var(--blue-deep); } .zk-c.o .zk-tb tr.b .zk-n { color: var(--orange); }
+.zk-tb tr.sub td, .zk-tb tr.sub td:first-child { color: var(--muted); font-size: 12.5px; }
+@media (max-width: 560px) { .zk-tb { font-size: 11.5px; } .zk-c { padding: 10px; } .zk-tb td, .zk-tb th { padding-left: 2px; } }
+.pro .zk-gs { grid-template-columns: 1fr; } .pro .zk-tb { font-size: 9.3px; margin-bottom: 4px; } .pro .zk-tb th { font-size: 8.5px; background: none; } .pro .zk-tb td, .pro .zk-tb th { padding: 2.5px 0 2.5px 4px; border-left: 0; border-right: 0; } .pro .zk-tb tr.sub td { font-size: 8.6px; } .pro .zk-tb a.dl { text-decoration: none; border-bottom: 0; }

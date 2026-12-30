@@ -257,7 +257,7 @@
       var chart = K.bars(ms.map(function (m) { return { l: MONTHS[+m.m.slice(5, 7) - 1], v: [m.purch - m.ret, m.pay] }; }), ['صافي المشتريات', 'المدفوعات'], 'بالألف دينار شهرياً');
       var CK0 = collKinds(p), CKs = function (b) { return '<b style="display:block;font-size:12.5px;font-weight:700;color:#1F2A44;margin-top:4px">مصارف ' + K.money(b.bank) + '</b><b style="display:block;font-size:12.5px;font-weight:700;color:#1F2A44">نقدي ' + K.money(b.cash) + '</b>'; };
       return '<div class="pro" id="ap-top">' + K.head('موقف الشركة تجاه شركة الزهراء', 'تقرير مرفوع إلى الإدارة العامة', 'المورد: <b>شركة الزهراء للصناعات الغذائية</b> — حساب الشركة وحساب السلف', p.from, p.to) +
-        zPanelsHTML(zPanelData(p, Z), function (h, k) { return !k || (AP && k === 'zs') ? h : AP && k === 'zc' ? '<a class="dl" href="#ap-coll">' + h + '</a>' : L(h, k); }) +
+        zPanelsHTML(zPanelData(p, Z), function (h, k) { var q = String(k).split(':'); if (!k || (AP && q[0] === 'zq' && (q[2] !== 'm' || q[1] === 'sales'))) return h; if (AP && q[1] === 'coll') return '<a class="dl" href="#ap-coll">' + h + '</a>'; return L(h, AP && q[0] === 'zq' ? 'z:' + q[1] : k); }) +
         K.h2(1, 'الملخص للإدارة') + K.obs(obs) + chart +
         K.h2(2, 'حركة الرصيد من أول المدة إلى آخرها') + K.table(['البند', 'المبلغ'], flow, ft) +
         K.h2(3, 'لكل حساب') + '<p class="lead" style="margin:2px 0 6px;font-size:9pt">(+) يزيد المستحق للزهراء · (−) ينقصه · الرصيد = أول المدة + المشتريات − المرتجعات + دائن آخر − المدفوعات − مدين آخر</p>' + acct +

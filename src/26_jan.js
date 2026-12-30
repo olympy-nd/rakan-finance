@@ -41,9 +41,12 @@
       });
       // التحصيلات: [المبلغ، الرمز، مفصّل في المصارف؟، البيان]. الموجودة في المصارف قيّدها سراج مقابل رأس المال، فيُنقل المقابل إلى العميل
       var bk = need('180200010001');
+      // المفصّلة تزيد: [4] الطريقة cash أو bank، [5] اليوم، [6] رقم السند
+      var cshC = ((J.zpay || []).filter(function (x) { return x[5]; })[0] || [])[2] || '1801001';
       J.coll.forEach(function (x, i) {
-        post(JAN_END, 'ojc', 'Odoo ' + (i + 1), x[3], [[bk, x[0], 0], [need(x[1]), 0, x[0]]]);
-        post(JAN_END, 'ojd', 'Odoo ' + (i + 1), x[2] ? 'مقابل ما سجّله سراج في المصارف على رأس المال' : x[3], [[x[2] ? eq : JAN_X, x[0], 0], [bk, 0, x[0]]]);
+        var d = x[5] ? '2026-01-' + x[5] : JAN_END, no = x[6] || 'Odoo ' + (i + 1), ca = x[4] === 'cash' ? need(cshC) : bk;
+        post(d, 'ojc', no, x[3], [[ca, x[0], 0], [need(x[1]), 0, x[0]]]);
+        post(d, 'ojd', no, x[2] ? 'مقابل ما سجّله سراج في المصارف على رأس المال' : x[3], [[x[2] ? eq : JAN_X, x[0], 0], [ca, 0, x[0]]]);
       });
       // قيود أخرى: [مدين، دائن، المبلغ، البيان]
       (J.other || []).forEach(function (x) { post(JAN_END, 'ojd', 'Odoo', x[3], [[need(x[0]), x[2], 0], [need(x[1]), 0, x[2]]]); });
@@ -71,7 +74,7 @@
         r.run = function (p) {
           var on = !F.janOn && janFor(p), res = withJan(p, function () { return run.call(r, p); });
           if (on && res && !res.empty) {
-            res.note = JAN_NOTE + (k === 'zahra_position' && (janData() || {}).zpay ? ' · رصيد الزهراء في 31/12/2025 ودفعات يناير وتقييم المخزون من كشف حسابها في الميزان' : '') + (res.note ? ' · ' + res.note : '');
+            res.note = JAN_NOTE + (k === 'zahra_position' && (janData() || {}).zpay ? ' · رصيد الزهراء في 31/12/2025 ودفعات يناير وتقييم المخزون من كشف حسابها في الميزان' : '') + ((((janData() || {}).coll || [])[0] || [])[4] ? ' · تحصيلات يناير مفصّلة من الميزان' : '') + (res.note ? ' · ' + res.note : '');
             if (res.printDoc) { var pd = res.printDoc; res.printDoc = function () { var h = withJan(p, pd); return h.replace('المصدر: منظومة سراج', 'المصدر: منظومة سراج، ويناير 2026 من Odoo'); }; }
           }
           return res;
