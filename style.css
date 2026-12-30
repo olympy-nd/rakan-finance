@@ -1187,6 +1187,6 @@ input[type=date].input::-webkit-calendar-picker-indicator { position: absolute; 
 .pro .zk-gs { grid-template-columns: 1fr; } .pro .zk-tb { font-size: 9.3px; margin-bottom: 4px; } .pro .zk-tb th { font-size: 8.5px; background: none; } .pro .zk-tb td, .pro .zk-tb th { padding: 2.5px 0 2.5px 4px; border-left: 0; border-right: 0; } .pro .zk-tb tr.sub td { font-size: 8.6px; } .pro .zk-tb a.dl { text-decoration: none; border-bottom: 0; }
 .zk-tb th small { display: block; font-size: 10.5px; font-weight: 500; } .pro .zk-tb th small { font-size: 7.3px; }
 /* بنود التسوية: المصرف والبيان ظاهران كاملين على أكثر من سطر */
-.rc-tb { table-layout: fixed; width: 100%; min-width: 980px; } .rc-tb td { vertical-align: top; padding: 8px 6px; white-space: normal; }
-.rc-tb .input { width: 100%; min-width: 0; min-height: 44px; padding: 8px 10px; font-size: 15px; } .rc-tb textarea.rc-t { min-height: 44px; line-height: 1.6; resize: none; overflow: hidden; field-sizing: content; display: block; }
+.rc-tb { table-layout: fixed; width: 100%; min-width: 800px; } .rc-tb td { vertical-align: top; padding: 8px 4px; white-space: normal; }
+.rc-tb .input, .rc-tb input[type=date].input { width: 100%; min-width: 0; min-height: 44px; padding: 8px 10px; font-size: 15px; } .rc-tb textarea.rc-t { min-height: 44px; line-height: 1.6; resize: none; overflow: hidden; field-sizing: content; display: block; }
 .rc-tb .rc-k { font-weight: 700; padding-top: 12px; } .rc-tb .rc-k small { display: block; font-weight: 400; font-size: 12px; color: var(--muted); }
