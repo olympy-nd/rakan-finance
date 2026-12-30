@@ -763,7 +763,7 @@
     }
     // الحسابات التي تُهمل سطورها في هذا القيد (الحساب المستبعد حين يطابق نوع السند والحساب المقابل)، أو null
     function collExSkip(rules, ls, bt) {
-      if (!rules || !rules.length) return null;
+      if (!rules || !rules.length || bt === 'ojc') return null;   // تحصيلات يناير من خارج سراج: لا يقابلها تحصيل فرع مسجل، فلا تكرار
       var sk = null;
       rules.forEach(function (r) {
         var mine = ls.filter(function (l) { return r.ids[l.a]; });
