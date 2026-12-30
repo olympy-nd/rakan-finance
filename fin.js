@@ -9507,6 +9507,7 @@
       [['#evd', 'd'], ['#evn', 'note'], ['#evb', 'brs'], ['#evz', 'zoff']].forEach(function (f) { var el = q(f[0], m); if (el) el.onchange = function () { X.tk[f[1]] = el.value; dirty(); A.render(); }; });
       [['#evc', 'cust'], ['#evs', 'stock']].forEach(function (f) { var el = q(f[0], m); if (el) el.onchange = function () { X.tk[f[1]] = num(el.value); dirty(); A.render(); }; });
       var fitT = function (el) { el.style.height = 'auto'; el.style.height = (el.scrollHeight + 3) + 'px'; };
+      var fitA = function () { qa('.rc-t', m).forEach(fitT); }; setTimeout(fitA, 300); if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitA);
       qa('.rc-t', m).forEach(function (el) { fitT(el); el.oninput = function () { fitT(el); }; el.onkeydown = function (ev) { if (ev.key === 'Enter') { ev.preventDefault(); el.blur(); } }; });
       qa('[data-rce]', m).forEach(function (el) { el.onchange = function () { var x = X.rc[Number(el.dataset.rce)], f = el.dataset.f; if (!x) return; x[f] = f === 'v' ? Math.abs(num(el.value)) : el.value.replace(/\s*\n\s*/g, ' ').trim(); dirty(); A.render(); }; });
       qa('[data-rcx]', m).forEach(function (b) { b.onclick = function () { X.rc.splice(Number(b.dataset.rcx), 1); dirty(); A.render(); }; });
