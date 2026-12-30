@@ -344,6 +344,7 @@
       code = multiBr() ? code : '*';
       F.Dby = F.Dby || {}; F.Dcache = F.Dcache || {};
       var ky = code === '' && F.janOn ? '~jan' : code;   // نموذج الإدارة ومعه يناير من Odoo (تقييم النشاط فقط)
+      if (ky === '~jan' && F.janUsed !== janData()) { F.janUsed = janData(); delete F.Dby[ky]; delete F.Dcache[ky]; }   // وصلت بيانات يناير أحدث من الخادم
       if (!F.Dby[ky]) F.Dby[ky] = build(code);
       F.D = F.Dby[ky]; F.cache = F.Dcache[ky] || (F.Dcache[ky] = {}); F.curBr = code;
       return F.D;
