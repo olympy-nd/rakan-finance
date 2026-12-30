@@ -159,6 +159,7 @@
       else if (k[0] === 'zvia') { rows = zRows(Z, ['pay'], function (o) { return o.via === key.slice(5); }); title = 'المدفوعات: ' + key.slice(5); how.push('الدفعات التي كان حسابها المقابل من هذا النوع.', PAY_NOTE); }
       else if (k[0] === 'zm') { var a0 = k[1] + '-01', b0 = monthEnd(k[1]); rows = zRows(Z, ['opn', 'purch', 'othC', 'ret', 'pay', 'othD'], function (o) { return o.d >= a0 && o.d <= b0; }); title = 'حركة الزهراء — ' + monthLabel(k[1]); how.push('آخر الشهر = أول الشهر + المشتريات + الدائن الآخر − المرتجعات − المدفوعات − المدين الآخر.'); }
       else if (k[0] === 'za') { rows = zRows(Z, ['opn', 'purch', 'othC', 'ret', 'pay', 'othD'], function (o) { return o.a === k[1]; }); title = 'حركة ' + drAcc(k[1]); }
+      else if (key === 'zs') { var ds = R.eval_overview.drill(p, 'act:sales'); ds.title = 'المبيعات حسب الشهر'; return ds; }
       else if (key === 'zcl') { var dd = R.eval_overview.drill(p, 'act:coll'); dd.title = 'كل سندات التحصيل'; return dd; }
       else if (key === 'zc') {
         var ZC = zColl(p.from, p.to), pn = ZC.CA.parts.map(function (x) { return x.n; });

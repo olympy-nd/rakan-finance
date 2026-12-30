@@ -2799,7 +2799,7 @@
         (p._pin && p.flt ? '<div class="pin-note">📌 مُطبَّق الفلتر المثبّت «' + esc(p._pin) + '» · يُلغى من صفحة التقارير ← الفلاتر الجاهزة</div>' : '') + paramsHTML(def, p) + (res.empty && !hasView(p.view) ? '' : viewPanelHTML(res, p)) +
         (res.note ? '<div class="small muted rep-note">' + esc(plain(res.note)) + '</div>' : '') + (res._custRows ? '' : grpDefaultHTML()) + splitBarHTML(res, p) + '</div>';
       if (res.empty) return h + '<div class="card empty">' + esc(res.empty) + '</div>';
-      if (res.kpis && res.kpis.length) h += repKpisHTML(res.kpis);
+      if (res.kpiHTML) h += res.kpiHTML; else if (res.kpis && res.kpis.length) h += repKpisHTML(res.kpis);
       if (res.chart && (res.chart.rowsOverride || res.rows.length > 1)) h += '<div class="card">' + chartSVG(res.chart, res.rows) + '</div>';
       if (!res.rows.length && hasView(p.view)) return h + '<div class="card empty">لا توجد أسطر تطابق شروط التخصيص. عدّل الشروط أو اضغط «إلغاء كل التعديلات».</div>';
       h += '<div class="card scroll-x fin-table">' + (res._custRows ? grpBarHTML(res, p) : '') + (res._itemRows && !res._custRows ? igrpBarHTML(res, p) : '') + tableHTML(res) + '</div>';
@@ -9176,6 +9176,51 @@
       D.rcP = rcSum(from, to, 'zahra'); D.rcB = rcSum(from, to, 'zbr'); D.rc = D.rcP + D.rcB; D.offIds = zOffIds(); D.off = D.offIds.length ? balance(D.offIds, null, to).close : 0; D.adj = t.close - D.rc - D.off;
       return D;
     }
+    /* بطاقات موقف الزهراء: مسار الرصيد، ثم المشتريات والمدفوعات (مع الزهراء) والمبيعات والتحصيلات (مصدر السداد) */
+    function zPanelData(p, Z) {
+      var t = Z.t, jn = Z.jan, split = p.from <= JAN_FROM && p.to > JAN_END, m0 = Z.months[0] || {}, CA = collAll(p.from, p.to), CK = collKinds(p), ss = salesStats(p.from, p.to), dm = function (d) { return d.slice(8, 10) + '/' + d.slice(5, 7) + '/' + d.slice(0, 4); };
+      var brs = brList(), brS = sum(brs, function (b) { return salesStats(p.from, p.to, { acc: b.codes }).net; });
+      var j = split ? { purch: m0.purch - m0.ret, pay: m0.pay, sales: salesStats(JAN_FROM, JAN_END).net, coll: collAll(JAN_FROM, JAN_END).tot } : null;
+      var via = { bank: 0, cash: 0, oth: 0 }; Object.keys(Z.via).forEach(function (k) { via[k.indexOf('مصرفي') === 0 ? 'bank' : k === 'نقدي' ? 'cash' : 'oth'] += Z.via[k]; });
+      var net = t.purch - t.ret, start = t.open + t.opn, rest = 'من فبراير', per = function (tot, k) { return j ? [['يناير', j[k]], [rest, tot - j[k]]] : []; };
+      var st = jn ? [{ l: 'الرصيد في 31/12/2025', v: jn.open, dr: 'z:open' }, { l: 'الرصيد في 31/01/2026', v: jn.close, dr: 'z:ja' }] : [{ l: 'الرصيد أول المدة', v: start, dr: 'z:open' }];
+      st.push({ l: 'المستحق الآن حسب الدفاتر', v: t.close, dr: 'z:close', hero: 1, s: dm(p.to) });
+      if (Math.abs(Z.rc) + Math.abs(Z.off) > 0.0005) st.push({ l: 'المستحق بعد التسويات', v: Z.adj, dr: Math.abs(Z.off) > 0.0005 ? 'z:off' : 'z:rc', s: 'بعد خصم ' + fk(Z.rc + Z.off) });
+      var op0 = jn ? jn.open : start, adv = jn ? start - jn.open : 0, oth = t.close - start - net + t.pay;
+      var eq = [['الرصيد الافتتاحي', op0], ['رصيد حساب السلف', adv], ['صافي المشتريات', net], ['المدفوعات', -t.pay], [jn ? 'إعادة التقييم والقيود الأخرى' : 'قيود أخرى', oth]].filter(function (x, i) { return !i || Math.abs(x[1]) > 0.0005; });
+      return { st: st, eq: eq, close: t.close, g: [
+        { h: 'مع شركة الزهراء', c: [
+          { t: 'المشتريات', s: 'صافي بعد المرتجعات', v: net, dr: 'z:purch', a: [['فواتير الشراء', t.purch, 'z:purch'], ['المرتجعات', -t.ret, 'z:ret']], b: per(net, 'purch'), bk: jn ? ['z:jn', 'z:p2'] : [] },
+          { t: 'المدفوعات', s: 'كل ما خُصم من المستحق كدفعات', v: t.pay, dr: 'z:pay', o: 1, a: [['مصرفي', via.bank], ['نقدي', via.cash], ['خصومات وتسويات', via.oth]], b: per(t.pay, 'pay'), bk: j ? ['zm:2026-01'] : [], f: ['تغطية صافي المشتريات', pct(t.pay, net)] }] },
+        { h: 'مصدر السداد: نشاط الشركة', c: [
+          { t: 'المبيعات', s: 'صافي مبيعات الإدارة العامة', v: ss.net, dr: 'zs', a: brs.length ? [['للفروع', brS], ['للعملاء الآخرين', ss.net - brS]] : [], b: per(ss.net, 'sales'), f: ['هامش مجمل الربح', pct(ss.profit, ss.net)] },
+          { t: 'التحصيلات', s: CA.parts.length > 1 ? 'الإدارة العامة والفروع من عملائها' : 'من العملاء', v: CA.tot, dr: 'zc', o: 1, a: (CA.parts.length > 1 ? CA.parts.map(function (x) { return [x.n, x.v, 'zc']; }) : []).concat([['منها مصرفي', CK.bank, '', 1], ['منها نقدي', CK.cash, '', 1]]), b: per(CA.tot, 'coll'), f: ['المدفوع للزهراء نسبةً إليها', pct(t.pay, CA.tot)] }] }
+      ] };
+    }
+    function zPanelKpis(X) {
+      var o = X.st.map(function (x) { return { l: x.l, v: x.v, t: 'money', s: x.s || '', dr: x.dr }; });
+      X.eq.slice(1).forEach(function (r) { if (/السلف|أخرى/.test(r[0])) o.push({ l: r[0], v: r[1], t: 'money' }); });
+      X.g.forEach(function (g) { g.c.forEach(function (c) { o.push({ l: c.t, v: c.v, t: 'money', s: c.s + (c.f ? ' · ' + c.f[0] + ' ' + c.f[1].toFixed(1) + '%' : ''), dr: c.dr }); c.a.concat(c.b).forEach(function (r) { if (Math.abs(r[1]) > 0.0005) o.push({ l: c.t + ' — ' + r[0], v: r[1], t: 'money' }); }); }); });
+      return o;
+    }
+    function zPanelsHTML(X, lk) {
+      var n = function (v) { return '<span class="zk-n" dir="ltr">' + (v < -0.0005 ? '(' + fm(-v) + ')' : fm(v)) + '</span>'; };
+      var row = function (r, k) { return Math.abs(r[1]) > 0.0005 ? '<div class="zk-r' + (r[3] ? ' sub' : '') + '"><span>' + lk(esc(r[0]), r[2] || k || '') + '</span>' + n(r[1]) + '</div>' : ''; };
+      var h = '<div class="zk"><div class="zk-path">' + X.st.map(function (x, i) {
+        var d = i ? x.v - X.st[i - 1].v : 0;
+        return '<div class="zk-st' + (x.hero ? ' hero' : '') + '">' + (i ? '<i class="zk-d ' + (d > 0 ? 'up' : 'dn') + '" dir="ltr">' + (d > 0 ? '+' : '−') + fk(Math.abs(d)) + '</i>' : '') + '<span class="zk-l">' + lk(esc(x.l), x.dr) + '</span><b dir="ltr">' + fm(x.v) + '</b><small>' + esc(x.s || 'د.ل') + '</small></div>';
+      }).join('') + '</div>';
+      h += '<div class="zk-eq">' + X.eq.map(function (r, i) { return (i ? '<i>' + (r[1] < 0 ? '−' : '+') + '</i>' : '') + '<div><span>' + esc(r[0]) + '</span>' + n(i ? Math.abs(r[1]) : r[1]) + '</div>'; }).join('') + '<i>=</i><div class="t"><span>المستحق الآن</span>' + n(X.close) + '</div></div>';
+      h += '<div class="zk-gs">' + X.g.map(function (g) {
+        return '<section class="zk-g"><h3>' + esc(g.h) + '</h3><div class="zk-cs">' + g.c.map(function (c) {
+          return '<div class="zk-c' + (c.o ? ' o' : '') + '"><div class="zk-h"><span class="zk-t">' + lk(esc(c.t), c.dr) + '</span><span class="zk-s">' + esc(c.s) + '</span></div><b class="zk-v" dir="ltr">' + fm(c.v) + '</b>' +
+            (c.a.length ? '<div class="zk-b">' + c.a.map(function (r) { return row(r); }).join('') + '</div>' : '') +
+            (c.b.length ? '<div class="zk-b"><em>حسب الفترة</em>' + c.b.map(function (r, i) { return row(r, (c.bk || [])[i]); }).join('') + '</div>' : '') +
+            (c.f ? '<div class="zk-f"><div><span>' + esc(c.f[0]) + '</span><b dir="ltr">' + c.f[1].toFixed(1) + '%</b></div><i><u style="width:' + Math.max(0, Math.min(100, c.f[1])).toFixed(1) + '%"></u></i></div>' : '') + '</div>';
+        }).join('') + '</div></section>';
+      }).join('') + '</div></div>';
+      return h;
+    }
     R.zahra_position = { cat: 'eval', year: true, name: 'موقف الشركة تجاه شركة الزهراء', desc: 'رصيد الزهراء (الشركة والسلف) أول المدة، والمشتريات والمرتجعات والمدفوعات، والرصيد الآن قبل وبعد المدفوعات غير المقيدة — ملخص وشهري',
       params: ['period'],
       sel: [['view', 'العرض', [['sum', 'ملخص: حركة الرصيد'], ['month', 'شهرياً'], ['acc', 'لكل حساب']]], ['app', 'التفاصيل في ملف PDF', [['no', 'الملخص فقط (روابط إلى المنظومة)'], ['yes', 'مع ملاحق التفاصيل داخل الملف']]]],
@@ -9184,10 +9229,8 @@
         if (!Z.ids.length) return emptyR('لا يوجد حساب «شركة الزهراء» في دليل هذا الفرع. اختر «الإدارة العامة».');
         var t = Z.t, view = p.view || 'sum', ms = Z.months.filter(function (m) { return m.purch + m.pay + m.ret + m.othC + m.othD + Math.abs(m.opn) > 0.0005; });
         var avgP = ms.length ? t.purch / ms.length : 0;
-        var kpis = [{ l: 'المستحق للزهراء الآن (قبل التسويات والمعلقات)', v: t.close, t: 'money', bad: t.close > t.open + t.opn }, { l: 'المشتريات', v: t.purch, t: 'money', s: ms.length + ' شهر' }, { l: 'المدفوعات', v: t.pay, t: 'money', s: pct(t.pay, t.purch - t.ret).toFixed(1) + '% من صافي المشتريات' }];
-        if (Math.abs(Z.rc) + Math.abs(Z.off) > 0.0005) kpis.push({ l: 'بعد التسويات', v: Z.adj, t: 'money', s: 'يُخصم ' + fk(Z.rc + Z.off) });
-        var CA = collAll(p.from, p.to), CK = collKinds(p); kpis.push({ l: CA.parts.length > 1 ? 'التحصيل الإجمالي' : 'التحصيل', v: CA.tot, t: 'money', s: 'مصارف ' + fk(CK.bank) + ' · نقدي ' + fk(CK.cash), dr: 'zc' }); if (CA.parts.length > 1) CA.parts.forEach(function (pt) { var b = CK.by[pt.n] || { bank: 0, cash: 0 }; kpis.push({ l: 'تحصيل ' + pt.n, v: pt.v, t: 'money', s: 'مصارف ' + fk(b.bank) + ' · نقدي ' + fk(b.cash), dr: 'zc' }); });
-        var base = { kpis: kpis, printDoc: function () { return zDocHTML(p); }, note: 'الرصيد موجب = مستحق للزهراء على الشركة · المدفوعات كما في «مدفوعات حساب مورد» · «قيود دائنة أخرى» = مبالغ أُضيفت لحساب الزهراء بغير فواتير الشراء (مثل ما دفعته الزهراء نيابة عن الشركة) · «قيود مدينة أخرى» = رد قيمة أو تحويل بين حسابي الزهراء' };
+        var X = zPanelData(p, Z), kpis = zPanelKpis(X);
+        var base = { kpis: kpis, kpiHTML: zPanelsHTML(X, function (h, k) { return k ? '<button type="button" class="zk-lk" data-kdr="' + esc(k) + '" title="اضغط لرؤية التفاصيل">' + h + '</button>' : h; }), printDoc: function () { return zDocHTML(p); }, note: 'الرصيد موجب = مستحق للزهراء على الشركة · المدفوعات كما في «مدفوعات حساب مورد» · «قيود دائنة أخرى» = مبالغ أُضيفت لحساب الزهراء بغير فواتير الشراء (مثل ما دفعته الزهراء نيابة عن الشركة) · «قيود مدينة أخرى» = رد قيمة أو تحويل بين حسابي الزهراء' };
         if (view === 'month') {
           var rows = Z.months.map(function (m) { return { _dr: 'zm:' + m.m, name: monthLabel(m.m), open: m.open + m.opn, purch: m.purch, ret: m.ret, othC: m.othC, pay: m.pay, othD: m.othD, close: m.close, cov: pct(m.pay, m.purch - m.ret) }; });
           var cols = [C('name', 'الشهر'), C('open', 'أول الشهر', 'money'), C('purch', 'المشتريات', 'money'), C('ret', 'المرتجعات', 'money'), C('othC', 'قيود دائنة أخرى', 'money'), C('pay', 'المدفوعات', 'money'), C('othD', 'قيود مدينة أخرى', 'money'), C('close', 'آخر الشهر', 'money'), C('cov', 'تغطية المدفوعات', 'pct')];
@@ -9665,7 +9708,7 @@
       var chart = K.bars(ms.map(function (m) { return { l: MONTHS[+m.m.slice(5, 7) - 1], v: [m.purch - m.ret, m.pay] }; }), ['صافي المشتريات', 'المدفوعات'], 'بالألف دينار شهرياً');
       var CK0 = collKinds(p), CKs = function (b) { return '<b style="display:block;font-size:12.5px;font-weight:700;color:#1F2A44;margin-top:4px">مصارف ' + K.money(b.bank) + '</b><b style="display:block;font-size:12.5px;font-weight:700;color:#1F2A44">نقدي ' + K.money(b.cash) + '</b>'; };
       return '<div class="pro" id="ap-top">' + K.head('موقف الشركة تجاه شركة الزهراء', 'تقرير مرفوع إلى الإدارة العامة', 'المورد: <b>شركة الزهراء للصناعات الغذائية</b> — حساب الشركة وحساب السلف', p.from, p.to) +
-        K.kpi([[AP ? '<a class="dl" href="#ap-months">المستحق للزهراء الآن (قبل التسويات والمعلقات)</a>' : 'المستحق للزهراء الآن (قبل التسويات والمعلقات)', K.money(t.close)], [AP ? '<a class="dl" href="#ap-opn">أول المدة</a>' : 'أول المدة', K.money(start)], [AP ? '<a class="dl" href="#ap-purch">صافي المشتريات</a>' : 'صافي المشتريات', K.money(net)], [AP ? '<a class="dl" href="#ap-pay">المدفوعات</a>' : 'المدفوعات', K.money(t.pay)], [AP ? '<a class="dl" href="#ap-coll">التحصيل</a>' : 'التحصيل', K.money(ZC.CA.tot), CKs(CK0)], ['تغطية المدفوعات', K.pc(cov)]].concat(ZC.CA.parts.length > 1 ? ZC.CA.parts.map(function (pt) { return [AP ? '<a class="dl" href="#ap-coll">تحصيل ' + K.e(pt.n) + '</a>' : 'تحصيل ' + pt.n, K.money(pt.v), CKs(CK0.by[pt.n] || { bank: 0, cash: 0 })]; }) : [])) +
+        zPanelsHTML(zPanelData(p, Z), function (h, k) { return !k || (AP && k === 'zs') ? h : AP && k === 'zc' ? '<a class="dl" href="#ap-coll">' + h + '</a>' : L(h, k); }) +
         K.h2(1, 'الملخص للإدارة') + K.obs(obs) + chart +
         K.h2(2, 'حركة الرصيد من أول المدة إلى آخرها') + K.table(['البند', 'المبلغ'], flow, ft) +
         K.h2(3, 'لكل حساب') + '<p class="lead" style="margin:2px 0 6px;font-size:9pt">(+) يزيد المستحق للزهراء · (−) ينقصه · الرصيد = أول المدة + المشتريات − المرتجعات + دائن آخر − المدفوعات − مدين آخر</p>' + acct +
@@ -9907,6 +9950,7 @@
       else if (k[0] === 'zvia') { rows = zRows(Z, ['pay'], function (o) { return o.via === key.slice(5); }); title = 'المدفوعات: ' + key.slice(5); how.push('الدفعات التي كان حسابها المقابل من هذا النوع.', PAY_NOTE); }
       else if (k[0] === 'zm') { var a0 = k[1] + '-01', b0 = monthEnd(k[1]); rows = zRows(Z, ['opn', 'purch', 'othC', 'ret', 'pay', 'othD'], function (o) { return o.d >= a0 && o.d <= b0; }); title = 'حركة الزهراء — ' + monthLabel(k[1]); how.push('آخر الشهر = أول الشهر + المشتريات + الدائن الآخر − المرتجعات − المدفوعات − المدين الآخر.'); }
       else if (k[0] === 'za') { rows = zRows(Z, ['opn', 'purch', 'othC', 'ret', 'pay', 'othD'], function (o) { return o.a === k[1]; }); title = 'حركة ' + drAcc(k[1]); }
+      else if (key === 'zs') { var ds = R.eval_overview.drill(p, 'act:sales'); ds.title = 'المبيعات حسب الشهر'; return ds; }
       else if (key === 'zcl') { var dd = R.eval_overview.drill(p, 'act:coll'); dd.title = 'كل سندات التحصيل'; return dd; }
       else if (key === 'zc') {
         var ZC = zColl(p.from, p.to), pn = ZC.CA.parts.map(function (x) { return x.n; });
