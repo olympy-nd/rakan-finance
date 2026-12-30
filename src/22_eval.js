@@ -477,7 +477,7 @@
       var bA = brs.length ? sum(brs, function (b) { return salesStats(p.from, p.to, { acc: b.codes }).net; }) : 0, bJ = brs.length && sR ? sum(brs, function (b) { return salesStats(sR[0], sR[1], { acc: b.codes }).net; }) : 0;
       var ss = function (k) { return [sJ[k], sA[k] - sJ[k]]; }, srcs = CR.map(function (x) { return x.src; }).filter(function (v, i, a) { return a.indexOf(v) === i; });
       var net = t.purch - t.ret, start = t.open + t.opn, cT = two(CR, all), pT = two(Z.P, all);
-      var st = jn ? [{ l: 'الرصيد في 31/12/2025', v: jn.open, dr: 'z:open' }, { l: 'الرصيد في 31/01/2026', v: split ? m0.close : jn.close, dr: split ? 'zm:2026-01' : 'z:ja', s: split && Math.abs(m0.close - jn.close) > 0.0005 ? 'بعد السلف وسندات 31/01 · الميزان ' + fm(jn.close) : '' }] : [{ l: 'الرصيد أول المدة', v: start, dr: 'z:open' }];
+      var st = jn ? [{ l: 'الرصيد في 31/12/2025', v: jn.open, dr: 'z:open' }, { l: 'الرصيد في 31/01/2026', v: split ? m0.close : jn.close, dr: split ? 'zm:2026-01' : 'z:ja', s: split && Math.abs(m0.close - jn.close) > 0.0005 ? 'مع سندات سراج في 31/01 · الميزان ' + fm(jn.close) : '' }] : [{ l: 'الرصيد أول المدة', v: start, dr: 'z:open' }];
       st.push({ l: 'المستحق الآن حسب الدفاتر', v: t.close, dr: 'z:close', hero: 1, s: dm(p.to) });
       if (Math.abs(Z.rc) + Math.abs(Z.off) > 0.0005) st.push({ l: 'المستحق بعد التسويات', v: Z.adj, dr: Math.abs(Z.off) > 0.0005 ? 'z:off' : 'z:rc', s: 'بعد خصم ' + fk(Z.rc + Z.off) });
       var op0 = jn ? jn.open : start, adv = jn ? start - jn.open : 0, oth = t.close - start - net + t.pay;
@@ -498,12 +498,12 @@
       return { st: st, eq: eq, close: t.close, per: split ? ['يناير', 'باقي الفترة', 'الإجمالي'] : ['الفترة المحددة'], perS: split ? [dm(p.from).slice(0, 5) + ' – 31/01', '01/02 – ' + dm(p.to), dm(p.from).slice(0, 5) + ' – ' + dm(p.to)] : [dm(p.from) + ' – ' + dm(p.to)], split: split, g: [
         { h: 'الأرصدة: حساب الزهراء والمخزون', c: [
           { t: 'حساب شركة الزهراء', q: 'acct', s: 'كيف وصل المستحق للزهراء إلى رصيده الحالي', v: t.close, L: ac },
-          { t: 'المخزون', q: 'stock', o: 1, s: 'مخزون الإدارة العامة بالتكلفة حسب الدفاتر', v: SK.close, L: sr }] },
+          { t: 'المخزون', q: 'stock', o: 1, s: 'مخزون ' + (F.D.br === '' ? 'الإدارة العامة' : F.D.br === '*' ? 'كل الجهات' : brName(F.D.br || '')) + ' بالتكلفة حسب الدفاتر', v: SK.close, L: sr }] },
         { h: 'مع شركة الزهراء', c: [
           { t: 'المشتريات', q: 'purch', s: 'فواتير الشراء من الزهراء بعد المرتجعات', v: net, L: [ln('فواتير الشراء', 'purch', pu), ln('المرتجعات', 'ret', neg(re)), ln('صافي المشتريات', 'net', [pu[0] - re[0], pu[1] - re[1]], { b: 1 })] },
           { t: 'المدفوعات', q: 'pay', o: 1, s: 'كل ما خُصم من المستحق كدفعات', v: t.pay, L: [ln('نقدي', 'cash', kd(Z.P, zvKind, 'cash')), ln('حوالات وصكوك مصرفية', 'bank', kd(Z.P, zvKind, 'bank')), ln('خصومات وتسويات', 'oth', kd(Z.P, zvKind, 'oth')), ln('إجمالي المدفوعات', 'all', pT, { b: 1 })], f: ['تغطية صافي المشتريات', pct(t.pay, net)] }] },
         { h: 'مصدر السداد: نشاط الشركة', c: [
-          { t: 'المبيعات', q: 'sales', s: 'مبيعات الإدارة العامة بعد المرتجعات', v: sA.net, L: sl, f: ['هامش مجمل الربح', pct(sA.profit, sA.net)] },
+          { t: 'المبيعات', q: 'sales', s: 'مبيعات ' + (F.D.br === '' ? 'الإدارة العامة' : F.D.br === '*' ? 'كل الجهات' : brName(F.D.br || '')) + ' بعد المرتجعات', v: sA.net, L: sl, f: ['هامش مجمل الربح', pct(sA.profit, sA.net)] },
           { t: 'التحصيلات', q: 'coll', o: 1, s: srcs.length > 1 ? 'الإدارة العامة والفروع من عملائها' : 'من العملاء', v: cT[0] + cT[1], L: cr, f: ['المدفوع للزهراء نسبةً إليها', pct(t.pay, cT[0] + cT[1])] }] }
       ] };
     }

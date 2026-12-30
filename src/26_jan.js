@@ -3,7 +3,19 @@
      *   1) أرصدة 31/12/2025  2) فواتير يناير ومشترياته ومرتجعاته وتحصيلاته  3) إقفال الطبقة في 31/01 لتحل محلها افتتاحيات سراج.
      * فأرصدة 31/01 وما بعدها تبقى كما في سراج تماماً. البيانات محفوظة في الخادم («__evjan») لا في ملفات الموقع. */
     var JAN_FROM = '2026-01-01', JAN_END = '2026-01-31', JAN_X = '990000000000000001';
-    function janData() { var r = F.sysRec && F.sysRec.__evjan, d = r && r.def; return d && d.v === 1 ? d : null; }
+    /* تفصيل التحصيلات كبير، فيُحفظ أجزاءً («__evjc1»…) بعدد d.cp ومجموع d.ct: { D: قاموس النصوص، R: [المبلغ، في مصارف سراج؟، نقدي؟، اليوم، نوع السند، رقمه، العميل، الوجهة، المرجع] }.
+     * إن نقص جزء أو اختلف المجموع يُستعمل d.coll (مبالغ Odoo المجملة). */
+    var JAN_MEMO = null;
+    function janData() {
+      var S0 = F.sysRec, r = S0 && S0.__evjan, d = r && r.def; if (!d || d.v !== 1) return null;
+      if (!d.cp) return d;
+      if (JAN_MEMO && JAN_MEMO.s === S0 && JAN_MEMO.d === d) return JAN_MEMO.o;
+      var L = [], ok = true, z = '16010190001', i, x;   // كلها من عملاء فرع طرابلس (الكريمية وتاجوراء)
+      for (i = 1; i <= d.cp; i++) { x = (S0['__evjc' + i] || {}).def; if (!x || !x.R) { ok = false; break; } x.R.forEach(function (q) { L.push([q[0], z, q[1], [x.D[q[6]], x.D[q[7]], q[8]].filter(Boolean).join(' · '), q[2] ? 'cash' : 'bank', ('0' + q[3]).slice(-2), x.D[q[4]] + q[5]]); }); }
+      if (ok && Math.abs(sum(L, function (q) { return q[0]; }) - d.ct) > 0.005) ok = false;
+      if (!ok && window.console) console.warn('تفصيل تحصيلات يناير غير مكتمل، استُعملت المبالغ المجملة');
+      JAN_MEMO = { s: S0, d: d, o: ok ? Object.assign({}, d, { coll: L }) : d }; return JAN_MEMO.o;
+    }
     CF_CLS.janx = ['op', 'تحصيلات يناير بلا تفصيل في Odoo', 'نقدية وبطاقات وتحويلات الزهراء وتاجوراء: سُجّلت في Odoo بمبلغ واحد، فتُحسب تحصيلاً ثم يُخرج منها هنا ما لم تُعرف وجهته (بعد الدفعات النقدية للزهراء)'];
     CF_ORDER.splice(CF_ORDER.indexOf('custr') + 1, 0, 'janx');
     IND_LBL.janx = 'تحصيلات يناير بلا تفصيل في Odoo';
