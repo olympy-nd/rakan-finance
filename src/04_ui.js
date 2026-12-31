@@ -983,10 +983,18 @@
       var M = document.getElementById('apx'), B = M.querySelector('.in'), T = [].slice.call(document.querySelectorAll('template[data-ap]')), cur = null;
       function find(id) { for (var i = 0; i < T.length; i++) { if (T[i].getAttribute('data-ap') === id || T[i].content.getElementById(id)) return T[i]; } return null; }
       // قسم «تجميعي»: يملأ جدوله من صفوف الأقسام التي تبدأ معرفاتها بالبادئة (مثل كل سندات التحصيل من أقسام الأشهر)
-      function joinRows(pre) { var R = []; T.forEach(function (x) { if (x.getAttribute('data-ap').indexOf(pre) === 0) [].push.apply(R, x.content.querySelectorAll('tbody > tr')); }); return R; }
+      // f شرط اختياري (الشهر|خاصية|…) يُقارن بـ data-z في الصف: الفارغ = الكل، وj يناير، وr ما بعده
+      function joinRows(pre, f) {
+        var R = [], p = f ? f.split('|') : null;
+        T.forEach(function (x) { if (x.getAttribute('data-ap').indexOf(pre) !== 0) return; [].forEach.call(x.content.querySelectorAll('tbody > tr'), function (r) {
+          if (p) { var z = (r.getAttribute('data-z') || '').split('|'); if (!p.every(function (v, i) { return v === '' || (i ? z[i] === v : v === 'j' ? z[0] <= '2026-01' : v === 'r' ? z[0] > '2026-01' : z[0] === v); })) return; }
+          R.push(r);
+        }); });
+        return R;
+      }
       function build(t) {
         var f = document.importNode(t.content, true), s = f.firstElementChild, pre = s && s.getAttribute('data-join');
-        if (pre) { var tb = s.querySelector('tbody'); joinRows(pre).forEach(function (r) { tb.appendChild(document.importNode(r, true)); }); }
+        if (pre) { var tb = s.querySelector('tbody'); joinRows(pre, s.getAttribute('data-f')).forEach(function (r) { tb.appendChild(document.importNode(r, true)); }); }
         return f;
       }
       // القوائم الطويلة (كل السندات) تُعرض صفحات من 500 سطر حتى لا يتجمد المتصفح؛ والتصدير يشمل كل الأسطر
@@ -1005,7 +1013,7 @@
       function open(id) {
         var t = find(id); if (!t) return; B.innerHTML = ''; cur = t;
         var f = document.importNode(t.content, true), s0 = f.firstElementChild, pre = s0 && s0.getAttribute('data-join');
-        B.appendChild(f); if (pre) pager(B.firstElementChild, joinRows(pre));
+        B.appendChild(f); if (pre) pager(B.firstElementChild, joinRows(pre, s0.getAttribute('data-f')));
         var s = B.firstElementChild; if (s) s.removeAttribute('id'); M.classList.add('on'); document.body.style.overflow = 'hidden';
         var g = id !== t.getAttribute('data-ap') ? B.querySelector('[id="' + id + '"]') : null;
         // الضغط على بند محدد (مجموعة أو شهر) يعرض تفاصيله وحده، مع رابط لعرض القائمة كاملة
@@ -1100,7 +1108,7 @@
       function exportAll(btn) {
         busy(btn, function () {
           var sk = [];
-          T.forEach(function (t) { var s = t.content.firstElementChild, p = s && s.getAttribute('data-join'); if (p) sk.push(p); });
+          T.forEach(function (t) { var s = t.content.firstElementChild, p = s && !s.hasAttribute('data-noexp') && s.getAttribute('data-join'); if (p) sk.push(p); });
           var sh = [{ name: 'الملخص', rows: rowsOf(document.getElementById('rkdoc')) }];
           T.forEach(function (t) {
             var id = t.getAttribute('data-ap'), s0 = t.content.firstElementChild; if ((s0 && s0.hasAttribute('data-noexp')) || sk.some(function (p) { return id.indexOf(p) === 0; })) return;
@@ -1111,13 +1119,13 @@
       }
       document.addEventListener('click', function (e) {
         var b = e.target.closest('[data-xx]'); if (b) { e.preventDefault(); if (b.getAttribute('data-xx') === 'all') exportAll(b); else exportCur(b); return; }
-        var a = e.target.closest('a[href^="#ap-"]'); if (!a) return; e.preventDefault(); var id = a.getAttribute('href').slice(1); if (id === 'ap-top') { close(); return; } open(id);
+        var a = e.target.closest('a[href^="#ap-"]'), kd = !a && !M.contains(e.target) && e.target.closest('[data-kdr]'); if (kd) a = kd.querySelector('a[href^="#ap-"]'); if (!a) return; e.preventDefault(); var id = a.getAttribute('href').slice(1); if (id === 'ap-top') { close(); return; } open(id);
       });
       M.querySelector('.x').onclick = close; M.addEventListener('click', function (e) { if (e.target === M) close(); }); document.addEventListener('keydown', function (e) { if (e.key === 'Escape') close(); });
     }
     // ملف تقرير تفاعلي (HTML) يعمل دون المنظومة ودون إنترنت: الملخص ظاهر، والتفاصيل مخفية تظهر عند الضغط على السطر، والطباعة للملخص فقط
     function exportHTMLDoc(def, p, name) {
-      var p2 = Object.assign({}, p, { app: 'yes' }), html = def.run(p2).printDoc();
+      var p2 = Object.assign({}, p, { app: 'yes', htm: 1 }), html = def.run(p2).printDoc();
       var b64 = function (buf) { var s = '', u = new Uint8Array(buf); for (var i = 0; i < u.length; i += 32768) s += String.fromCharCode.apply(null, u.subarray(i, i + 32768)); return btoa(s); };
       var mime = function (u) { return /\.woff2$/.test(u) ? 'font/woff2' : /\.ttf$/.test(u) ? 'font/ttf' : /\.png$/.test(u) ? 'image/png' : /\.svg$/.test(u) ? 'image/svg+xml' : 'image/jpeg'; };
       var inl = function (u) { return fetch(u).then(function (r) { return r.arrayBuffer(); }).then(function (b) { return 'data:' + mime(u) + ';base64,' + b64(b); }).catch(function () { return u; }); };
