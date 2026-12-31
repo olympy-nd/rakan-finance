@@ -8855,14 +8855,14 @@
     // التحصيل مقابل المدفوعات للزهراء شهرياً (لتقرير الزهراء)
     // تقسيم التحصيل (بقاعدة لوحة المؤشرات) إلى مصارف ونقدي، من سندات التحصيل نفسها
     function collKinds(p) {
-      var rows = (R.eval_overview.drill(p, 'act:coll').rows || []), o = { bank: 0, cash: 0, n: rows.length };
+      var rows = (actColl(p).rows || []), o = { bank: 0, cash: 0, n: rows.length };
       o.by = {};
       rows.forEach(function (x) { var b = o.by[x.src] = o.by[x.src] || { bank: 0, cash: 0, n: 0 }; b.n++; if (x.kind === 'نقدي') { o.cash += x.v; b.cash += x.v; } else { o.bank += x.v; b.bank += x.v; } });
       return o;
     }
     // مطابقة مقبوضات الخزائن (النقدية) مع التحصيل: ما قُبض في الخزينة ولم يُحتسب تحصيلاً من العملاء (سلف، عهد، مصروفات مرتدة، تحويلات...)
     function boxRecon(p, CR) {
-      CR = CR || R.eval_overview.drill(p, 'act:coll').rows || [];
+      CR = CR || actColl(p).rows || [];
       var groups = {};
       CR.forEach(function (x) {
         if (x.kind !== 'نقدي' || x._ba == null) return; var k = (x._br || '') + '|' + x._ba;
@@ -9218,7 +9218,7 @@
      * سطر البطاقة: { st المجموعة (المصدر أو المرحلة)، tn النوع (up سراج، sub مجموع، fin النتيجة)، l البند، v المبلغ، nt العمود الأخير (الفترة أو المصدر)، ks المصدر في Excel، dr التفصيل } */
     function zPanelData(p, Z) {
       var t = Z.t, jn = Z.jan, m0 = Z.months[0] || { close: t.close }, split = p.from <= JAN_FROM && p.to > JAN_END, dm = function (d) { return d.slice(8, 10) + '/' + d.slice(5, 7) + '/' + d.slice(0, 4); };
-      var CR = R.eval_overview.drill(p, 'act:coll').rows || [], brs = brList(), sA = salesStats(p.from, p.to), SKc = evStockBook(p.to) || 0, net = t.purch - t.ret, start = t.open + t.opn, who = F.D.br === '' ? 'الإدارة العامة' : F.D.br === '*' ? 'كل الجهات' : brName(F.D.br || '');
+      var CR = actColl(p).rows || [], brs = brList(), sA = salesStats(p.from, p.to), SKc = evStockBook(p.to) || 0, net = t.purch - t.ret, start = t.open + t.opn, who = F.D.br === '' ? 'الإدارة العامة' : F.D.br === '*' ? 'كل الجهات' : brName(F.D.br || '');
       var srcs = CR.map(function (x) { return x.src; }).filter(function (v, i, a) { return a.indexOf(v) === i; }), collT = sum(CR, 'v'), isJ = function (x) { return x.d <= JAN_END; };
       var st = jn ? [{ l: 'الرصيد في 31/12/2025', v: jn.open, dr: 'z:open' }, { l: 'الرصيد في 31/01/2026', v: split ? m0.close : jn.close, dr: split ? 'zm:2026-01' : 'z:ja', s: split && Math.abs(m0.close - jn.close) > 0.0005 ? 'مع سندات سراج في 31/01 · الميزان ' + fm(jn.close) : '' }] : [{ l: 'الرصيد أول المدة', v: start, dr: 'z:open' }];
       st.push({ l: 'المستحق الآن حسب الدفاتر', v: t.close, dr: 'z:close', hero: 1, s: dm(p.to) });
@@ -9364,6 +9364,8 @@
       } };
 
     /* ---------- التقييم الشامل للنشاط ---------- */
+    // كل حركات التحصيل للفترة: حسابها ثقيل ويُطلب مرات في التقرير الواحد، فيُحفظ في ذاكرة النموذج (تُمسح مع أي تحديث للبيانات أو الإعدادات)
+    function actColl(p) { var c = F.cache, k = 'actcoll:' + p.from + ':' + p.to, d = c[k] || (c[k] = R.eval_overview.drill(p, 'act:coll')); return Object.assign({}, d, { rows: (d.rows || []).slice() }); }
     function evStockIds() { return Object.keys(T().acc).filter(function (id) { var a = T().acc[id]; return a.leaf && a.rootCode === '1' && /مخزون|المستودعات|بضاعة/.test(evAnc(id)); }); }
     /* حركة حسابات المخزون بالتكلفة حسب نوع القيد: opn أرصدة افتتاحية، purch شراء، ret مرتجع شراء، cogs تكلفة المبيعات، sret مرتجع مبيعات، iss إخراج (تالف ودعاية وغيره)، oth قيود أخرى */
     function stkKind(l) {
@@ -9692,11 +9694,11 @@
         var A = base(cat), i = it ? IT[cat].indexOf(it) : -1, M = A.filter(function (x) { return okM(per, x.d) && (!it || x.i === i) && (!s || x.s === s); });
         return '<section class="aps" id="' + ids[key] + '" data-noexp="1" data-join="ap-zb-' + cat + '-" data-f="' + [per || '', s ? SC[s] : '', it ? i : ''].join('|') + '"><h2><i>م</i>' + K.e(title) + back + K.lead(fk(M.length) + ' حركة، مجموعها <b>' + K.money(sum(M, 'v')) + '</b>.') + K.table(hd(cat), [], '<tr><td colspan="5">الإجمالي (' + fk(M.length) + ' حركة)</td><td class="m">' + K.money(sum(M, 'v')) + '</td></tr>', 'ap') + '</section>';
       };
-      var CR = null, coll = function () { return CR || (CR = R.eval_overview.drill(p, 'act:coll').rows || []); }, srcN = [];
-      var cz = function (x) { var e = zcDest(x), i = dests.indexOf(e); if (i < 0) i = dests.push(e) - 1; var b = srcN.indexOf(x.src); if (b < 0) b = srcN.push(x.src) - 1; return [x.d.slice(0, 7), zcKind(x).charAt(0), zcSrc(x).charAt(0), b, i]; };
+      var CR = null, coll = function () { return CR || (CR = actColl(p).rows || []); }, srcN = [];
+      var ZM = new Map(), cz = function (x) { var z0 = ZM.get(x); if (z0) return z0; var e = zcDest(x), i = dests.indexOf(e); if (i < 0) i = dests.push(e) - 1; var b = srcN.indexOf(x.src); if (b < 0) b = srcN.push(x.src) - 1; z0 = [x.d.slice(0, 7), zcKind(x).charAt(0), zcSrc(x).charAt(0), b, i]; ZM.set(x, z0); return z0; }, nP = 0;
       var vcoll = function (key, per, f, title) {
         var M = coll().filter(function (x) { if (!okM(per, x.d)) return false; var z = cz(x); return f.every(function (v, i) { return v === '' || String(z[i + 1]) === String(v); }); });
-        return '<section class="aps" id="' + ids[key] + '" data-noexp="1" data-join="ap-cm-" data-f="' + [per || ''].concat(f).join('|') + '"><h2><i>م</i>' + K.e(title) + back + K.lead(fk(M.length) + ' حركة، مجموعها <b>' + K.money(sum(M, 'v')) + '</b>.') + K.table(['التاريخ', 'السند'].concat(collAll(p.from, p.to).parts.length > 1 ? ['الجهة'] : [], ['الصندوق / البنك', 'العميل', 'البيان', 'المبلغ']), [], '', 'ap') + '</section>';
+        return '<section class="aps" id="' + ids[key] + '" data-noexp="1" data-join="ap-cm-" data-f="' + [per || ''].concat(f).join('|') + '"><h2><i>م</i>' + K.e(title) + back + K.lead(fk(M.length) + ' حركة، مجموعها <b>' + K.money(sum(M, 'v')) + '</b>.') + K.table(['التاريخ', 'السند'].concat((nP = nP || collAll(p.from, p.to).parts.length) > 1 ? ['الجهة'] : [], ['الصندوق / البنك', 'العميل', 'البيان', 'المبلغ']), [], '', 'ap') + '</section>';
       };
       var cellH = function (c, v) { if (v === '' || v === null || v === undefined) return ''; return c.t === 'money' ? K.mm(v) : c.t === 'pct' ? K.pc(v) : c.t === 'int' ? fk(v) : c.k === 'd' && /^\d{4}-/.test(v) ? K.dmy(v) : K.e(v); };
       var stat = function (key) {
@@ -9749,7 +9751,7 @@
         h += '<section class="aps" id="ap-' + S[0] + '"><h2' + pb(RL.length) + '><i>م</i>ملحق: ' + K.e(S[2]) + ' ' + back + '</h2>' + K.lead(S[3]) + K.table(['التاريخ', 'المصرف', 'البيان', 'المبلغ'], RL.map(function (x) { return '<tr><td class="c">' + K.dmy(x.d) + '</td><td>' + K.e(x.bank || '') + '</td><td class="ap-ed">' + K.e(x.note || '') + '</td><td class="m">' + K.money(Number(x.v)) + '</td></tr>'; }), '<tr><td colspan="3">الإجمالي (' + fk(RL.length) + ' حركة)</td><td class="m">' + K.money(sum(RL, function (x) { return Number(x.v); })) + '</td></tr>', 'ap') + '</section>';
       });
       // التحصيل تفصيلياً: ملخص شهري (لكل جهة)، وقسم لكل شهر بكل سنداته
-      var CR = R.eval_overview.drill(p, 'act:coll').rows || [], ZC0 = zColl(p.from, p.to), pn0 = ZC0.CA.parts;
+      var CR = actColl(p).rows || [], ZC0 = zColl(p.from, p.to), pn0 = ZC0.CA.parts;
       if (CR.length) {
         var byM = {}; CR.forEach(function (x) { (byM[x.d.slice(0, 7)] = byM[x.d.slice(0, 7)] || []).push(x); });
         var multi = pn0.length > 1;
@@ -10161,7 +10163,7 @@
         return { title: { rev: 'إعادة تقييم المخزون', othC: 'قيود دائنة أخرى على حساب الزهراء', othD: 'قيود مدينة أخرى على حساب الزهراء' }[kind] + pn, how: [ra2.length + ' حركة. «مدين» يخفض المستحق للزهراء، و«دائن» يزيده.'], cols: ca2, rows: ra2, total: drTot(ra2, ca2) };
       }
       if (cat === 'coll') {
-        var d0 = R.eval_overview.drill(p, 'act:coll'), L = d0.rows, srcs = L.map(function (x) { return x.src; }).filter(function (v, i, a) { return a.indexOf(v) === i; });
+        var d0 = actColl(p), L = d0.rows, srcs = L.map(function (x) { return x.src; }).filter(function (v, i, a) { return a.indexOf(v) === i; });
         if (per === 'm') {
           var hl = L.some(function (x) { return zcKind(x) === 'lump'; });
           var cm = [C('name', 'الشهر'), C('cash', 'نقدي', 'money'), C('bank', 'حوالات وبطاقات وصكوك', 'money')].concat(hl ? [C('lump', 'غير مفصّلة', 'money')] : [], [C('v', 'إجمالي التحصيل', 'money')], srcs.length > 1 ? srcs.map(function (n, i) { return C('s' + i, 'منه ' + n, 'money'); }) : []);
@@ -10211,7 +10213,7 @@
       else if (k[0] === 'za') { rows = zRows(Z, ['opn', 'purch', 'othC', 'ret', 'pay', 'othD'], function (o) { return o.a === k[1]; }); title = 'حركة ' + drAcc(k[1]); }
       else if (k[0] === 'zq') return zqDrill(p, Z, k[1], k[2], k.slice(3).join(':') || 'all');
       else if (key === 'zs') { var ds = R.eval_overview.drill(p, 'act:sales'); ds.title = 'المبيعات حسب الشهر'; return ds; }
-      else if (key === 'zcl') { var dd = R.eval_overview.drill(p, 'act:coll'); dd.title = 'كل سندات التحصيل'; return dd; }
+      else if (key === 'zcl') { var dd = actColl(p); dd.title = 'كل سندات التحصيل'; return dd; }
       else if (key === 'zc') {
         var ZC = zColl(p.from, p.to), pn = ZC.CA.parts.map(function (x) { return x.n; });
         var cc = [C('name', 'الشهر')].concat(pn.length > 1 ? pn.map(function (n, i) { return C('p' + i, 'تحصيل ' + n, 'money'); }) : [], [C('tot', 'إجمالي التحصيل', 'money'), C('pay', 'المدفوع للزهراء', 'money'), C('r', 'المدفوع من التحصيل', 'pct')]);

@@ -130,14 +130,14 @@
     // التحصيل مقابل المدفوعات للزهراء شهرياً (لتقرير الزهراء)
     // تقسيم التحصيل (بقاعدة لوحة المؤشرات) إلى مصارف ونقدي، من سندات التحصيل نفسها
     function collKinds(p) {
-      var rows = (R.eval_overview.drill(p, 'act:coll').rows || []), o = { bank: 0, cash: 0, n: rows.length };
+      var rows = (actColl(p).rows || []), o = { bank: 0, cash: 0, n: rows.length };
       o.by = {};
       rows.forEach(function (x) { var b = o.by[x.src] = o.by[x.src] || { bank: 0, cash: 0, n: 0 }; b.n++; if (x.kind === 'نقدي') { o.cash += x.v; b.cash += x.v; } else { o.bank += x.v; b.bank += x.v; } });
       return o;
     }
     // مطابقة مقبوضات الخزائن (النقدية) مع التحصيل: ما قُبض في الخزينة ولم يُحتسب تحصيلاً من العملاء (سلف، عهد، مصروفات مرتدة، تحويلات...)
     function boxRecon(p, CR) {
-      CR = CR || R.eval_overview.drill(p, 'act:coll').rows || [];
+      CR = CR || actColl(p).rows || [];
       var groups = {};
       CR.forEach(function (x) {
         if (x.kind !== 'نقدي' || x._ba == null) return; var k = (x._br || '') + '|' + x._ba;
@@ -493,7 +493,7 @@
      * سطر البطاقة: { st المجموعة (المصدر أو المرحلة)، tn النوع (up سراج، sub مجموع، fin النتيجة)، l البند، v المبلغ، nt العمود الأخير (الفترة أو المصدر)، ks المصدر في Excel، dr التفصيل } */
     function zPanelData(p, Z) {
       var t = Z.t, jn = Z.jan, m0 = Z.months[0] || { close: t.close }, split = p.from <= JAN_FROM && p.to > JAN_END, dm = function (d) { return d.slice(8, 10) + '/' + d.slice(5, 7) + '/' + d.slice(0, 4); };
-      var CR = R.eval_overview.drill(p, 'act:coll').rows || [], brs = brList(), sA = salesStats(p.from, p.to), SKc = evStockBook(p.to) || 0, net = t.purch - t.ret, start = t.open + t.opn, who = F.D.br === '' ? 'الإدارة العامة' : F.D.br === '*' ? 'كل الجهات' : brName(F.D.br || '');
+      var CR = actColl(p).rows || [], brs = brList(), sA = salesStats(p.from, p.to), SKc = evStockBook(p.to) || 0, net = t.purch - t.ret, start = t.open + t.opn, who = F.D.br === '' ? 'الإدارة العامة' : F.D.br === '*' ? 'كل الجهات' : brName(F.D.br || '');
       var srcs = CR.map(function (x) { return x.src; }).filter(function (v, i, a) { return a.indexOf(v) === i; }), collT = sum(CR, 'v'), isJ = function (x) { return x.d <= JAN_END; };
       var st = jn ? [{ l: 'الرصيد في 31/12/2025', v: jn.open, dr: 'z:open' }, { l: 'الرصيد في 31/01/2026', v: split ? m0.close : jn.close, dr: split ? 'zm:2026-01' : 'z:ja', s: split && Math.abs(m0.close - jn.close) > 0.0005 ? 'مع سندات سراج في 31/01 · الميزان ' + fm(jn.close) : '' }] : [{ l: 'الرصيد أول المدة', v: start, dr: 'z:open' }];
       st.push({ l: 'المستحق الآن حسب الدفاتر', v: t.close, dr: 'z:close', hero: 1, s: dm(p.to) });
@@ -639,6 +639,8 @@
       } };
 
     /* ---------- التقييم الشامل للنشاط ---------- */
+    // كل حركات التحصيل للفترة: حسابها ثقيل ويُطلب مرات في التقرير الواحد، فيُحفظ في ذاكرة النموذج (تُمسح مع أي تحديث للبيانات أو الإعدادات)
+    function actColl(p) { var c = F.cache, k = 'actcoll:' + p.from + ':' + p.to, d = c[k] || (c[k] = R.eval_overview.drill(p, 'act:coll')); return Object.assign({}, d, { rows: (d.rows || []).slice() }); }
     function evStockIds() { return Object.keys(T().acc).filter(function (id) { var a = T().acc[id]; return a.leaf && a.rootCode === '1' && /مخزون|المستودعات|بضاعة/.test(evAnc(id)); }); }
     /* حركة حسابات المخزون بالتكلفة حسب نوع القيد: opn أرصدة افتتاحية، purch شراء، ret مرتجع شراء، cogs تكلفة المبيعات، sret مرتجع مبيعات، iss إخراج (تالف ودعاية وغيره)، oth قيود أخرى */
     function stkKind(l) {

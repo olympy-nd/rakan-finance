@@ -204,7 +204,7 @@
         return { title: { rev: 'إعادة تقييم المخزون', othC: 'قيود دائنة أخرى على حساب الزهراء', othD: 'قيود مدينة أخرى على حساب الزهراء' }[kind] + pn, how: [ra2.length + ' حركة. «مدين» يخفض المستحق للزهراء، و«دائن» يزيده.'], cols: ca2, rows: ra2, total: drTot(ra2, ca2) };
       }
       if (cat === 'coll') {
-        var d0 = R.eval_overview.drill(p, 'act:coll'), L = d0.rows, srcs = L.map(function (x) { return x.src; }).filter(function (v, i, a) { return a.indexOf(v) === i; });
+        var d0 = actColl(p), L = d0.rows, srcs = L.map(function (x) { return x.src; }).filter(function (v, i, a) { return a.indexOf(v) === i; });
         if (per === 'm') {
           var hl = L.some(function (x) { return zcKind(x) === 'lump'; });
           var cm = [C('name', 'الشهر'), C('cash', 'نقدي', 'money'), C('bank', 'حوالات وبطاقات وصكوك', 'money')].concat(hl ? [C('lump', 'غير مفصّلة', 'money')] : [], [C('v', 'إجمالي التحصيل', 'money')], srcs.length > 1 ? srcs.map(function (n, i) { return C('s' + i, 'منه ' + n, 'money'); }) : []);
@@ -254,7 +254,7 @@
       else if (k[0] === 'za') { rows = zRows(Z, ['opn', 'purch', 'othC', 'ret', 'pay', 'othD'], function (o) { return o.a === k[1]; }); title = 'حركة ' + drAcc(k[1]); }
       else if (k[0] === 'zq') return zqDrill(p, Z, k[1], k[2], k.slice(3).join(':') || 'all');
       else if (key === 'zs') { var ds = R.eval_overview.drill(p, 'act:sales'); ds.title = 'المبيعات حسب الشهر'; return ds; }
-      else if (key === 'zcl') { var dd = R.eval_overview.drill(p, 'act:coll'); dd.title = 'كل سندات التحصيل'; return dd; }
+      else if (key === 'zcl') { var dd = actColl(p); dd.title = 'كل سندات التحصيل'; return dd; }
       else if (key === 'zc') {
         var ZC = zColl(p.from, p.to), pn = ZC.CA.parts.map(function (x) { return x.n; });
         var cc = [C('name', 'الشهر')].concat(pn.length > 1 ? pn.map(function (n, i) { return C('p' + i, 'تحصيل ' + n, 'money'); }) : [], [C('tot', 'إجمالي التحصيل', 'money'), C('pay', 'المدفوع للزهراء', 'money'), C('r', 'المدفوع من التحصيل', 'pct')]);

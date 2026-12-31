@@ -144,11 +144,11 @@
         var A = base(cat), i = it ? IT[cat].indexOf(it) : -1, M = A.filter(function (x) { return okM(per, x.d) && (!it || x.i === i) && (!s || x.s === s); });
         return '<section class="aps" id="' + ids[key] + '" data-noexp="1" data-join="ap-zb-' + cat + '-" data-f="' + [per || '', s ? SC[s] : '', it ? i : ''].join('|') + '"><h2><i>م</i>' + K.e(title) + back + K.lead(fk(M.length) + ' حركة، مجموعها <b>' + K.money(sum(M, 'v')) + '</b>.') + K.table(hd(cat), [], '<tr><td colspan="5">الإجمالي (' + fk(M.length) + ' حركة)</td><td class="m">' + K.money(sum(M, 'v')) + '</td></tr>', 'ap') + '</section>';
       };
-      var CR = null, coll = function () { return CR || (CR = R.eval_overview.drill(p, 'act:coll').rows || []); }, srcN = [];
-      var cz = function (x) { var e = zcDest(x), i = dests.indexOf(e); if (i < 0) i = dests.push(e) - 1; var b = srcN.indexOf(x.src); if (b < 0) b = srcN.push(x.src) - 1; return [x.d.slice(0, 7), zcKind(x).charAt(0), zcSrc(x).charAt(0), b, i]; };
+      var CR = null, coll = function () { return CR || (CR = actColl(p).rows || []); }, srcN = [];
+      var ZM = new Map(), cz = function (x) { var z0 = ZM.get(x); if (z0) return z0; var e = zcDest(x), i = dests.indexOf(e); if (i < 0) i = dests.push(e) - 1; var b = srcN.indexOf(x.src); if (b < 0) b = srcN.push(x.src) - 1; z0 = [x.d.slice(0, 7), zcKind(x).charAt(0), zcSrc(x).charAt(0), b, i]; ZM.set(x, z0); return z0; }, nP = 0;
       var vcoll = function (key, per, f, title) {
         var M = coll().filter(function (x) { if (!okM(per, x.d)) return false; var z = cz(x); return f.every(function (v, i) { return v === '' || String(z[i + 1]) === String(v); }); });
-        return '<section class="aps" id="' + ids[key] + '" data-noexp="1" data-join="ap-cm-" data-f="' + [per || ''].concat(f).join('|') + '"><h2><i>م</i>' + K.e(title) + back + K.lead(fk(M.length) + ' حركة، مجموعها <b>' + K.money(sum(M, 'v')) + '</b>.') + K.table(['التاريخ', 'السند'].concat(collAll(p.from, p.to).parts.length > 1 ? ['الجهة'] : [], ['الصندوق / البنك', 'العميل', 'البيان', 'المبلغ']), [], '', 'ap') + '</section>';
+        return '<section class="aps" id="' + ids[key] + '" data-noexp="1" data-join="ap-cm-" data-f="' + [per || ''].concat(f).join('|') + '"><h2><i>م</i>' + K.e(title) + back + K.lead(fk(M.length) + ' حركة، مجموعها <b>' + K.money(sum(M, 'v')) + '</b>.') + K.table(['التاريخ', 'السند'].concat((nP = nP || collAll(p.from, p.to).parts.length) > 1 ? ['الجهة'] : [], ['الصندوق / البنك', 'العميل', 'البيان', 'المبلغ']), [], '', 'ap') + '</section>';
       };
       var cellH = function (c, v) { if (v === '' || v === null || v === undefined) return ''; return c.t === 'money' ? K.mm(v) : c.t === 'pct' ? K.pc(v) : c.t === 'int' ? fk(v) : c.k === 'd' && /^\d{4}-/.test(v) ? K.dmy(v) : K.e(v); };
       var stat = function (key) {
@@ -201,7 +201,7 @@
         h += '<section class="aps" id="ap-' + S[0] + '"><h2' + pb(RL.length) + '><i>م</i>ملحق: ' + K.e(S[2]) + ' ' + back + '</h2>' + K.lead(S[3]) + K.table(['التاريخ', 'المصرف', 'البيان', 'المبلغ'], RL.map(function (x) { return '<tr><td class="c">' + K.dmy(x.d) + '</td><td>' + K.e(x.bank || '') + '</td><td class="ap-ed">' + K.e(x.note || '') + '</td><td class="m">' + K.money(Number(x.v)) + '</td></tr>'; }), '<tr><td colspan="3">الإجمالي (' + fk(RL.length) + ' حركة)</td><td class="m">' + K.money(sum(RL, function (x) { return Number(x.v); })) + '</td></tr>', 'ap') + '</section>';
       });
       // التحصيل تفصيلياً: ملخص شهري (لكل جهة)، وقسم لكل شهر بكل سنداته
-      var CR = R.eval_overview.drill(p, 'act:coll').rows || [], ZC0 = zColl(p.from, p.to), pn0 = ZC0.CA.parts;
+      var CR = actColl(p).rows || [], ZC0 = zColl(p.from, p.to), pn0 = ZC0.CA.parts;
       if (CR.length) {
         var byM = {}; CR.forEach(function (x) { (byM[x.d.slice(0, 7)] = byM[x.d.slice(0, 7)] || []).push(x); });
         var multi = pn0.length > 1;
