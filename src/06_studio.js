@@ -257,7 +257,7 @@
         if (!list.length && c[0] !== 'mine') return;
         if (!list.length && !canEdit()) return;
         if (view !== 'all' && view !== c[0]) return;
-        h += '<section class="fin-catsec' + (c[0] === 'mine' ? ' mine' : '') + '" id="cat-' + c[0] + '"><div class="sec-title"><h2>' + c[1] + ' <span class="badge">' + list.length + '</span></h2></div><div class="fin-cat">' + (list.length ? list.map(function (r) {
+        h += '<section class="fin-catsec' + (c[0] === 'mine' ? ' mine' : '') + '" id="cat-' + c[0] + '"><div class="sec-title"><h2>' + c[1] + ' <span class="badge">' + list.length + '</span></h2></div>' + (c[0] === 'eval' ? execBanner() : '') + '<div class="fin-cat">' + (list.length ? list.map(function (r) {
           return '<div class="rep-tile" data-s="' + esc(r.name + ' ' + (r.desc || '') + ' ' + c[1]) + '"><button class="rep-open" data-open="' + esc(r.id) + '"><b>' + esc(r.name) + '</b><span>' + esc(r.desc || '') + (r.by ? ' · ' + esc(r.by) : '') + '</span></button>' +
             (r.rid && canEdit() ? '<button class="iconbtn rep-ed" data-redit="' + esc(r.rid) + '" aria-label="تعديل" title="تعديل">' + ICON_EDIT + '</button>' : '') + '</div>';
         }).join('') : '<div class="cat-empty"><b>لا توجد تقارير خاصة بك بعد</b><span>صمّم تقريراً من الصفر واحفظه هنا ليظهر لكل المستخدمين.</span><button class="btn sm accent" data-newrep>+ إنشاء تقرير</button></div>') + '</div></section>';
@@ -289,6 +289,7 @@
       }).join('') + '</div><div class="row" style="justify-content:center;margin-top:14px"><button class="btn ghost" data-jump="all">عرض كل التقارير (' + repKeys().length + ') في قائمة واحدة</button></div>';
     }
     function bindCatalog(m) {
+      qa('[data-mgopen]', m).forEach(function (b) { b.onclick = function () { if (window.RKNav) RKNav.push(); A.go('exec'); }; });
       var inp = q('#rq', m);
       var apply = function () {
         var t = normAr(inp.value); F.rq = inp.value.trim();

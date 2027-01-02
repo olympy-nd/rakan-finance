@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>دليل النشاط</title>
+<meta name="robots" content="noindex, nofollow">
+<style>
+@font-face{font-family:Tajawal;font-weight:400 500;src:url(../taj400.woff2)}@font-face{font-family:Tajawal;font-weight:700;src:url(../taj700.woff2)}@font-face{font-family:Tajawal;font-weight:800;src:url(../taj800.woff2)}
+:root{color-scheme:light;--bg:light-dark(#fff,#0b1626);--ink:light-dark(#16202f,#eaf0f8);--mut:light-dark(#4d5a6d,#a9b7cb);--blue:light-dark(#0C4CA2,#6ea6f2);--deep:#08386F;--or:light-dark(#d9480f,#ff8a55);--tint:light-dark(#eaf1fb,#14243b);--line:light-dark(#cfdaea,#2b3f5c);--in:light-dark(#0C4CA2,#5b97ea);--out:light-dark(#F15C22,#f47a48)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}html{scroll-behavior:smooth;scroll-padding-top:76px}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 17px/1.7 Tajawal,"Segoe UI",Tahoma,sans-serif;overflow-x:clip}
+.band{padding:clamp(34px,5vw,68px) max(5vw,16px)}.in{max-width:1180px;margin:auto}.alt{background:var(--tint)}
+h1,h2,h3,p{margin:0}h2{font-size:clamp(27px,3.6vw,38px);line-height:1.25;font-weight:800;text-wrap:balance}h3{font-size:20px;font-weight:800;line-height:1.4}
+.src{color:var(--mut);font-size:15px;margin-bottom:6px}.lead{font-size:19px;max-width:62ch;margin-top:12px}.mut{color:var(--mut);font-size:15px}
+button{font:inherit;color:inherit;cursor:pointer}:focus-visible{outline:3px solid var(--or);outline-offset:2px}
+.two{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:28px;margin-top:26px;align-items:start}
+.say{background:var(--bg);border:2px solid var(--blue);border-radius:14px;padding:20px}.alt .say{border-color:var(--blue)}
+.say b.big{display:block;font-size:34px;line-height:1.2;font-weight:800;color:var(--blue)}.say h3{margin-bottom:4px}.say p+p{margin-top:10px}
+.ask{margin-top:22px;padding-top:16px;border-top:1px solid var(--line);max-width:80ch}.ask b{color:var(--or)}
+.tap{color:var(--mut);font-size:15px;margin-bottom:8px}
+@media(max-width:820px){.two{grid-template-columns:minmax(0,1fr);gap:18px}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+</style></head><body>
+
+<style>
+.hero{background:var(--deep);color:#fff;padding:22px max(5vw,16px) 46px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:26px}
+.top img{width:112px;background:#fff;border-radius:10px;padding:8px 10px;display:block}
+.draft{background:#F15C22;color:#fff;border-radius:99px;padding:5px 18px;font-weight:700;font-size:15px}
+.hg{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:36px;align-items:center}
+h1{font-size:clamp(33px,4.7vw,52px);line-height:1.2;font-weight:800;text-wrap:balance}
+.hero .lead{color:#dce8f8}.loopsay{background:#0c4a90;border-radius:14px;padding:16px 18px;margin-top:22px;min-height:128px}.loopsay h3{color:#FFD2BF}
+.ring{position:relative;width:100%;max-width:540px;aspect-ratio:1/.94;margin:auto}.ring svg{position:absolute;inset:0;width:100%;height:100%}
+.st{position:absolute;width:37%;background:#fff;color:#16202f;border:3px solid #fff;border-radius:16px;padding:10px 6px;text-align:center;line-height:1.35;font-size:15px;font-weight:700}
+.st b{display:block;font-size:clamp(22px,3.3vw,31px);font-weight:800;color:#0C4CA2;line-height:1.2}.st small{font-size:13px;color:#4d5a6d;display:block;font-weight:500}
+.st[aria-pressed=true]{border-color:#F15C22;background:#FFF1EA}
+.st:nth-of-type(1){top:0;left:31.5%}.st:nth-of-type(2){top:37%;right:0}.st:nth-of-type(3){bottom:0;left:31.5%}.st:nth-of-type(4){top:37%;left:0}
+.dot{offset-path:path("M250 60 A185 175 0 0 1 250 410 A185 175 0 0 1 250 60");animation:go 9s linear infinite}@keyframes go{to{offset-distance:100%}}
+@media(max-width:820px){.hg{grid-template-columns:minmax(0,1fr)}.st{font-size:14px}}
+nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+nav div{display:flex;gap:6px;overflow-x:auto;padding:8px max(5vw,16px)}nav a{flex:none;color:var(--ink);text-decoration:none;padding:9px 14px;border-radius:99px;font-weight:700;font-size:15px}nav a:hover{background:var(--tint)}
+</style>
+<header class="hero"><div class="in">
+<div class="top"><img data-src="../logo.png" alt="راكان"><span class="draft" id="yr"></span></div>
+<div class="hg"><div>
+<h1 id="h0"></h1>
+<p class="lead">المال يدور في الشركة بين أربع محطات. كل تقارير النشاط التسعة تشرح محطة منها، أو تجيب: هل الدورة رابحة؟</p>
+<div class="loopsay" id="ls" aria-live="polite"></div></div>
+<div class="ring" id="ring"><svg viewBox="0 0 500 470" aria-hidden="true"><ellipse cx="250" cy="235" rx="185" ry="175" fill="none" stroke="#2f6fbd" stroke-width="20"/><circle class="dot" r="9" fill="#FF8A55"/><circle class="dot" r="9" fill="#FF8A55" style="animation-delay:-3s"/><circle class="dot" r="9" fill="#FF8A55" style="animation-delay:-6s"/><text x="250" y="222" text-anchor="middle" fill="#fff" font-size="21" font-weight="700" font-family="Tajawal">دورة المال</text><text x="250" y="252" text-anchor="middle" fill="#cfe0f7" font-size="17" font-family="Tajawal">بالمليون</text></svg></div>
+</div></div></header>
+<nav aria-label="أقسام الدليل"><div><a href="#profit">الربح</a><a href="#position">وضع الشركة</a><a href="#cash">النقدية</a><a href="#why">الربح والنقدية</a><a href="#zahra">الزهراء</a><a href="#pending">المعلقات</a><a href="#return">العائد</a><a href="#stock">المخزون</a><a href="#credit">ديون العملاء</a><a href="#branches">الفروع</a><a href="#words">الكلمات</a></div></nav>
+
+<style>
+.hundred{display:flex;height:92px;gap:3px;margin-top:10px}.hundred button{border:0;padding:0;border-radius:6px;transition:transform .15s}.hundred button[aria-pressed=true]{outline:4px solid var(--ink);outline-offset:-4px}
+.parts{display:grid;gap:4px;margin-top:14px}.parts button{display:grid;grid-template-columns:16px minmax(0,1fr) auto;gap:10px;align-items:center;min-height:44px;background:none;border:0;border-bottom:1px solid var(--line);text-align:start;padding:4px 6px}.parts button[aria-pressed=true]{background:var(--tint);font-weight:800}.parts i{width:16px;height:16px;border-radius:4px}
+.mon{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:clamp(2px,.7vw,8px);height:290px;margin-top:10px}.mon button{position:relative;background:var(--tint);border:0;border-radius:6px;padding:0}.mon button[aria-pressed=true]{outline:3px solid var(--or)}.mon i{position:absolute;inset-inline:16%;border-radius:3px}.mon span{position:absolute;inset-inline:0;bottom:4px;font-size:13px}.sub{margin-top:44px}
+</style>
+<section class="band" id="profit"><div class="in">
+<p class="src">من تقرير: التقييم الشامل للنشاط</p><h2>أين تذهب كل 100 دينار مبيعات؟</h2>
+<p class="lead" id="l100"></p>
+<div class="two"><div><p class="tap">اضغط أي جزء لمعرفة معناه</p><div class="hundred" id="h100"></div><div class="parts" id="p100"></div></div><div class="say" id="s100" aria-live="polite"></div></div>
+<h3 class="sub">الربح شهراً بشهر، بالمليون دينار</h3>
+<div class="two" style="margin-top:8px"><div><p class="tap">الأزرق ربح والبرتقالي خسارة. اضغط أي شهر (الرقم أسفل العمود هو رقم الشهر)</p><div class="mon" id="mon" dir="ltr"></div></div><div class="say" id="smon" aria-live="polite"></div></div>
+<p class="ask"><b>سؤال للنقاش:</b> هل عمولات الوكلاء والموزعين (<span id="qcm"></span>) متناسبة مع ما يحققونه من مبيعات، وهل يمكن احتسابها كل شهر بدل تجميعها آخر السنة؟</p>
+</div></section>
+
+<style>
+.pair{display:grid;gap:10px}.pair button{background:var(--bg);border:2px solid var(--line);border-radius:14px;padding:12px 16px;text-align:start}.pair button[aria-pressed=true]{border-color:var(--or)}
+.pair .r{display:grid;grid-template-columns:78px minmax(0,1fr) 54px;gap:10px;align-items:center;font-size:15px}.pair .r i{display:block;height:18px;border-radius:4px;background:var(--line)}.pair .r.n i{background:var(--in)}.pair .l.r.n i{background:var(--out)}.pair .r b{font-size:18px}
+</style>
+<section class="band alt" id="position"><div class="in">
+<p class="src">من تقرير: التقييم الشامل للنشاط منذ الاستلام</p><h2 id="hpos"></h2>
+<p class="lead">فكّر فيها كصورتين لبيت واحد: ماذا كنا نملك وكم كان علينا في أول يوم، ثم في آخر يوم.</p>
+<div class="two"><div><p class="tap">اضغط أي بند لشرحه (بالمليون دينار)</p><div class="pair" id="pair"></div></div><div class="say" id="spair" aria-live="polite"></div></div>
+<p class="ask"><b>سؤال للنقاش:</b> <span id="qpos"></span></p>
+</div></section>
+
+<style>
+.flow{display:grid;gap:5px}.flow button{display:grid;grid-template-columns:minmax(0,15em) minmax(0,1fr) 62px;gap:12px;align-items:center;min-height:48px;background:none;border:0;border-bottom:1px solid var(--line);padding:5px 8px;text-align:start;line-height:1.35}.flow button[aria-pressed=true]{background:light-dark(#fff1ea,#33231d)}
+.flow .t{position:relative;height:24px;background:light-dark(#eef2f8,#1a2b45);border-radius:4px}.alt .flow .t{background:light-dark(#d9e4f4,#20344f)}.flow i{position:absolute;top:0;bottom:0;min-width:4px;border-radius:4px;background:var(--in)}.flow .o i{background:var(--out)}.flow .s i{background:var(--ink)}.flow .s{font-weight:800}.flow b{text-align:left;direction:ltr}
+.steps{display:flex;gap:10px;margin-top:14px;flex-wrap:wrap}.btn{background:var(--deep);color:#fff;border:0;border-radius:10px;min-height:46px;padding:8px 22px;font-weight:700}.btn.gh{background:none;color:var(--ink);border:2px solid var(--line)}
+@media(max-width:600px){.flow button{grid-template-columns:minmax(0,1fr) 62px;gap:4px 10px}.flow .t{grid-column:1/-1;grid-row:2;height:16px}}
+</style>
+<section class="band" id="cash"><div class="in">
+<p class="src">من تقرير: التدفقات النقدية، الطريقة المباشرة</p><h2 id="hcash"></h2>
+<p class="lead">الخزينة مثل خزّان ماء: ماء يدخل وماء يخرج، وما يبقى في الآخر هو رصيدنا. هذا التقرير يعدّ النقد الفعلي فقط.</p>
+<div class="two"><div><p class="tap">اضغط أي سطر، أو تابع القصة بالزر</p><div class="flow" id="fcash"></div><div class="steps"><button class="btn" data-step="fcash">الخطوة التالية</button></div></div><div class="say" id="sfcash" aria-live="polite"></div></div>
+<p class="ask"><b>سؤال للنقاش:</b> <span id="qcash"></span> هل الباقي يكفي مصروفاتنا ومشتريات السيارات والمباني؟</p>
+</div></section>
+
+<section class="band alt" id="why"><div class="in">
+<p class="src">من تقرير: التدفقات النقدية، الطريقة غير المباشرة</p><h2>لماذا لا يساوي الربح النقد الموجود في الخزينة؟</h2>
+<p class="lead">لأن الربح قد يكون بضاعة في المخزن أو ديناً على عميل. وقد يتوفر نقد لأننا بعنا من المخزون ولم نشترِ بدله. هذا التقرير يبدأ بالربح ويمشي خطوة خطوة حتى النقد.</p>
+<div class="two"><div><p class="tap">الأزرق زاد النقد، والبرتقالي أنقصه</p><div class="flow" id="fwhy"></div><div class="steps"><button class="btn" data-step="fwhy">الخطوة التالية</button></div></div><div class="say" id="sfwhy" aria-live="polite"></div></div>
+<p class="ask"><b>الخلاصة للإدارة:</b> <span id="qwhy"></span></p>
+</div></section>
+
+<style>
+.sim{margin-top:34px;border-radius:16px;background:var(--deep);color:#fff;padding:22px}.sim .g{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:26px;align-items:center;margin-top:10px}.sim label{display:block;font-weight:700;margin-top:10px}.sim output{color:#FFD2BF;font-weight:800}.sim input[type=range]{width:100%;height:44px;accent-color:#FF8A55;display:block}.sim .res{font-size:clamp(34px,5vw,50px);font-weight:800;line-height:1.15;display:block}.sim .mut{color:#cfe0f7}
+@media(max-width:700px){.sim .g{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band" id="zahra"><div class="in">
+<p class="src">من تقرير: موقف الشركة تجاه شركة الزهراء</p><h2 id="hzah"></h2>
+<p class="lead">مثل دفتر الدَّين في أي محل: كل شراء يزيد ما علينا، وكل دفعة تنقصه. <span id="lzah"></span></p>
+<div class="two"><div><p class="tap">اضغط أي سطر لشرحه (بالمليون دينار)</p><div class="flow" id="fzah"></div></div><div class="say" id="sfzah" aria-live="polite"></div></div>
+<div class="sim"><h3>جرّب: كم يصبح الدَّين بعد 6 أشهر؟</h3><div class="g"><div>
+<label for="zb">نشتري في الشهر: <output id="ozb"></output> مليون</label><input type="range" id="zb"><label for="zp">ندفع في الشهر: <output id="ozp"></output> مليون</label><input type="range" id="zp"></div>
+<div aria-live="polite"><span class="mut">يصبح ما علينا</span><b class="res" id="zr"></b><span id="zt"></span></div></div><p class="mut">للتوضيح وليس توقعاً. <span id="avz"></span></p></div>
+<p class="ask"><b>سؤال للنقاش:</b> ما مستوى الدَّين المقبول لنا مع الزهراء، وكم ندفع شهرياً لنصل إليه؟</p>
+</div></section>
+
+<style>
+.chk{display:grid;gap:10px}.chk label{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:14px;align-items:center;background:var(--bg);border:2px solid var(--line);border-radius:14px;padding:14px 16px;cursor:pointer}.chk input{width:26px;height:26px;accent-color:#d9480f}.chk b{font-size:20px}.chk small{display:block;color:var(--mut);font-size:15px}
+</style>
+<section class="band alt" id="pending"><div class="in">
+<p class="src">من تقرير: بنود التسوية المصرفية غير المقيدة</p><h2>حركات تمت فعلاً ولم تُكتب في الدفاتر بعد</h2>
+<p class="lead">مثل شيك صرفه البنك ونسينا كتابته في الدفتر. المال تحرّك، لكن دفترنا لا يعرف. فعّل كل بند لترى كيف تتغير الصورة عندما يُسجَّل.</p>
+<div class="two"><div class="chk" id="chk"></div><div class="say" aria-live="polite"><h3>ما علينا للزهراء</h3><b class="big" id="cz"></b><p class="mut" id="czd"></p><h3 style="margin-top:16px">النقدية عندنا</h3><b class="big" id="cc"></b><p class="mut" id="ccd"></p></div></div>
+<p class="ask"><b>الخلاصة للإدارة:</b> البنود المعلقة لا تعني مالاً ضائعاً. تعني أن الرقم النهائي سيتغير عند التسجيل، لذلك نعرض الرقمين معاً.</p>
+</div></section>
+
+<style>
+.pick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.pick button{background:var(--bg);border:2px solid var(--line);border-radius:14px;padding:14px;text-align:start;line-height:1.4}.pick button[aria-pressed=true]{border-color:var(--or);background:light-dark(#fff1ea,#33231d)}.pick b{display:block;font-size:30px;font-weight:800;color:var(--blue);line-height:1.2}.pick .p2{color:var(--mut);font-size:14px}
+.coins{display:grid;grid-template-columns:repeat(25,minmax(0,1fr));gap:3px;margin:14px 0}.coins i{aspect-ratio:1;border-radius:50%;background:var(--line)}.coins i.w{background:var(--out)}
+@media(max-width:600px){.pick{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+<section class="band" id="return"><div class="in">
+<p class="src">من تقرير: العائد على الاستثمار، الملخص الشامل</p><h2>لو وضعنا 100 دينار في الشركة، كم تُرجع في السنة؟</h2>
+<p class="lead">التقرير فيه تسعة مقاييس بأسماء أجنبية. كلها نفس السؤال، ويختلف فقط من أين نحسب الـ100 دينار. هذه الستة الأهم.</p>
+<div class="two"><div><p class="tap">اختر من أين نحسب</p><div class="pick" id="pick"></div></div><div class="say" id="spick" aria-live="polite"></div></div>
+<p class="ask"><b>سؤال للنقاش:</b> <span id="qroi"></span></p>
+</div></section>
+
+<style>
+.nl{list-style:none;padding:0;margin:12px 0 0}.nl li{display:flex;justify-content:space-between;gap:12px;border-bottom:1px solid var(--line);padding:6px 0;font-size:16px}.nl b{white-space:nowrap}.acts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px;margin-top:28px}.acts div{border-top:4px solid var(--in);padding-top:12px}.acts div:nth-child(2){border-color:var(--mut)}.acts div:nth-child(3){border-color:var(--out)}@media(max-width:700px){.acts{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band alt" id="stock"><div class="in">
+<p class="src">من تقرير: العائد على المخزون لكل صنف وتصنيف</p><h2>البضاعة الرابحة هي التي تُباع بسرعة، لا التي ربحها أعلى فقط</h2>
+<p class="lead"><span id="lstk"></span> غيّر الرقمين وشاهد الفرق.</p>
+<div class="sim"><div class="g"><div>
+<label for="sm">الربح في كل بيعة على 100 دينار: <output id="osm"></output></label><input type="range" id="sm" min="2" max="60" step="1">
+<label for="st">كم مرة تُباع وتتجدد في السنة: <output id="ost"></output></label><input type="range" id="st" min=".5" max="20" step=".01">
+<div class="steps"><button class="btn gh" style="color:#fff" data-s="" id="snow">وضعنا الآن</button><button class="btn gh" style="color:#fff" data-s="50,1">ربح عالٍ وبيع بطيء</button><button class="btn gh" style="color:#fff" data-s="12,18">ربح قليل وبيع سريع</button></div></div>
+<div aria-live="polite"><span class="mut">كل 100 دينار في المخزن تربح في السنة</span><b class="res" id="sr"></b><span id="stx"></span></div></div></div>
+<div class="acts"><div><h3>سريع ورابح</h3><p>نحافظ على توفره دائماً ولا نسمح بنفاده.</p><ul class="nl" id="i_fast"></ul></div><div><h3>رابح لكنه بطيء</h3><p>نشتري منه كميات أقل، فالمال فيه محبوس مدة طويلة.</p><ul class="nl" id="i_slow"></ul></div><div><h3>راكد لا يُباع</h3><p>نصرّفه بعرض أو تخفيض قبل انتهاء صلاحيته.</p><ul class="nl" id="i_dead"></ul></div></div>
+</div></section>
+
+<section class="band" id="credit"><div class="in">
+<p class="src">من تقرير: العائد على ائتمان العملاء</p><h2 id="hcred"></h2>
+<p class="lead">عندما نبيع بالدَّين فنحن نُقرض العميل مالنا. السؤال البسيط: هل ربحنا منه يستحق المبلغ الذي يحتفظ به؟</p>
+<div class="two"><div><p class="tap">اضغط أي مجموعة لمعرفة معناها</p><div class="pick" id="cred" style="grid-template-columns:repeat(2,minmax(0,1fr))"></div></div><div class="say" id="scred" aria-live="polite"></div></div>
+<p class="ask"><b>سؤال للنقاش:</b> هل نوقف البيع بالدَّين للمجموعتين الأخيرتين حتى يسددوا، أم نضع لكل عميل حداً أعلى؟</p>
+</div></section>
+
+<style>
+.brs{display:grid;gap:22px;margin-top:26px}.brs div{display:grid;grid-template-columns:9em minmax(0,1fr) 90px;gap:16px;align-items:center}.brs span{display:block;height:46px;border-radius:8px;background:var(--in)}.brs div:nth-child(2) span{background:var(--out)}.brs b{font-size:28px;font-weight:800;line-height:1}@media(max-width:600px){.brs div{grid-template-columns:minmax(0,1fr) 80px}.brs div strong{grid-column:1/-1}}
+</style>
+<section class="band alt" id="branches"><div class="in">
+<p class="src">من تقرير: مقارنة العائد بين الإدارة والفروع</p><h2 id="hbr"></h2>
+<p class="lead">المقارنة هنا بنسبة الربح إلى ما تملكه كل جهة، لأن الإدارة أكبر بكثير من الفرع.</p>
+<div class="brs" id="brs"></div>
+<p class="ask"><b>انتبه عند القراءة:</b> لا تُجمع أرقام الجهتين. ما تبيعه الإدارة للفرع يبيعه الفرع مرة ثانية للزبائن، فيُحسب مرتين لو جمعناه. رقم «الشركة كلها» يحذف هذا التكرار<span id="njan"></span>.</p>
+</div></section>
+
+<style>
+table{width:100%;border-collapse:collapse;margin-top:22px}th,td{text-align:start;padding:13px 12px;border-bottom:1px solid var(--line);vertical-align:top}thead th{background:var(--deep);color:#fff}td:nth-child(2){font-weight:800;color:var(--blue)}
+@media(max-width:600px){thead{display:none}tr{display:block;padding:12px 0;border-bottom:1px solid var(--line)}td{display:block;border:0;padding:1px 0}}
+</style>
+<section class="band" id="words"><div class="in"><h2>كلمات المحاسبة بلغة يومية</h2><p class="lead">في نسخة الإدارة تُستبدل هذه الكلمات في كل الشاشات، ويبقى الاسم المحاسبي صغيراً لمن يريد مطابقته.</p>
+<table><thead><tr><th>في التقرير الحالي</th><th>في نسخة الإدارة</th><th>المعنى ببساطة</th></tr></thead><tbody id="tw"></tbody></table></div></section>
+
+<footer class="band" style="padding-block:22px"><p class="mut in" id="src"></p></footer>
+<script src="../x.js"></script><script>{
+const Sx=(i,t)=>{$(i).textContent=t},ZC=last(X.z),TC=last(X.t),pz=X.Z.buy>0?Math.round(X.Z.pay/X.Z.buy*100):0,f1=v=>a1(v);
+Sx('yr',YR);Sx('src',SRC+(X.jan?' يناير من Odoo والميزان.':''));Sx('h0',LOSS?`من كل 100 دينار بعنا بها، خسرت الشركة ${a1(KEEP)} دينار`:`من كل 100 دينار بعنا بها في ${Y}، بقي للشركة ${a1(KEEP)} دينار`);
+Sx('l100',`بعنا بقيمة ${ml(X.T.sales)}. معظمها ثمن البضاعة نفسها${X.exp.comm>=rest?'، وبعدها أكبر مصروف هو عمولات الوكلاء والموزعين':''}.`);Sx('qcm',ml(X.exp.comm));
+Sx('hpos',`أول السنة ${X.full?'وآخرها':'والآن'}: المخزون ${mv(X.s[0],last(X.s))}، والنقدية أصبحت ${ml(TC)}`);Sx('qpos',last(X.s)<X.s[0]?'انخفاض المخزون وفّر نقداً هذه السنة. هل المخزون الحالي يكفي المبيعات القادمة، أم سنحتاج إلى شراء كبير قريباً؟':'زيادة المخزون حبست جزءاً من النقد. هل سيُباع هذا المخزون قريباً، أم نخفف الشراء؟');
+const zsh=X.cf.cust>0?Math.round(-X.cf.z/X.cf.cust*100):0;Sx('hcash',`دخل الخزينة ${ml(X.cf.cust)} من العملاء، وذهب ${zsh>=70?'معظمها':zsh>=40?'أكثرها':'جزء منها'} للزهراء`);Sx('qcash',`من كل 100 دينار وصلت من العملاء، دُفع للزهراء ${zsh} ديناراً نقداً.`);
+Sx('qwhy',{stock:'أكبر مصدر للنقد هذه السنة كان تخفيض المخزون، وليس الربح. وهذا مصدر لا يتكرر كل سنة.',np:'أكبر مصدر للنقد هذه السنة كان الربح، وهو أفضل مصدر لأنه يتكرر.',z:'أكبر مصدر للنقد هذه السنة كان تأخير الدفع للزهراء، وهذا مال يجب أن يُدفع لاحقاً.',cust:'أكبر مصدر للنقد هذه السنة كان تحصيل ديون سابقة، وهذا مصدر ينتهي.',eq:'أكبر مصدر للنقد هذه السنة كان مال الشركاء، وهذا ليس من البيع.'}[[['stock',X.ind.stock],['np',X.ind.np+X.ind.nc],['z',X.ind.z],['cust',X.ind.cust],['eq',X.ind.eq]].sort((a,b)=>b[1]-a[1])[0][0]]);
+Sx('hzah',`${X.Z.pay>X.Z.buy?'دفعنا للزهراء أكثر مما اشترينا':'اشترينا من الزهراء أكثر مما دفعنا'}، و${ZC<X.z[0]?'نقص':'زاد'} ما علينا إلى ${ml(ZC)}`);Sx('lzah',`مقابل كل 100 دينار اشتريناها سددنا ${pz}.`);
+const gw=X.cg.weak.n+X.cg.loss.n,ga=gw+X.cg.good.n+X.cg.ok.n;Sx('hcred',gw?`${cnt(gw,'حساب','حسابان','حسابات','حساباً')} من ${ga} ربحنا منها لا يستحق حجم ديونها`:`كل الحسابات (${ga}) تستحق ديونها`);
+const BR=X.brs.filter(b=>b.roa!==null),BU=BR.filter(b=>b.c!=='*').sort((a,b)=>b.roa-a.roa);Sx('hbr',BU.length>1?`كل 100 دينار من ممتلكات ${BU[0].n} ${BU[0].roa<0?'خسرت':'ربحت'} ${a1(BU[0].roa)}، وفي ${BU[1].n} ${BU[1].roa<0?'خسرت ':''}${a1(BU[1].roa)}`:'كم تربح كل جهة مقارنة بما تملكه؟');
+{const m=Math.max(...BR.map(b=>b.roa),.1);$('brs').innerHTML=BR.map(b=>`<div><strong>${esc(b.n)}</strong><span style="width:${Math.max(1,Math.max(0,b.roa)/m*100)}%;background:var(${b===BU[0]?'--out':'--in'})"></span><b>${b.roa<0?'−':''}${a1(b.roa)}</b></div>`).join('')}if(X.jan)Sx('njan','، وهو لا يشمل يناير حالياً');
+Sx('qroi',`هل ${f1(X.roi.tk.v||0)} دينار سنوياً على كل 100 استلمناها هدف مُرضٍ، وما الهدف لسنة ${X.full?Y+1:Y}؟`);Sx('lstk',`مخزوننا يُباع ويتجدد نحو ${cnt(Math.round(X.turn),'مرة','مرتين','مرات')} في السنة. في كل مرة ربحنا ${Math.round(X.mgc)} ديناراً على كل 100 دينار بضاعة، قبل المصروفات.`);
+const nlist=(el,a,f,t)=>{$(el).innerHTML=a.nm.length?a.nm.map(x=>`<li><span>${esc(x[0])}</span><b>${f(x)}</b></li>`).join('')+`<li><span class="mut">${t}</span></li>`:'<li><span class="mut">لا توجد أصناف الآن.</span></li>'},kd=v=>ab(v)>=1?ml(v):Math.round(v*1000).toLocaleString('en-US')+' ألف';
+nlist('i_fast',X.ig.fast,x=>'ربح '+kd(x[2]),`${cnt(X.ig.fast.n,'صنف','صنفان','أصناف','صنفاً')} في هذه المجموعة`);nlist('i_slow',X.ig.slow,x=>'مخزون '+kd(x[1]),`${cnt(X.ig.slow.n,'صنف','صنفان','أصناف','صنفاً')}، مخزونها ${kd(X.ig.slow.v)}`);nlist('i_dead',X.ig.dead,x=>'مخزون '+kd(x[1]),`${cnt(X.ig.dead.n,'صنف','صنفان','أصناف','صنفاً')}، مخزونها ${kd(X.ig.dead.v)}`);
+const say=(el,t,v,x)=>el.innerHTML=`<h3>${t}</h3>${v?`<b class="big">${v}</b>`:''}<p>${x}</p>`;
+const press=(box,i)=>box.querySelectorAll('button').forEach((b,j)=>b.setAttribute('aria-pressed',(+(b.dataset.i??j))===i));
+const wire=(box,fn)=>box.addEventListener('click',e=>{const b=e.target.closest('button');if(b)fn(+(b.dataset.i??[...box.querySelectorAll('button')].indexOf(b)))});
+
+/* loop */
+const L=[['الزهراء',f1(X.Z.buy),'اشترينا منها','نشتري البضاعة من الزهراء',`اشترينا بضاعة بقيمة ${ml(X.Z.buy)} بعد المرتجعات، ودفعنا ${ml(X.Z.pay)}. بقي علينا ${ml(ZC)}.`],['المخزن',f1(last(X.s)),'بضاعة باقية','تنتظر البضاعة في المخزن',`في المخزن ${ml(last(X.s))} ${END}، بعد أن كان ${f1(X.s[0])} في أول السنة. كل يوم تنتظره البضاعة هو مال متوقف.`],['العملاء',f1(X.T.sales),'بعنا لهم','نبيعها للعملاء والفروع',`بعنا بـ${ml(X.T.sales)}. ثمن هذه البضاعة علينا ${f1(X.T.cost)}، فالفرق ${ml(X.T.gp)} قبل العمولات والمصروفات.`],['الخزينة',f1(X.T.coll),'حصّلنا منهم','يصل المال إلى الخزينة',`حصّلنا ${ml(X.T.coll)}، ومنها ندفع للزهراء من جديد وتبدأ الدورة مرة أخرى.`]];
+$('ring').insertAdjacentHTML('beforeend',L.map(x=>`<button class="st">${x[0]}<b>${x[1]}</b><small>${x[2]}</small></button>`).join(''));
+const loop=i=>{press($('ring'),i);$('ls').innerHTML=`<h3>${L[i][3]}</h3><p>${L[i][4]}</p>`};wire($('ring'),loop);loop(0);
+
+/* 100 */
+const cgp=X.T.gp>0?Math.round(X.exp.comm/X.T.gp*100):0,H=[['ثمن البضاعة نفسها',X.T.cost,'#0C4CA2','ما دفعناه لشراء البضاعة التي بعناها. لا ربح قبل استرجاعه.'],['عمولات الوكلاء والموزعين',X.exp.comm,'#F15C22',`${X.exp.comm>=rest?'أكبر مصروف عندنا. ':''}تأخذ ${cgp} ديناراً من كل 100 دينار ربح حققناه قبل المصروفات.`],['دعاية وإعلان',X.exp.adv,'#f59a6f','حملات ومواد وعينات لترويج البضاعة.'],['تخفيضات الوكلاء',X.exp.disc,'#c98a2b','خصومات أُعطيت للوكلاء والموزعين بعد البيع.'],['بضاعة تالفة ومفقودة',X.exp.dmg,'#8a5a44','بضاعة دفعنا ثمنها ولم نبعها.'],['رواتب وباقي المصروفات',X.exp.oth,'#7c8aa0','رواتب وإيجار ونقل واستهلاك سيارات وغيرها، بعد خصم الإيرادات الأخرى.'],['ما بقي للشركة',X.T.np,'#1f9d68','الربح الصافي بعد كل شيء. هذا ما يمكن توزيعه أو إعادة استثماره.']].filter((x,i)=>x[1]>.005||i===1),T=X.T.sales||1;
+$('h100').innerHTML=H.map((x,i)=>`<button data-i="${i}" aria-label="${x[0]}" style="flex:${x[1]/T*100} 1 0;min-width:9px;background:${x[2]}"></button>`).join('');
+$('p100').innerHTML=H.map((x,i)=>`<button data-i="${i}"><i style="background:${x[2]}"></i><span>${x[0]}</span><b>${(x[1]/T*100).toFixed(1)}</b></button>`).join('');
+const h1=i=>{press($('h100'),i);press($('p100'),i);say($('s100'),H[i][0],(H[i][1]/T*100).toFixed(1)+' دينار',H[i][3]+`</p><p class="mut">من كل 100 دينار مبيعات. المبلغ الكامل: ${full(H[i][1])}`)};wire($('h100'),h1);wire($('p100'),h1);h1(1);
+
+/* months */
+const M=X.npm.map((v,i)=>[MN[i+1],v,X.sales[i],X.mi[i]]),mx=Math.max(...X.npm,.1)*1.14,mn=Math.min(0,...X.npm)*1.05,y=v=>(mx-v)/(mx-mn)*90;$('mon').style.gridTemplateColumns=`repeat(${Math.max(6,N)},minmax(0,1fr))`;
+$('mon').innerHTML=M.map((m,i)=>`<button data-i="${i}" aria-label="${m[0]}"><i style="top:${y(Math.max(0,m[1]))}%;height:${Math.max(1,Math.abs(m[1])/(mx-mn)*90)}%;background:var(${m[1]<0?'--out':'--in'})"></i><span>${m[3]}</span></button>`).join('');
+const mon=i=>{press($('mon'),i);const m=M[i];say($('smon'),m[0],(m[1]<0?'خسارة ':'ربح ')+f1(m[1])+' مليون',`بعنا في هذا الشهر بـ${ml(m[2])}. `+(m[1]<0?(X.comm[i]>ab(m[1])*.5?`ظهرت الخسارة لأن ${ml(X.comm[i])} من عمولات الوكلاء سُجّلت في هذا الشهر. فهي ليست خسارة في البيع نفسه.`:'المصروفات كانت أكبر من ربح البضاعة.'):'ربح البضاعة غطّى مصروفات الشهر وزاد.'))};wire($('mon'),mon);mon(N-1);
+
+/* position */
+const pk=(a,g,z)=>{const d=last(a)-a[0];return d<0?z:g},P=[['المخزون (لنا)',X.s[0],last(X.s),`كان عندنا بضاعة بـ${ml(X.s[0])}، واليوم ${f1(last(X.s))}. ${pk(X.s,'اشترينا أكثر مما بعنا، فزاد المال المحبوس في المخزن.','بعنا منها أكثر مما اشترينا، فتحوّل جزء منها إلى نقد. ومعنى ذلك أيضاً أن المخزن أصبح أخف.')}`],['ديون العملاء (لنا)',X.c[0],last(X.c),`مال لنا عند العملاء والفروع. بلغ أعلاه في ${MN[imax(X.c)]}: ${ml(Math.max(...X.c))}.`],['النقدية (لنا)',Math.max(0,X.t[0]),last(X.t),`المال الموجود في الصناديق والمصارف.${X.t[0]<.3?' بدأنا السنة بلا نقدية تقريباً.':''}`],['ما علينا للزهراء (علينا)',X.z[0],ZC,`أكبر التزام على الشركة. اشترينا خلال السنة بضاعة جديدة بـ${ml(X.Z.buy)}.`,1]],pm=Math.max(...P.flatMap(x=>[x[1],x[2]]),.1);
+$('pair').innerHTML=P.map((x,i)=>`<button data-i="${i}"><h3>${x[0]}</h3><div class="r"><span>أول السنة</span><i style="width:${Math.max(.6,x[1]/pm*100)}%"></i><b>${f1(x[1])}</b></div><div class="r n${x[4]?' l':''}"><span>${END}</span><i style="width:${Math.max(0,x[2])/pm*100}%"></i><b>${f1(x[2])}</b></div></button>`).join('');
+const pos=i=>{press($('pair'),i);const d=P[i][2]-P[i][1];say($('spair'),P[i][0],(d>0?'زاد ':'نقص ')+f1(d)+' مليون',P[i][3]+`</p><p class="mut">${END} بالضبط: ${full(P[i][2])}`)};wire($('pair'),pos);pos(0);
+
+/* waterfalls: [label, value, text, 's' total] */
+const big=(k,o)=>k===[...o].sort((a,b)=>ab(b[1])-ab(a[1]))[0][0],C0=X.cf,I0=X.ind,nz=a=>a.filter(r=>r[3]||ab(r[1])>=.005);
+const F={fcash:nz([['رصيد أول السنة',C0.open,C0.open<.3?'بدأنا السنة والخزينة فارغة تقريباً.':'المال الذي كان في الخزينة عند بداية السنة.','s'],['وصل من العملاء والفروع',C0.cust,'كل ما دخل من العملاء والفروع، بعد خصم ما صرفه الفرع من تحصيله وما رُدّ للعملاء.'],['الشركاء (صافي)',C0.eq,C0.eq>0?'مال وضعه الشركاء في الشركة بعد طرح ما سحبوه.':'مال سحبه الشركاء بعد طرح ما وضعوه.'],['إيراد آخر',C0.sal,'مبالغ صغيرة خارج البيع المعتاد.'],['دفعنا للزهراء',C0.z,'ما دفعناه نقداً أو بحوالة ثمناً للبضاعة، بعد طرح ما أعادته لنا.'],['سيارات ومبانٍ ومعدات',C0.fix,'اشترينا أشياء تخدمنا سنوات. هي ليست خسارة، لكنها أخذت نقداً.'],['موردون آخرون',C0.sup,'مشتريات من غير الزهراء.'],['حسابات مع الفروع',C0.br,'مبالغ تحركت بين الإدارة والفروع.'],['مصروفات وسلف',C0.opx,'رواتب وإيجار ووقود وسلف موظفين دُفعت نقداً. العمولات التي لم تُدفع نقداً لا تظهر هنا.'],['بقي في الخزينة',C0.close,`هذا رصيدنا ${END} في الصناديق والمصارف.`,'s']]),
+fwhy:nz([[LOSS?'الخسارة الصافية':'الربح الصافي',I0.np,'نبدأ من نتيجة السنة كما في الدفاتر.','s'],['بضاعة تالفة ودعاية وهدايا',I0.nc,'نقصت من الربح، لكن لم يُدفع فيها نقد عند خروجها، فنعيدها.'],[I0.stock>0?'بعنا من المخزون القديم':'زاد المخزون',I0.stock,I0.stock>0?'بعنا بضاعة كانت في المخزن ولم نشترِ بدلها كلها، فتحوّلت إلى نقد.':'اشترينا بضاعة ولم نبعها بعد، فتحوّل جزء من النقد إلى مخزون.'],[I0.cust<0?'زادت ديون العملاء والفروع':'نقصت ديون العملاء والفروع',I0.cust,I0.cust<0?'بعنا ولم نقبض بعد. الربح مكتوب لكن المال ما زال عندهم.':'حصّلنا ديوناً أكثر مما بعنا بالدَّين.'],[I0.z<0?'سددنا من دين الزهراء':'زاد ما علينا للزهراء',I0.z,I0.z<0?'دفعنا أكثر مما اشترينا، فخرج نقد إضافي.':'اشترينا بضاعة لم ندفع ثمنها بعد، فبقي النقد عندنا مؤقتاً.'],['فروق وسلف وأرصدة أخرى',I0.oth,'أرصدة متفرقة وسلف موظفين وتحصيلات غير مفصّلة.'],['سيارات ومبانٍ ومعدات',I0.fix,'صرفنا نقداً على أشياء ستخدمنا سنوات.'],['حسابات مع الفروع',I0.br,'مبالغ تحركت بين الإدارة والفروع.'],['الشركاء',I0.eq,I0.eq>0?'زيادة في رأس المال وحسابات الشركاء.':'مال سحبه الشركاء.'],[I0.net<0?'نقص النقد في السنة':'زيادة النقد في السنة',I0.net,'نصل إلى نفس التغير في رقم الخزينة. التقريران متطابقان.','s']]),
+fzah:nz([['كان علينا أول السنة',X.Z.open,'الرصيد المنقول من السنة الماضية.','s'],['اشترينا بضاعة',X.Z.buy,'كل الفواتير بعد طرح ما أرجعناه.'],['إضافات أخرى',X.Z.add,'قيود زادت الحساب دون فواتير شراء، مثل تغيير سعر المخزون.'],['دفعنا لهم',-X.Z.pay,'حوالات مصرفية ونقد وخصم حصلنا عليه وتسويات.'],['تخفيضات أخرى',-X.Z.less,'مبالغ رُدّت أو حُوّلت داخلياً.'],[`علينا ${END}`,X.Z.close,'هذا ما يجب أن ندفعه للزهراء حسب الدفاتر.','s']])};
+const cur={};
+for(const k in F){let c=0,hi=0,lo=0;const R=F[k].map(r=>{let a,b;if(r[3]){a=0;b=r[1];c=r[1]}else{a=c;c+=r[1];b=c}hi=Math.max(hi,a,b);lo=Math.min(lo,a,b);return[Math.min(a,b),Math.abs(b-a)]});
+ $(k).innerHTML=F[k].map((r,i)=>`<button data-i="${i}" class="${r[3]||(r[1]<0?'o':'')}"><span>${r[0]}</span><span class="t"><i style="inset-inline-start:min(${(R[i][0]-lo)/(hi-lo)*100}%,calc(100% - 4px));width:${R[i][1]/(hi-lo)*100}%"></i></span><b>${r[3]?(Math.abs(r[1])<.05?'0.0':f1(r[1])):(r[1]<0?'−':'+')+(Math.abs(r[1])<.05?'0.02':f1(r[1]))}</b></button>`).join('');
+ const go=i=>{cur[k]=i;press($(k),i);const r=F[k][i];say($('s'+k),r[0],(r[3]?'':r[1]<0?(k=='fzah'?'نقص ':'خرج '):(k=='fzah'?'زاد ':'دخل '))+(Math.abs(r[1])<.05?full(r[1]):f1(r[1])+' مليون'),r[2]+(Math.abs(r[1])<.05?'':`</p><p class="mut">بالضبط: ${full(r[1])}`))};
+ wire($(k),go);F[k].go=go;go(Math.max(0,F[k].findIndex(r=>/^دفعنا/.test(r[0]))>0?F[k].findIndex(r=>/^دفعنا/.test(r[0])):2))}
+document.querySelectorAll('[data-step]').forEach(b=>b.onclick=()=>{const k=b.dataset.step;F[k].go((cur[k]+1)%F[k].length)});
+
+/* zahra sim */
+const ab_=sum(X.buy)/N,ap=sum(X.pay)/N,zmx=Math.max(2,Math.ceil(Math.max(ab_,ap)*1.7)),zst=zmx>6?.25:.05;['zb','zp'].forEach((i,j)=>{const q=$(i);q.min=0;q.max=zmx;q.step=zst;q.value=Math.round((j?ap:ab_)/zst)*zst});Sx('avz',`البداية قريبة من متوسط ${Y}: شراء ${f2(ab_)} ودفع ${f2(ap)} مليون في الشهر.`);
+const zs=()=>{const b=+$('zb').value,p=+$('zp').value,r=ZC+6*(b-p);$('ozb').value=b.toFixed(2);$('ozp').value=p.toFixed(2);$('zr').textContent=r>0?r.toFixed(1)+' مليون':'صفر، وتم السداد';$('zt').textContent=b==p?'يبقى كما هو اليوم.':`${p>b?'ينقص':'يزيد'} ${ml(p>b?Math.min(ZC,6*(p-b)):6*(b-p))} عن اليوم.`};$('zb').oninput=$('zp').oninput=zs;zs();
+
+/* pending */
+const PT={coll:['تحصيلات من عملاء لم تُسجَّل','وصل المال إلى مصارفنا.',0,1],zahra:['دفعات للزهراء لم تُسجَّل','خرج المال من المصرف ووصل للزهراء.',1,-1],exp:['مصروفات لم تُسجَّل','خرج المال من المصرف.',0,-1],oin:['إيداعات أخرى لم تُسجَّل','وصل المال إلى مصارفنا.',0,1],oout:['مسحوبات أخرى لم تُسجَّل','خرج المال من المصرف.',0,-1],zbr:['تحصيلات الفرع في مصارف الزهراء','دفعها عملاء الفرع مباشرة للزهراء.',1,0]};
+const C=[...X.pend.map(x=>{const q=PT[x.k]||['بنود أخرى','',0,0];return[q[0],`${cnt(x.n,'بند','بندان','بنود')}. ${q[1]}`,x.v,x.v*q[2],x.v*q[3]]}),...(ab(X.Z.off)>.0005?[['حساب لنا لدى الزهراء','رصيد لنا عندهم يُخصم من الدَّين.',X.Z.off,X.Z.off,0]]:[])].sort((a,b)=>b[2]-a[2]);
+$('chk').innerHTML=C.map((x,i)=>`<label for="pn${i}"><input type="checkbox" id="pn${i}"><span><strong>${x[0]}</strong><small>${x[1]}</small></span><b>${x[2].toFixed(2)}</b></label>`).join('')+(C.length?'<p class="mut">المبالغ بالمليون دينار</p>':'<p class="lead">لا توجد حركات معلقة في هذه الفترة. كل ما ظهر في كشوف المصارف مسجّل.</p>');
+const pn=()=>{let z=ZC,c=TC;C.forEach((x,i)=>{if($('pn'+i).checked){z-=x[3];c+=x[4]}});$('cz').textContent=z.toFixed(2)+' مليون';$('cc').textContent=c.toFixed(2)+' مليون';$('czd').textContent=ab(z-ZC)>.001?`في الدفاتر الآن ${f2(ZC)}`:'كما في الدفاتر الآن';$('ccd').textContent=ab(c-TC)>.001?`في الدفاتر الآن ${f2(TC)}`:'كما في الدفاتر الآن'};$('chk').oninput=pn;if(C.length)$('pn0').checked=true;pn();
+
+/* return */
+const gr=(v,g,o)=>(v>=g?'ممتاز':v>=o?'مقبول':v>=0?'ضعيف حسب مقياس المنظومة':'خسارة')+` (الجيد ${g} فأكثر)`,Rv=k=>+(X.roi[k].v||0).toFixed(k==='gmroi'||k==='rorc'||k==='cash'?0:1);
+const V=[['ما استلمناه','بضاعة وديون يوم الاستلام',Rv('tk'),`استلمت الإدارة بضاعة وديوناً بـ${ml(X.inv0)}. كل 100 منها ${Rv('tk')<0?'خسرت':'أرجعت'} ${a1(Rv('tk'))} دينار ربحاً صافياً.`.replace('خسرت','خسرت').replace(/(خسرت .*) ربحاً صافياً/,'$1'),gr(Rv('tk'),20,10)],['أموال الملّاك','حق الشركاء في الشركة',Rv('roe'),`لو كان مال الشركاء 100 دينار، فقد ${Rv('roe')<0?'خسر':'ربح'} لهم ${a1(Rv('roe'))} هذه السنة.`,gr(Rv('roe'),20,10)],['كل ما نملكه','بضاعة وديون ونقد وسيارات ومبانٍ',Rv('roa'),`كل 100 دينار من ممتلكات الشركة ${Rv('roa')<0?'خسرت':'أنتجت'} ${a1(Rv('roa'))} دينار.`,gr(Rv('roa'),10,5)],['النقد الفعلي','ما دخل الخزينة من النشاط',Rv('cash'),`هنا نحسب النقد لا الربح: النشاط ${Rv('cash')<0?'أخرج':'أدخل'} ${ab(Rv('cash'))} ديناراً نقداً على كل 100 استلمناها${X.ind.stock>1?'، وساعد على ذلك تخفيض المخزون':''}.`,gr(Rv('cash'),15,5)],['البضاعة','قبل المصروفات',Rv('gmroi'),`كل 100 دينار في المخزن ربحت ${Rv('gmroi')} في السنة لأنها تُباع عدة مرات. هذا قبل العمولات والمصروفات.`,gr(Rv('gmroi'),150,80)],['البيع بالدَّين','قبل المصروفات',Rv('rorc'),`كل 100 دينار تركناها ديناً عند العملاء ربحت ${Rv('rorc')} قبل العمولات والمصروفات.`,gr(Rv('rorc'),100,50)]];
+$('pick').innerHTML=V.map((x,i)=>`<button data-i="${i}">${x[0]}<b dir="ltr">${x[2]}</b><span class="p2">${x[1]}</span></button>`).join('');
+const pk2=i=>{press($('pick'),i);const v=V[i];$('spick').innerHTML=`<h3>${v[0]}</h3><b class="big">${v[2]<0?`100 تخسر ${ab(v[2])}`:`100 تُرجع ${v[2]}`}</b><div class="coins" aria-hidden="true">${Array.from({length:Math.min(500,100+Math.max(0,Math.round(v[2])))},(_,j)=>`<i${j>99?' class="w"':''}></i>`).join('')}</div><p>${v[3]}</p><p class="mut">الرمادي ما وضعناه، والبرتقالي ما رجع فوقه. التقييم: ${v[4]}.</p>`};wire($('pick'),pk2);pk2(0);
+
+/* stock sim */
+const ss=()=>{const m=+$('sm').value,t=+$('st').value,r=Math.round(m*t);$('osm').value=m+' دينار';$('ost').value=t.toFixed(1);$('sr').textContent=r+' دينار';$('stx').textContent=`لأن ${m} دينار تتكرر ${t.toFixed(1)} مرة. تبقى البضاعة في المخزن نحو ${Math.round(365/t)} يوماً.`};$('sm').oninput=$('st').oninput=ss;document.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{[$('sm').value,$('st').value]=b.dataset.s.split(',');ss()});ss();
+
+{const q=[Math.max(2,Math.min(60,Math.round(X.mgc))),Math.max(.5,Math.min(20,+X.turn.toFixed(2)))];$('snow').dataset.s=q.join();[$('sm').value,$('st').value]=q;ss()}
+/* credit */
+const gc=X.cg,hs=n=>n===1?'حساب':n===2?'حسابان':n>=3&&n<=10?'حسابات':'حساباً',rc=g=>`تربح ${Math.round(g.rorc)} لكل 100 دَين`,D=[['تستحق الدَّين',gc.good,rc(gc.good),`متوسط ما عندهم ${ml(gc.good.avg)} وربحنا منهم ${ml(gc.good.gp)}. نستمر ونتوسع معهم.`],['مقبولة',gc.ok,rc(gc.ok),`متوسط ما عندهم ${ml(gc.ok.avg)}. تسريع السداد فيها يزيد النقد.`],['ضعيفة',gc.weak,rc(gc.weak),`يحتفظون بـ${ml(gc.weak.avg)} في المتوسط مقابل ربح ${ml(gc.weak.gp)}. نضع لهم حداً أعلى للدَّين.`],['خاسرة',gc.loss,'خسرنا منها',`خسرنا منها ${f2(ab(gc.loss.gp))} مليون. نراجع أسعارها قبل أي بيع جديد.`]].map(x=>[x[0],x[1].n,hs(x[1].n),x[1].n?x[2]:'لا يوجد',x[1].n?x[3]:'لا توجد حسابات في هذه المجموعة.',x[1].nm]);
+$('cred').innerHTML=D.map((x,i)=>`<button data-i="${i}">${x[0]}<b>${x[1]}</b><span class="p2">${x[3]}</span></button>`).join('');
+const cr=i=>{press($('cred'),i);say($('scred'),D[i][0],D[i][1]?(D[i][1]<3?cnt(D[i][1],'حساب','حسابان','حسابات'):D[i][1]+' '+D[i][2]):'',D[i][4]+(D[i][5].length?`</p><ul class="nl">${D[i][5].map(n=>`<li><span>${esc(n[0])}</span><b>${kd(n[1])}</b></li>`).join('')}</ul><p class="mut">متوسط ما عند كل حساب خلال السنة. الربح هنا قبل العمولات والمصروفات.`:''))};wire($('cred'),cr);cr(2);
+
+$('tw').innerHTML=[['مجمل الربح','ربح البضاعة','الفرق بين ثمن البيع وثمن الشراء، قبل أي مصروف'],['صافي الربح','ما بقي للشركة','بعد طرح كل المصروفات والعمولات'],['المستحق للزهراء (دائن)','ما علينا للزهراء','مبلغ يجب أن ندفعه'],['مديونية العملاء (مدين)','ما لنا عند العملاء','مبلغ يجب أن نقبضه'],['التدفق النقدي','ما دخل الخزينة وما خرج','نقد فعلي، لا وعود ولا فواتير'],['الأنشطة الاستثمارية','سيارات ومبانٍ ومعدات','أشياء نشتريها لتخدمنا سنوات'],['بنود التسوية غير المقيدة','حركات لم تُكتب بعد','تمت في المصرف ولم تدخل الدفتر'],['ROI وROE وROA','كم تُرجع كل 100 دينار','نفس السؤال محسوباً من ثلاث زوايا'],['GMROI ودوران المخزون','سرعة البضاعة وربحها','كم مرة تُباع البضاعة وكم تربح في السنة'],['الموحّد','الشركة كلها','الإدارة والفروع معاً دون تكرار']].map(r=>`<tr>${r.map(c=>`<td>${c}</td>`).join('')}</tr>`).join('');
+}</script>
+</body></html>

@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>مشاهد واقعية</title>
+<meta name="robots" content="noindex, nofollow">
+<style>
+@font-face{font-family:Taj;font-weight:400 500;src:url(../taj400.woff2)}@font-face{font-family:Taj;font-weight:700;src:url(../taj700.woff2)}@font-face{font-family:Taj;font-weight:800;src:url(../taj800.woff2)}
+:root{--bg:#030a17;--ink:#f4f7fc;--mut:#a9bbd6;--gold:#eab65c;--or:#ff7a3d;--line:#1d3357;color-scheme:dark}
+*{box-sizing:border-box;min-width:0}html{scroll-behavior:smooth;scroll-padding-top:60px}body{margin:0;background:var(--bg);color:var(--ink);font:400 18px/1.7 Taj,Tahoma,sans-serif;overflow-x:clip}
+h1,h2,p{margin:0}button{font:inherit;color:inherit;cursor:pointer}:focus-visible{outline:3px solid var(--or);outline-offset:3px}img{max-width:100%}
+header{position:sticky;top:0;z-index:30;background:#030a17ee;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:20px;padding:7px max(2.5vw,14px)}header img{width:66px;background:#fff;border-radius:7px;padding:4px 6px;flex:none}header nav{display:flex;gap:2px;overflow-x:auto}header a{flex:none;color:var(--mut);text-decoration:none;font-weight:700;font-size:16px;padding:9px 13px;border-radius:9px}header a:hover{color:#fff;background:#0d1f3c}
+section{max-width:1560px;margin:auto;padding:clamp(20px,3.4vh,44px) max(2.5vw,16px) clamp(40px,7vh,90px);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,calc((100vh - 130px)*1.42));gap:clamp(20px,3vw,56px);align-items:center;min-height:calc(100vh - 62px)}
+.tx .no{color:var(--gold);font-weight:700}.tx h2{font-size:clamp(31px,3.3vw,52px);font-weight:800;line-height:1.22;text-wrap:balance;margin:2px 0 14px}.tx .l{color:var(--mut);font-size:19px;max-width:44ch}
+.big{font-size:clamp(54px,6vw,92px);font-weight:800;line-height:1;color:#fff;margin-top:26px;display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}.big small{font-size:20px;font-weight:700;color:var(--mut)}.ex{margin-top:12px;min-height:5.1em;font-size:19px;max-width:42ch}
+.ph{position:relative;aspect-ratio:3/2;border-radius:18px;overflow:hidden;background:#04112a;box-shadow:0 40px 120px #0a3c8a40}.ph>img,.ph>canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#cph .dk{filter:brightness(.3) saturate(.75)}
+.tag{position:absolute;z-index:3;transform:translate(-50%,0);background:#030a17b8;border:1px solid #ffffff2e;border-radius:12px;padding:3px 14px 6px;text-align:center;line-height:1.3;font-weight:700;font-size:16px;white-space:nowrap;min-height:44px;transition:background .2s}.tag b{display:block;font-size:clamp(19px,1.9vw,28px);font-weight:800;line-height:1.15}.tag[aria-pressed=true]{background:#fff;color:#07224a}
+.tl{display:flex;align-items:center;gap:16px;margin-top:16px}.tl input,.lv input{flex:1;height:44px;accent-color:var(--or)}.tl output{font-weight:800;font-size:20px;width:5.2em;text-align:center}.btn{background:var(--or);color:#1a0a02;border:0;border-radius:11px;min-height:48px;padding:6px 24px;font-weight:800;flex:none}.btn.o{background:none;color:#fff;box-shadow:inset 0 0 0 2px #4a6ea3}
+.vs{position:relative}.tags{position:absolute;inset:0 0 auto;aspect-ratio:3/2;pointer-events:none;z-index:4}.tags .tag{pointer-events:auto;top:95.5%;transform:translate(-50%,-100%)}
+.ctl{grid-column:1/-1}
+@media(max-width:940px){section{grid-template-columns:minmax(0,1fr);min-height:0;gap:18px;padding-bottom:64px}.tx{display:contents}.hd{order:0}.vs{order:1;margin-inline:-16px}.ph{border-radius:0}.ds{order:2}.tl,.ctl{margin-inline:16px}.big{margin-top:0}.ex{min-height:0}.tags{position:static;aspect-ratio:auto;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:10px 12px 0}.tags .tag{position:static;transform:none;white-space:normal;background:#0c1e3b;padding:5px 3px 7px;display:flex;flex-direction:column;justify-content:space-between;line-height:1.2}.tag{font-size:14px;padding:2px 9px 4px;border-radius:10px}.tag b{font-size:21px}.tags .tag[aria-pressed=true]{background:#fff}.tl{flex-wrap:wrap}.tl input{order:5;flex:1 0 100%}.tl output{margin-inline-start:auto;text-align:start}.pr button{line-height:1.35}header img{display:none}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+@media(min-width:941px) and (max-height:720px){.tags .tag{font-size:14px;padding:2px 9px 5px}}
+</style></head><body>
+<header><img data-src="../logo.png" alt="راكان"><nav aria-label="النماذج"><a href="#coins">١ قطع النقد</a><a href="#glass">٢ الأوعية</a><a href="#scale">٣ الميزان</a><a href="#dash">٤ قمرة القيادة</a><a href="#film">٥ الفيلم</a></nav></header>
+
+<style>
+#cph .lit{mask-image:radial-gradient(circle at var(--x,13%) var(--y,58%),#000 calc(var(--r,17%)*.55),#0000 var(--r,17%));-webkit-mask-image:radial-gradient(circle at var(--x,13%) var(--y,58%),#000 calc(var(--r,17%)*.55),#0000 var(--r,17%));transition:--x .7s cubic-bezier(.5,0,.2,1),--y .7s,--r .7s}#cph.all .lit{--r:190%!important}
+@property --x{syntax:"<percentage>";inherits:false;initial-value:13%}@property --y{syntax:"<percentage>";inherits:false;initial-value:58%}@property --r{syntax:"<percentage>";inherits:false;initial-value:17%}
+</style>
+<section id="coins"><div class="tx"><div class="hd"><p class="no">النموذج ١</p><h2 id="ch"></h2><p class="l">الضوء يكشف أين ذهب كل دينار. اضغط أي كومة.</p></div><div class="ds" aria-live="polite"><p class="big" id="cb"></p><p class="ex" id="ce"></p></div></div>
+<div class="vs"><div class="ph" id="cph"><canvas class="dk" width="1500" height="1000"></canvas><canvas class="lit" width="1500" height="1000" role="img" aria-label="مئة قطعة نقد في أربع مجموعات على رخام أسود"></canvas></div><div class="tl"><button class="btn" id="cn">الكومة التالية</button><button class="btn o" id="ca">أضئ الكل</button></div></div></section>
+
+<section id="glass"><div class="tx"><div class="hd"><p class="no">النموذج ٢</p><h2 id="gh"></h2><p class="l">يرتفع السائل أو ينخفض مع كل شهر. ثلاثة أوعية مال لنا، والبرتقالي مال علينا.</p></div><div class="ds" aria-live="polite"><p class="big" id="gb"></p><p class="ex" id="ge"></p></div></div>
+<div class="vs"><div class="ph" id="gph"><canvas width="1500" height="1000"></canvas></div><div class="tl"><button class="btn" id="gp">شغّل السنة</button><input type="range" id="gm" min="0" max="12" value="12" aria-label="الشهر"><output id="go"></output></div></div></section>
+
+<section id="scale"><div class="tx"><div class="hd"><p class="no">النموذج ٣</p><h2>الميزان بيننا وبين الزهراء</h2><p class="l">الصناديق بضاعة اشتريناها، والسبائك مال دفعناه. الكفة الأثقل تنزل. <span id="sun"></span></p></div><div class="ds" aria-live="polite"><p class="big" id="sb"></p><p class="ex" id="se"></p></div></div>
+<div class="vs"><div class="ph" id="sph"><canvas width="1500" height="1000"></canvas></div><div class="tl"><button class="btn" id="sp">شغّل السنة</button><input type="range" id="sm" min="0" max="12" value="12" aria-label="الشهر"><output id="so"></output></div></div></section>
+
+<style>
+.nd{position:absolute;z-index:2;transform:translate(-50%,-50%);pointer-events:none;overflow:visible;filter:drop-shadow(0 8px 6px #000a)}.nd g{transition:transform .8s cubic-bezier(.3,1.5,.5,1)}
+.lv{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px 28px}.lv label{display:flex;justify-content:space-between;gap:8px;font-weight:700;font-size:17px}.lv output{color:var(--gold);font-weight:800;white-space:nowrap}.lv input{width:100%;display:block}.pr{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}.pr button{background:#0c1e3b;border:2px solid #0c1e3b;border-radius:11px;min-height:46px;padding:4px 16px;font-weight:700}.pr button[aria-pressed=true]{border-color:var(--or)}
+@media(max-width:940px){.lv{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}#dash .ctl{order:3}}@media(max-width:520px){.lv{grid-template-columns:minmax(0,1fr)}.pr button{flex:1 1 40%}}
+#dash{grid-template-columns:minmax(0,1fr) minmax(0,calc((100vh - 260px)*1.42))}@media(max-width:940px){#dash{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section id="dash"><div class="tx"><div class="hd"><p class="no">النموذج ٤</p><h2>قُد الشركة وشاهد العدادات</h2><p class="l">اختر قراراً أو حرّك المؤشرات، فتتحرك الإبر كما في السيارة.</p></div><div class="ds" aria-live="polite"><p class="big" id="db"></p><p class="ex" id="de"></p></div></div>
+<div class="vs"><div class="ph" id="dph"><img data-src="dash.jpg" alt="لوحة فيها ثلاثة عدادات: ربح السنة، والنقد الإضافي، وما علينا للزهراء"></div></div>
+<div class="ctl"><div class="pr" id="pr"></div><div class="lv"><div><label for="xc">العمولات من كل 100<output id="oc"></output></label><input type="range" id="xc" min="5" max="15" step=".1" value="10"></div><div><label for="xd">مدة التحصيل<output id="od"></output></label><input type="range" id="xd" min="30" max="110" value="60"></div><div><label for="xs">بقاء البضاعة<output id="os"></output></label><input type="range" id="xs" min="20" max="90" value="40"></div><div><label for="xg">حجم المبيعات<output id="og"></output></label><input type="range" id="xg" min="-30" max="40" value="0"></div></div></div></section>
+
+<section id="film" style="display:block;min-height:0;max-width:1240px"><div class="hd" style="text-align:center;margin-bottom:22px"><p class="no" style="color:var(--gold);font-weight:700">النموذج ٥</p><h2 style="font-size:clamp(29px,3vw,46px);font-weight:800;line-height:1.25">فيلم قصير يفتتح الاجتماع</h2></div><style>@media(min-width:821px){#fp{max-width:max(560px,calc((100vh - 250px)*1.7778));margin-inline:auto}}</style><div id="fp"></div></section>
+<footer style="border-top:1px solid var(--line);color:var(--mut);font-size:16px;padding:26px max(2.5vw,16px) 40px;text-align:center"><p id="src"></p><p>قطع النقد مقرّبة لأقرب دينار. الميزان يقارن مشتريات الزهراء بعد المرتجعات بما دفعناه لها. نتائج قمرة القيادة تقدير للنقاش وليست توقعاً.</p></footer>
+<script src="../x.js"></script><script src="pos.js"></script><script src="scenes.js"></script><script src="film.js"></script><script src="../player.js"></script><script>{
+$('src').textContent=SRC;
+/* يُرسم المشهد عند الاقتراب منه */
+const near=(el,ims,fn)=>new IntersectionObserver((e,o)=>{if(e.some(x=>x.isIntersecting)){o.disconnect();need(ims).then(fn)}},{rootMargin:'1000px'}).observe(el);
+const HS=n=>`<small>${n}</small>`;
+/* ١ */
+const CO=[[HN[0],H100[0],`${ml(X.T.cost)} ذهبت ثمناً للبضاعة نفسها. لا يبدأ الربح إلا بعدها.`,'25%'],[HN[1],H100[1],`${ml(X.exp.comm)} عمولات للوكلاء والموزعين.${X.exp.comm>=rest?' أكبر مصروف عندنا، وأول ما يستحق المراجعة.':''}`,'15%'],[HN[2],H100[2],`${ml(rest)}: دعاية وتخفيضات وبضاعة تالفة ورواتب وغيرها.`,'13%'],[LOSS?'لم يبق شيء':'بقي لنا',H100[3],LOSS?`خسرنا ${ml(X.T.np)} بعد كل شيء.`:`${ml(X.T.np)}${KEEP<4?' فقط':''} هي الربح الصافي بعد كل شيء.`,'16%']];
+$('ch').textContent=LOSS||!H100[3]?'من كل 100 دينار بعنا بها، لم يبق لنا شيء':`من كل 100 دينار بعنا بها، ${H100[3]===1?'بقي لنا دينار واحد':H100[3]===2?'بقي لنا ديناران':`بقي لنا ${H100[3]} ${H100[3]<=10?'دنانير':'ديناراً'}`}`;
+const cp=$('cph'),[dk,lit]=cp.children;let ci=3;cp.insertAdjacentHTML('afterend','<div class="tags">'+CO.map((c,i)=>`<button class="tag" style="left:${LP.coins.f[i][0]*100}%">${c[0]}<b>${c[1]}</b></button>`).join('')+'</div>');const ct=[...cp.nextElementSibling.children];
+near(cp,CIMG,()=>{coinDraw(lit.getContext('2d'),1500,1000);dk.getContext('2d').drawImage(lit,0,0)});
+const coin=(i,a)=>{ci=i;cp.classList.toggle('all',!!a);const L=LP.coins.l[i];lit.style.setProperty('--x',L[0]*100+'%');lit.style.setProperty('--y',L[1]*100+'%');lit.style.setProperty('--r',CO[i][3]);ct.forEach((b,j)=>b.setAttribute('aria-pressed',!a&&j===i));$('cb').innerHTML=a?'100'+HS('دينار مبيعات'):`${CO[i][1]}${HS('من كل 100، '+CO[i][0])}`;$('ce').textContent=a?`${H100[0]} ثمن البضاعة، و${H100[1]} عمولات، و${H100[2]} مصروفات، و${H100[3]} لنا.`:CO[i][2]};ct.forEach((b,i)=>b.onclick=()=>coin(i));$('cn').onclick=()=>coin((ci+1)%4);$('ca').onclick=()=>coin(ci,1);coin(3);
+/* شريط السنة */
+const year=(inp,out,btn,apply)=>{inp.max=N;inp.value=N;let t=0;const set=ms=>{out.value=MN[+inp.value];apply(+inp.value,ms)},stop=()=>{clearInterval(t);t=0;btn.textContent='شغّل السنة'};inp.oninput=()=>{stop();set(300)};btn.onclick=()=>{if(t)return stop();if(+inp.value>=N)inp.value=0;set(600);btn.textContent='إيقاف';t=setInterval(()=>{inp.value=+inp.value+1;set(850);if(+inp.value>=N)stop()},1200)};set(0);return set};
+const mover=draw=>{let cur=null,raf=0,ok=0;return{ready(){ok=1;if(cur)draw(cur)},to(v,ms){cancelAnimationFrame(raf);if(!cur||!ms||calm||!ok){cur=v;if(ok)draw(cur);return}const a=[...cur],t0=performance.now(),st=t=>{const u=smooth((t-t0)/ms);cur=a.map((x,i)=>x+(v[i]-x)*u);draw(cur);if(u<1)raf=requestAnimationFrame(st)};raf=requestAnimationFrame(st)}}};
+/* ٢ */
+const a0=(k,g)=>{const a=BAL[k].a,i=imax(a);return g+` بلغ أعلاه في ${MN[i]}: ${ml(a[i])}.`};
+const GD=[{k:'s',n:'المخزون',e:`بضاعة في المخزن تنتظر البيع. ${mv(X.s[0],last(X.s))[0]==='ن'||mv(X.s[0],last(X.s))[0]==='ز'||1?'المخزون '+mv(X.s[0],last(X.s)):''} من أول السنة.`},{k:'c',n:'عند العملاء',e:a0('c','بعنا لهم ولم نقبض بعد.')},{k:'t',n:'الخزينة',e:a0('t',`النقد الموجود فعلاً.${X.t[0]<.3?' بدأنا السنة بخزينة فارغة تقريباً.':''}`)},{k:'z',n:'علينا للزهراء',e:a0('z','ما يجب أن ندفعه للزهراء.')+` والآن ${ml(last(X.z))}.`}];
+GD[0].e=`بضاعة في المخزن تنتظر البيع. ومنذ أول السنة ${mv(X.s[0],last(X.s))}.`;
+$('gh').textContent=X.full?'سنة كاملة في أربعة أوعية':'السنة حتى الآن في أربعة أوعية';
+let gi=3;$('gph').insertAdjacentHTML('afterend','<div class="tags">'+GD.map(g=>`<button class="tag" style="left:${LP.glass[g.k].c*100}%;top:98%">${g.n}<b></b></button>`).join('')+'</div>');const gt=[...$('gph').nextElementSibling.children],gm=mover(v=>glassDraw($('gph').firstChild.getContext('2d'),1500,1000,v));near($('gph'),GIMG,gm.ready);
+const gs=year($('gm'),$('go'),$('gp'),(m,ms)=>{gt.forEach((b,i)=>{b.querySelector('b').textContent=f1(BAL[GD[i].k].a[m]);b.setAttribute('aria-pressed',i===gi)});$('gb').innerHTML=`${f1(BAL[GD[gi].k].a[m])}<small>مليون، ${GD[gi].n}<br>${m?'آخر '+MN[m]:MN[0]}</small>`;$('ge').textContent=GD[gi].e;gm.to(GK.map(k=>Math.max(0,BAL[k].a[m])),ms)});gt.forEach((b,i)=>b.onclick=()=>{gi=i;gs(0)});
+/* ٣ */
+$('sun').textContent=`كل قطعة نحو ${SU===1?'مليون دينار':SU===2?'مليوني دينار':SU===2.5?'مليونين ونصف':SU===5?'5 ملايين':SU===10?'10 ملايين':SU+' مليون'}.`;
+$('sph').insertAdjacentHTML('beforeend','<div class="tag" id="s1"></div><div class="tag" id="s2"></div>');let sv=[0,0];
+const tagS=(o,v)=>[['s1','buy','اشترينا',v[0]],['s2','pay','دفعنا',v[1]]].forEach(a=>{const e=$(a[0]);e.style.left=Math.max(12,Math.min(88,o[a[1]][0]*100))+'%';e.style.top=o[a[1]][1]*100+2+'%';e.innerHTML=`${a[2]}<b>${f1(a[3])}</b>`}),sm=mover(v=>tagS(scaleDraw($('sph').firstChild.getContext('2d'),1500,1000,...v),v));near($('sph'),SIMG,sm.ready);
+year($('sm'),$('so'),$('sp'),(m,ms)=>{const d=CPY[m]-CB[m];$('sb').innerHTML=m?`${a1(d)}<small>مليون، ${d>0?'دفعنا أكثر':'اشترينا أكثر'}</small>`:'0<small>بداية السنة</small>';$('se').textContent=!m?'الكفتان متساويتان. شغّل السنة وشاهد كيف تميلان.':d>0?`من أول السنة حتى آخر ${MN[m]} دفعنا أكثر مما اشترينا، فنقص الدَّين القديم.`:`من أول السنة حتى آخر ${MN[m]} اشترينا أكثر مما دفعنا، فزاد ما علينا للزهراء.`;sm.to([CB[m],CPY[m]],ms)});
+/* ٤ */
+$('dph').insertAdjacentHTML('beforeend',needles('nd_','nd'));$('pr').innerHTML=SIM.pre.map(x=>`<button>${x[0]}</button>`).join('');const XI={c:'xc',d:'xd',s:'xs',g:'xg'};for(const k in XI){const e=$(XI[k]);[e.min,e.max]=SIM.lim[k]}
+const room=()=>{const x={};for(const k in XI)x[k]=+$(XI[k]).value;const o=SIM.run(x),V={profit:o.np,cash:o.cash,debt:Math.max(0,last(X.z)-o.cash)};for(const k in V)$('nd_'+k).style.transform=`rotate(${GA(k,V[k])}deg)`;
+$('oc').value=f1(x.c);$('od').value=x.d+' يوماً';$('os').value=x.s+' يوماً';$('og').value=x.g?(x.g>0?'+':'−')+ab(x.g)+'%':'كما هي';const b0=`${SIM.np<0?'خسارة ':''}${a1(SIM.np)}`;
+$('db').innerHTML=`${o.np<0?'−':''}${a1(o.np)}<small>مليون ${o.np<0?'خسارة':'ربح'} السنة</small>`;$('de').textContent=ab(o.dp)<.05&&ab(o.cash)<.05?`هذه أرقام ${Y} كما هي${X.full?'':'، محسوبة على سنة كاملة'}: ${SIM.np<0?'خسارة':'ربح'} ${ml(SIM.np)}، وعلينا للزهراء ${f1(last(X.z))}.`:o.cash>=0?`بدل ${b0} مليون. ويتوفر ${ml(o.cash)} نقداً، لو دُفعت كلها للزهراء يصبح ما علينا ${f1(V.debt)}.`:`بدل ${b0} مليون. لكن نحتاج ${ml(o.cash)} نقداً إضافياً، لأن المال يُحبس عند العملاء وفي المخزن.`;
+[...$('pr').children].forEach((b,i)=>b.setAttribute('aria-pressed',Object.keys(XI).every(k=>ab(SIM.pre[i][1][k]-x[k])<.06)))},setR=i=>{const q=SIM.pre[i][1];for(const k in XI)$(XI[k]).value=q[k];room()};
+$('pr').onclick=e=>{const i=[...$('pr').children].indexOf(e.target.closest('button'));if(i>=0)setR(i)};for(const k in XI)$(XI[k]).oninput=room;setR(0);
+player($('fp'),FILM);
+}</script></body></html>
