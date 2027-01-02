@@ -42,7 +42,8 @@
       if (String(a.rootCode) === '3') return v && (v.c === ISSUE || v.c === RECEIPT) ? 'iss' : /تكلفة (ال)?(بضاع|مبيع)/.test(n) ? 'cogs' : 'exp';
       return /^(ال)?[إا]يراد/.test(n) ? 'inc' : /تكلف/.test(n) ? 'cogs' : /مردود|مرتجع/.test(n) ? 'ret' : /خصم|حسم|تخفيض/.test(n) ? 'disc' : 'sales';
     }
-    // القائمة بالطريقتين. كل القيم موجبة بطبيعتها
+    // القائمة بالطريقتين. المشتريات في الدوري من قيود الشراء، فلا تدخل «فواتير الشراء» التي طرفها حساب المخزون نفسه (فائض جرد).
+    // كل القيم موجبة بطبيعتها
     function perPL(from, to) {
       var key = 'perP:' + from + to; if (F.cache[key]) return F.cache[key];
       var s = { sales: 0, ret: 0, disc: 0, cogs: 0, inc: 0, iss: 0, exp: 0 }, ex = {}, ic = {}, A = T().acc;
@@ -57,7 +58,7 @@
         if (!sid[l.a] || l.d > to) return; var v = l.dr - l.cr, i = l.src && T().inv[l.src]; g.close += v;
         if (l.d < from || !i && (l.k === 'o' || String(l.bt).replace(/^B\d+-/, '') === '11')) g.open += v; else if (i && (i.c === PUR || i.c === PRET)) g.pur += v; else if (!i) g.man += v;
       });
-      var I = perItems(from, to), b = { open: sum(I, 'ov'), pur: sum(I, 'pv'), close: sum(I, 'cv'), iss: sum(I, 'it') };
+      var I = perItems(from, to), b = { open: sum(I, 'ov'), pur: g.pur, close: sum(I, 'cv'), iss: sum(I, 'it') };
       var net = s.sales - s.ret - s.disc, a = { used: g.open + g.pur + g.man - g.close, cogs: s.cogs, iss: s.iss };
       b.used = b.open + b.pur - b.close; b.cogs = b.used - b.iss;
       a.gp = net - a.cogs; b.gp = net - b.cogs; a.np = a.gp + s.inc - s.exp - a.iss; b.np = b.gp + s.inc - s.exp - b.iss;
@@ -101,7 +102,7 @@
         ['تاريخ القيد هو تاريخ الفاتورة', is(SALE, SRET, PUR, PRET, ISSUE), function (x) { return x.n && x.jd !== x.v.d && (x.net || x.cost); }, 'اختلافه ينقل الربح من شهر إلى شهر'],
         ['تكلفة الوحدة في القيد هي المتوسط الصحيح', is(SALE, SRET), function (x) { var t = 0, b = 0; x.v.lines.forEach(function (l) { if (!l.qb || l._tu === undefined) return; var d = l._tu * l.qb - l.cost; if (Math.abs(d) > 1 && Math.abs(d) > Math.abs(l._tu * l.qb) * 0.02) { b = 1; t += d; } }); return b && t * sg(x); }, 'الفرق = تكلفة ناقصة في القيد (بالسالب: زائدة)'],
         ['البيع بأقل من التكلفة المسجلة', is(SALE), function (x) { return x.net > 0.01 && x.cost > x.net + 1 && x.net - x.cost; }, 'خسارة في الفاتورة نفسها: راجع السعر أو التكلفة'],
-        ['فاتورة الشراء طرفها مورد لا عميل', is(PUR, PRET), function (x) { return Math.abs(x.cus) > 0.01 && Math.abs(x.cus); }, 'شراء قُيّد على حساب عميل: غالباً مرتجع مبيع سُجّل شراءً'],
+        ['فاتورة الشراء طرفها مورد', is(PUR, PRET), function (x) { return Math.abs(x.cus) > 0.05 ? Math.abs(x.cus) : x.n && Math.abs(x.net) > 1 && Math.abs(x.stk) < 0.05 && Math.abs(x.net); }, 'شراء قُيّد على حساب عميل (غالباً مرتجع مبيع)، أو على حساب المخزون نفسه (فائض جرد سُجّل شراءً)'],
         ['الإخراج (تالف وعينات) مقيّد بالتكلفة', is(ISSUE), function (x) { var t = 0; x.v.lines.forEach(function (l) { t += (l._tu || 0) * l.qb; }); return Math.abs(x.exp - t) > 1 && Math.abs(x.exp - t) > t * 0.02 && x.exp - t; }, 'الفرق = مصروف زائد عن تكلفة البضاعة، لأن القيد بسعر آخر غير التكلفة']
       ];
       perTime();
@@ -109,13 +110,16 @@
         var S0 = R0.filter(D[1]), bad = S0.map(function (x) { var w = D[2](x); return w ? { x: x, w: Number(w) || 0 } : null; }).filter(Boolean);
         return { i: i, name: D[0], why: D[3], n: S0.length, bad: bad, w: sum(bad, 'w') };
       });
+      // رصيد المخزون في الدفاتر آخر المدة مقابل كميات الأصناف بتكلفتها الصحيحة
+      var P0 = perPL(from, to), gap = P0.g.close - P0.b.close;
+      out.push({ i: defs.length, name: 'رصيد المخزون في الدفاتر يساوي كميات الأصناف × تكلفتها', why: 'الفرق = ربح أو خسارة لم تظهر في قائمة الدخل، باقية في حساب المخزون', n: P0.I.length, stock: 1, bad: Math.abs(gap) > 1 ? P0.I.filter(function (r) { return Math.abs(r.st - r.sc) > 1; }) : [], w: gap });
       // بضاعة أول المدة: القيد مقابل الفواتير
       var op = F.D.invs.filter(function (v) { return v.c === OPEN_STOCK && v.d >= from && v.d <= to; });
       if (op.length) {
         var oe = T().jl.filter(function (l) { return sid[l.a] && l.d >= from && l.d <= to && (l.k === 'o' || String(l.bt).replace(/^B\d+-/, '') === '11') && !(l.src && T().inv[l.src]); }), used = {}, bd = [];
         oe.forEach(function (l) { var m = op.filter(function (v) { return !used[v.id] && !far(v.net, l.dr - l.cr); })[0]; if (m) used[m.id] = 1; else bd.push(l); });
         var left = op.filter(function (v) { return !used[v.id]; });
-        out.push({ i: defs.length, name: 'بضاعة أول المدة: القيد الافتتاحي يساوي الفواتير', why: 'الفرق = مخزون في الدفاتر بلا بضاعة مقابلة', n: op.length, open: { bd: bd, left: left }, bad: left.length || bd.length ? [1] : [], w: oe.reduce(function (s, l) { return s + l.dr - l.cr; }, 0) - sum(op, 'net') });
+        out.push({ i: defs.length + 1, name: 'بضاعة أول المدة: القيد الافتتاحي يساوي الفواتير', why: 'الفرق = مخزون في الدفاتر بلا بضاعة مقابلة', n: op.length, open: { bd: bd, left: left }, bad: left.length || bd.length ? [1] : [], w: oe.reduce(function (s, l) { return s + l.dr - l.cr; }, 0) - sum(op, 'net') });
       }
       return (F.cache[key] = out);
     }
@@ -162,6 +166,7 @@
         var k = key.split(':');
         if (k[0] === 'it') { var id = key.slice(3), rr = perLines(p.from, p.to, id).sort(function (a, b) { return a.d < b.d ? -1 : 1; }), c = PER_LC(), t = sumRow(rr, c.filter(function (x) { return ['p', 't', 'df'].indexOf(x.k) >= 0; })); t.d = 'الإجمالي'; return { title: itemName(id.split('|')[1]) + ': تكلفة الوحدة في كل فاتورة', how: ['التكلفة الصحيحة هي المتوسط المرجح من بضاعة أول المدة وفواتير الشراء حتى يوم الفاتورة.'], cols: c, rows: rr, total: t }; }
         var x = perTests(p.from, p.to)[+k[1]]; if (!x) return null;
+        if (x.stock) { var iv = R.income_per.run({ from: p.from, to: p.to, view: 'item' }); return { title: 'المخزون في الدفاتر مقابل الأصناف', how: ['الفرق ' + fm(x.w) + ': رصيد الدفاتر ناقص (كمية آخر المدة × متوسط التكلفة). التفصيل أدناه: أثر تكلفة المبيعات المسجلة لكل صنف.'], cols: iv.cols, rows: iv.rows, total: iv.total }; }
         if (x.open) return { title: x.name, how: ['<b>الفرق ' + fm(x.w) + '</b>: ' + x.why], cols: [C('src', 'المصدر'), C('name', 'البيان', 'long'), C('v', 'المبلغ', 'money')], rows: x.open.bd.map(function (l) { return { src: 'القيد الافتتاحي ' + (l.no || ''), name: l.ld || l.ed, v: l.dr - l.cr }; }).concat(x.open.left.map(function (v) { return { src: 'فاتورة أول المدة ' + v.no, name: v.note || '—', v: v.net }; })) };
         var rs = x.bad.map(function (y) { return { d: y.x.v.d, typ: PER_TN[y.x.c], no: y.x.v.no, cu: y.x.c === ISSUE ? y.x.v.note || '—' : y.x.v.name, net: y.x.net, cost: y.x.cost, w: y.w }; }).sort(function (a, b) { return Math.abs(b.w) - Math.abs(a.w); });
         var cs = [C('d', 'التاريخ'), C('typ', 'النوع'), C('no', 'الرقم'), C('cu', 'الطرف / البيان', 'long'), C('net', 'قيمة الفاتورة', 'money'), C('cost', 'تكلفتها المسجلة', 'money'), C('w', 'الفرق', 'money')], tt2 = sumRow(rs, cs); tt2.d = 'الإجمالي';
