@@ -20,7 +20,7 @@ const GN={adv:'الدعاية والإعلان',sal:'الرواتب والمكا
 const GW={adv:'حملات ومواد لترويج البضاعة.',sal:'مرتبات وعمل إضافي وبدلات ومكافآت.',dmg:'بضاعة دفعنا ثمنها ولم نبعها: تلفت أو وُزعت عينات.',dep:'نصيب السنة من ثمن السيارات والمعدات التي نستخدمها سنوات.',car:'نقل المشتريات والبضاعة ووقود السيارات.',rent:'إيجار المباني والسكن والمخازن.',bad:'مبلغ وُضع جانباً لديون قد لا تُحصَّل.',oth:'عمولات مصرفية ومنظومات وسفر ورسوم.',mnt:'صيانة ومستلزمات مكتبية وحاسوب.'};
 /* عائلات المنتجات من أسماء الأصناف */
 const famOf=n=>/بتر/.test(n)?'bitter':/شعير/.test(n)?'malt':/بيانكي|كولاجين/.test(n)?'bienky':/مياه/.test(n)?'water':/لوز|طاقة|فونتانا/.test(n)?'other':/عصير|عنب|برتقال|رمان|ليمون|فراولة|أناناس|اناناس|كوكتيل|مانجو/.test(n)?'juice':'other';
-const FN_={bitter:'بتر صودا الندى',juice:'عصائر الندى',bienky:'بيانكي',malt:'شعير الندى',water:'مياه الندى',other:'الأصناف الأخرى'};
+const FN_={bitter:'بتر صودا الندى',juice:'عصائر الندى',bienky:'بيانكي',malt:'شعير الندى',water:'مياه الندى',other:'أصناف أخرى'};
 const DC=new Map(),derive=q=>{if(DC.has(q))return DC.get(q);const a=q.ag.map(x=>{const[k,S,D,R,C,cm,ds,ni,nr,bal]=x,N=S-D-R,G=N-C,nm=nmOf(k,(q.nm||{})[k]);return{k,n:nm[0],f:nm[1],x:nm[2],S,D,R,N,C,G,cm,ds,L:G-cm-ds,ni,nr,bal,ms:q.ms[k]||Array(12).fill(0),fm:q.fm[k]||{},v:q.cm.filter(c=>c[3]===k)}});
 const t=i=>sum(a,x=>x[i]),d={q,sy:q.sy,me:q.me,a,S:t('S'),D:t('D'),R:t('R'),N:t('N'),C:t('C'),G:t('G'),ds:t('ds'),cm:sum(q.cm,c=>c[2]),ear:q.ear,oi:q.oi,np:q.np};
 d.cx=d.cm-t('cm');d.L=d.G-d.cm-d.ds;d.ex=q.ex.map(([k,it])=>({k,n:GN[k]||k,w:GW[k]||'',it,v:sum(it,z=>z[1])})).sort((p,r)=>r.v-p.v);d.E=sum(d.ex,x=>x.v);d.adj=d.np-(d.L-d.E+d.ear+d.oi);d.rest=d.G-d.cm-d.np;/* كل ما بين العمولات والربح الصافي */
