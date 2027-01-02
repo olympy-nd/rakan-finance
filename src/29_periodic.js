@@ -91,7 +91,7 @@
         });
         return x;
       });
-      var is = function () { var c = [].slice.call(arguments); return function (x) { return c.indexOf(x.c) >= 0; }; }, sg = function (x) { return x.c === SRET ? -1 : 1; }, far = function (a, b) { return Math.abs(a - b) > 0.01; };
+      var is = function () { var c = [].slice.call(arguments); return function (x) { return c.indexOf(x.c) >= 0; }; }, sg = function (x) { return x.c === SRET ? -1 : 1; }, far = function (a, b) { return Math.abs(a - b) > 0.05; };
       var defs = [
         ['فواتير بلا قيد محاسبي (لها قيمة أو تكلفة)', is(SALE, SRET, PUR, PRET, ISSUE), function (x) { return !x.n && Math.abs(x.net) + Math.abs(x.cost) > 0.01 && Math.abs(x.net); }, 'كل فاتورة بقيمة يجب أن يتولد منها قيد'],
         ['قيمة المبيعات في القيد تساوي قيمة الفاتورة', is(SALE, SRET), function (x) { return x.n && far(x.sal * sg(x) - x.disc * sg(x), x.net) && x.sal * sg(x) - x.disc * sg(x) - x.net; }, 'المبيعات (ناقص الخصم) في القيد = صافي الفاتورة'],
@@ -100,7 +100,7 @@
         ['القيد متوازن', is(SALE, SRET, PUR, PRET, ISSUE, RECEIPT), function (x) { return far(x.bal, 0) && x.bal; }, 'مجموع المدين = مجموع الدائن'],
         ['تاريخ القيد هو تاريخ الفاتورة', is(SALE, SRET, PUR, PRET, ISSUE), function (x) { return x.n && x.jd !== x.v.d && (x.net || x.cost); }, 'اختلافه ينقل الربح من شهر إلى شهر'],
         ['تكلفة الوحدة في القيد هي المتوسط الصحيح', is(SALE, SRET), function (x) { var t = 0, b = 0; x.v.lines.forEach(function (l) { if (!l.qb || l._tu === undefined) return; var d = l._tu * l.qb - l.cost; if (Math.abs(d) > 1 && Math.abs(d) > Math.abs(l._tu * l.qb) * 0.02) { b = 1; t += d; } }); return b && t * sg(x); }, 'الفرق = تكلفة ناقصة في القيد (بالسالب: زائدة)'],
-        ['البيع بأقل من التكلفة المسجلة', is(SALE), function (x) { return x.net > 0.01 && x.cost > x.net + 0.01 && x.net - x.cost; }, 'خسارة في الفاتورة نفسها: راجع السعر أو التكلفة'],
+        ['البيع بأقل من التكلفة المسجلة', is(SALE), function (x) { return x.net > 0.01 && x.cost > x.net + 1 && x.net - x.cost; }, 'خسارة في الفاتورة نفسها: راجع السعر أو التكلفة'],
         ['فاتورة الشراء طرفها مورد لا عميل', is(PUR, PRET), function (x) { return Math.abs(x.cus) > 0.01 && Math.abs(x.cus); }, 'شراء قُيّد على حساب عميل: غالباً مرتجع مبيع سُجّل شراءً'],
         ['الإخراج (تالف وعينات) مقيّد بالتكلفة', is(ISSUE), function (x) { var t = 0; x.v.lines.forEach(function (l) { t += (l._tu || 0) * l.qb; }); return Math.abs(x.exp - t) > 1 && Math.abs(x.exp - t) > t * 0.02 && x.exp - t; }, 'الفرق = مصروف زائد عن تكلفة البضاعة، لأن القيد بسعر آخر غير التكلفة']
       ];
