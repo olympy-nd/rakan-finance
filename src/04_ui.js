@@ -615,8 +615,8 @@
       return '<button class="hc-back2" data-back aria-label="رجوع إلى ' + esc(to) + '" title="رجوع إلى ' + esc(to) + '"><span class="hb-ar">→</span><span class="hb-t">' + esc(to) + '</span></button>';
     }
     // لقطة من حالة التقارير لسجل التنقل، واستعادتها عند الرجوع
-    function navSnap() { return { cur: F.cur ? { id: F.cur.id, custom: F.cur.custom, p: JSON.parse(JSON.stringify(F.cur.p || {})), sort: F.cur.sort } : null, rcat: F.rcat, rq: F.rq, setTab: F.setTab }; }
-    function navApply(s) { if (!s) { F.cur = null; return; } F.cur = s.cur ? { id: s.cur.id, custom: s.cur.custom, p: s.cur.p, sort: s.cur.sort } : null; F.rcat = s.rcat; F.rq = s.rq || ''; if (s.setTab) F.setTab = s.setTab; }
+    function navSnap() { return { cur: F.cur ? { id: F.cur.id, custom: F.cur.custom, p: JSON.parse(JSON.stringify(F.cur.p || {})), sort: F.cur.sort } : null, rcat: F.rcat, rq: F.rq, setTab: F.setTab, ib: F.ib ? Object.assign({}, F.ib) : null, mgt: F.mgt }; }
+    function navApply(s) { if (!s) { F.cur = null; return; } F.cur = s.cur ? { id: s.cur.id, custom: s.cur.custom, p: s.cur.p, sort: s.cur.sort } : null; F.rcat = s.rcat; F.rq = s.rq || ''; F.ib = s.ib || null; if (s.mgt) F.mgt = s.mgt; if (s.setTab) F.setTab = s.setTab; }
     // روابط من التقارير المطبوعة (PDF): ?dl={r,f,t,v,b,d,x} تفتح التقرير ثم تفصيل السطر، و x=1 تنزّل Excel التفصيل
     function dlURL(r, p, key, x) { var o = { r: r, f: p.from, t: p.to, d: key }; if (p.view) o.v = p.view; if (F.br !== undefined && F.br !== null) o.b = F.br; if (x) o.x = 1; return location.origin + location.pathname + '?dl=' + encodeURIComponent(JSON.stringify(o)); }
     try { var dlq = new URLSearchParams(location.search).get('dl'); if (dlq) F.dl = JSON.parse(dlq); } catch (e) {}

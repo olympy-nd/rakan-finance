@@ -269,7 +269,7 @@
 
   /* ===================== الهيكل ===================== */
   function tabsFor(u) {
-    var t = [['dash', 'لوحة المؤشرات'], ['daily', 'التقرير اليومي'], ['exec', 'نسخة الإدارة'], ['reports', 'التقارير']];
+    var t = [['dash', 'لوحة المؤشرات'], ['daily', 'التقرير اليومي'], ['exec', 'نسخة الإدارة'], ['reports', 'التقارير'], ['inc', 'تقارير الدخل والعمولات']];
     if (u.can_edit) t.push(['builder', 'إنشاء تقرير'], ['settings', 'الإعدادات']);
     if (u.role === 'manager') t.push(['users', 'المستخدمون'], ['audit', 'سجل التدقيق']);
     return t;
@@ -279,6 +279,7 @@
     daily: '<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4M7 13h4M7 17h7"/>',
     exec: '<path d="M10 2h4v4l2 4v11a1 1 0 0 1-1 1H9a1 1 0 0 1-1-1V10l2-4z"/><path d="M8 13h8"/>',
     reports: '<path d="M6 2h9l5 5v15H6z"/><path d="M14 2v6h6M9 13h7M9 17h7"/>',
+    inc: '<path d="M4 3h16v18H4z"/><path d="M8 8h8M8 17v-3M12 17v-6M16 17v-4"/>',
     builder: '<path d="M12 5v14M5 12h14"/><rect x="3" y="3" width="18" height="18" rx="4"/>',
     settings: '<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/>',
     users: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 5a3.5 3.5 0 0 1 0 7M18 14.5a6 6 0 0 1 3.5 5.5"/>',
@@ -287,9 +288,9 @@
     recon: '<path d="M3 10l9-6 9 6"/><path d="M5 10v8M9.5 10v8M14.5 10v8M19 10v8"/><path d="M3 21h18"/><path d="M15.5 14.5l1.5 1.5 3-3" stroke-width="2.4"/>'
   };
   function tabIcon(k) { return '<svg class="ti" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (TAB_ICON[k] || TAB_ICON.dash) + '</svg>'; }
-  var TAB_GROUP = { dash: 'المتابعة', daily: 'المتابعة', exec: 'المتابعة', reports: 'التقارير', builder: 'التقارير', settings: 'الإدارة', users: 'الإدارة', audit: 'الإدارة' };
-  var TAB_SHORT = { dash: 'المؤشرات', daily: 'اليومي', exec: 'الإدارة', builder: 'تقرير جديد', audit: 'السجل' };
-  var PAGE_SUB = { dash: 'أهم الأرقام لفترة تختارها', daily: 'تقرير الإدارة اليومي', exec: 'أرقام الشركة بلغة بسيطة ونماذج تفاعلية', reports: 'كل التقارير الجاهزة وتقاريرك', builder: 'صمّم تقريراً خاصاً بك من الصفر', settings: 'ضبط الحسابات والنقدية والتحصيل والتقارير والأمان', users: 'من يدخل المنظومة وصلاحياته', audit: 'كل ما حدث في المنظومة' };
+  var TAB_GROUP = { dash: 'المتابعة', daily: 'المتابعة', exec: 'المتابعة', reports: 'التقارير', inc: 'التقارير', builder: 'التقارير', settings: 'الإدارة', users: 'الإدارة', audit: 'الإدارة' };
+  var TAB_SHORT = { dash: 'المؤشرات', daily: 'اليومي', exec: 'الإدارة', inc: 'الدخل', builder: 'تقرير جديد', audit: 'السجل' };
+  var PAGE_SUB = { dash: 'أهم الأرقام لفترة تختارها', daily: 'تقرير الإدارة اليومي', exec: 'أرقام الشركة بلغة بسيطة ونماذج تفاعلية', reports: 'كل التقارير الجاهزة وتقاريرك', inc: 'قوائم الدخل من سراج وأودو وتحليل عمولات الوكلاء كاملة', builder: 'صمّم تقريراً خاصاً بك من الصفر', settings: 'ضبط الحسابات والنقدية والتحصيل والتقارير والأمان', users: 'من يدخل المنظومة وصلاحياته', audit: 'كل ما حدث في المنظومة' };
   function isPhone() { return window.matchMedia('(max-width: 899px)').matches; }
 
   // رسالة ترحيب باسم المستخدم: عند تسجيل الدخول، ومرة واحدة في اليوم عند فتح التطبيق

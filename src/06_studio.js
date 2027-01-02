@@ -289,7 +289,7 @@
       }).join('') + '</div><div class="row" style="justify-content:center;margin-top:14px"><button class="btn ghost" data-jump="all">عرض كل التقارير (' + repKeys().length + ') في قائمة واحدة</button></div>';
     }
     function bindCatalog(m) {
-      qa('[data-mgopen]', m).forEach(function (b) { b.onclick = function () { if (window.RKNav) RKNav.push(); A.go('exec'); }; });
+      qa('[data-mgopen]', m).forEach(function (b) { b.onclick = function () { if (window.RKNav) RKNav.push(); mgSet('act'); A.go('exec'); }; });
       var inp = q('#rq', m);
       var apply = function () {
         var t = normAr(inp.value); F.rq = inp.value.trim();
