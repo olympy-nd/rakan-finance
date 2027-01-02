@@ -17,7 +17,7 @@
     // أرقام موضوع قوائم الدخل: القراءات الأربع وأسماء الوكلاء المختصرة
     function incData(y) {
       var t = today(), to = y + '-12-31', A4 = incAll(y), m = F.meta || {}; if (to > t) to = t;
-      return { v: 1, k: 'inc', y: y, from: y + '-01-01', to: to, full: to === y + '-12-31' ? 1 : 0, asof: m.last ? String(m.last).slice(0, 16) : '', oat: A4.at, who: brName(multiBr() ? '' : '*'), I: { S: A4.S, O: A4.O }, nm: A4.nm };
+      return { v: 1, k: 'inc', y: y, from: y + '-01-01', to: to, full: to === y + '-12-31' ? 1 : 0, asof: m.last ? String(m.last).slice(0, 16) : '', oat: A4.at, olive: A4.live ? 1 : 0, who: brName(multiBr() ? '' : '*'), I: { S: A4.S, O: A4.O }, nm: A4.nm };
     }
     function mgYear() { var ys = execYears(); return ys.indexOf(F.mgy) >= 0 ? F.mgy : execDefY(ys); }
     function execBanner() { return '<button class="mg-ban" data-mgopen>' + mgIc(XMOD[0][3]) + '<span><b>نسخة الإدارة</b><small>كل تقارير هذا القسم بلغة بسيطة ونماذج تفاعلية، بنفس الأرقام</small></span><i>افتح</i></button>'; }
@@ -28,7 +28,7 @@
       }).join('') + '</div><div class="mg-act">' + (ys.length > 1 ? '<select class="input mg-y" aria-label="السنة">' + ys.map(function (v) { return '<option value="' + v + '"' + (v === y ? ' selected' : '') + '>سنة ' + v + '</option>'; }).join('') + '</select>' : '<b class="mg-y1">سنة ' + y + '</b>') +
         '<button class="btn sm" data-mgfull>' + mgIc(MG_FULL) + '<span>ملء الشاشة</span></button><button class="btn sm" data-mgsave title="ملف يُفتح في أي متصفح دون المنظومة، بأرقام هذه اللحظة">' + mgIc(MG_SAVE) + '<span>حفظ ملف</span></button></div></div>' +
         '<div class="mg-f"><div class="mg-w" role="status"><span class="spin"></span> تُحسب أرقام السنة من التقارير…</div><iframe title="نسخة الإدارة" allow="fullscreen" allowfullscreen></iframe></div>' +
-        '<p class="mg-n">الأرقام محسوبة من تقارير المنظومة' + (m.last ? ' ببيانات سراج ' + N(String(m.last).slice(5, 16).replace('-', '/')) : '') + (tp === 'inc' && incPack() && y === incPack().y ? '، وأرقام أودو من ملف ' + N(dmy(incPack().at)) : '') + '، وتتغير أرقام سراج مع كل بيانات جديدة.</p></div>';
+        '<p class="mg-n">الأرقام محسوبة من تقارير المنظومة' + (m.last ? ' ببيانات سراج ' + odAt(m.last) : '') + (tp !== 'inc' ? '' : odSt().y[y] ? '، وأرقام أودو مقروءة منه مباشرة ' + odAt(odSt().y[y].at) : incPack() && y === incPack().y ? '، وأرقام أودو من ملف ' + N(dmy(incPack().at)) : '') + '، وتتغير مع كل بيانات جديدة.</p></div>';
     }
     function bindExec(m) {
       var box = q('#mgx', m), fr = q('iframe', box), w = q('.mg-w', box), big = function () { return document.fullscreenElement === box || box.classList.contains('big'); };

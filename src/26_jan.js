@@ -5,8 +5,13 @@
     var JAN_FROM = '2026-01-01', JAN_END = '2026-01-31', JAN_X = '990000000000000001';
     /* تفصيل التحصيلات كبير، فيُحفظ أجزاءً («__evjc1»…) بعدد d.cp ومجموع d.ct: { D: قاموس النصوص، R: [المبلغ، في مصارف سراج؟، نقدي؟، اليوم، نوع السند، رقمه، العميل، الوجهة، المرجع] }.
      * إن نقص جزء أو اختلف المجموع يُستعمل d.coll (مبالغ Odoo المجملة). */
-    var JAN_MEMO = null;
-    function janData() {
+    var JAN_MEMO = null, JAN_LIVE = null;
+    function janData(raw) {
+      var d = janStored(); if (raw || !d || !odHas()) return d; var o = odSt().y[2026]; if (!o) return d; var M = (F.sysRec || {}).__odmap;
+      if (JAN_LIVE && JAN_LIVE.d === d && JAN_LIVE.o === o && JAN_LIVE.M === M) return JAN_LIVE.r;
+      var x = null; try { x = janFromOd(d, o, odMap().m); } catch (e) { if (window.console) console.error(e); } JAN_LIVE = { d: d, o: o, M: M, r: x && x.d ? x.d : d }; return JAN_LIVE.r;
+    }
+    function janStored() {
       var S0 = F.sysRec, r = S0 && S0.__evjan, d = r && r.def; if (!d || d.v !== 1) return null;
       if (!d.cp) return d;
       if (JAN_MEMO && JAN_MEMO.s === S0 && JAN_MEMO.d === d) return JAN_MEMO.o;

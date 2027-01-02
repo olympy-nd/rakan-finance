@@ -230,7 +230,7 @@
         if (!navigator.onLine) throw new Error('لا يوجد اتصال بالإنترنت');
         return sync(force).then(function () { return Promise.all([call('fin_boxes'), call('fin_reports'), call('fin_config').catch(function () { return { config: F.config }; })]); }).then(function (r) {
           var sig0 = JSON.stringify([F.boxes, F.config]);
-          F.boxes = r[0].boxes; F.reports = r[1].reports; F.config = r[2].config || {}; F.error = null; F.syncErr = null; F.lastPull = Date.now();
+          F.boxes = r[0].boxes; F.reports = r[1].reports; F.config = r[2].config || {}; F.error = null; F.syncErr = null; F.lastPull = Date.now(); setTimeout(odTick, 400);
           // تغيّرت الصناديق أو قواعد التحصيل من جهاز آخر: تُعاد كل الحسابات المخزّنة حتى لا تظهر أرقام بإعدادات قديمة
           if (sig0 !== JSON.stringify([F.boxes, F.config]) && F.D) { resetCache(); setTimeout(function () { if (A.render) A.render(); }, 0); }
           return S.set('fin:aux', { boxes: F.boxes, reports: allReports(), config: F.config });

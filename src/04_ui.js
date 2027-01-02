@@ -1718,6 +1718,7 @@
       coll: SV('<path d="M12 3v18M17 7.5c0-1.9-2.2-3-5-3s-5 1.1-5 3 2.2 2.8 5 3.5 5 1.6 5 3.5-2.2 3-5 3-5-1.1-5-3"/>'),
       cards: SV('<rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="5" rx="1.5"/><rect x="13" y="10" width="8" height="11" rx="1.5"/><rect x="3" y="13" width="8" height="8" rx="1.5"/>'),
       daily: SV('<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4M7 13h4M7 17h7"/>'),
+      odoo: SV('<path d="M10 14a4.5 4.5 0 0 0 6.4 0l3.2-3.2a4.5 4.5 0 0 0-6.4-6.4L12 5.6"/><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3.2 3.2a4.5 4.5 0 0 0 6.4 6.4l1.2-1.2"/>'),
       sec: SV('<path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6l8-3z"/><path d="M9 12l2 2 4-4"/>')
     };
     var SET_NAV = [
@@ -1725,7 +1726,7 @@
       { g: 'الحسابات والتصنيف', items: [['groups', 'حسابات العملاء والموردين', 'الحسابات الرئيسية للعملاء والموردين في كل فرع'], ['cgroups', 'مجموعات العملاء', 'تجميع العملاء للتقارير والتصفية'], ['igroups', 'مجموعات الأصناف', 'تجميع الأصناف للتقارير والتصفية'], ['reps', 'المندوبون وفئاتهم', 'ربط المناديب بالعملاء والمخازن وتصنيفهم'], ['evalset', 'تقييم النشاط والتسويات', 'أرقام الاستلام وبنود التسوية المصرفية غير المقيدة']] },
       { g: 'النقدية والتحصيل', items: [['boxes', 'الصناديق والبنوك', 'الحسابات النقدية والمصرفية وأنواع سنداتها'], ['coll', 'قواعد التحصيل', 'الحسابات المستبعدة من التحصيل وحسابات التحصيل الإضافية']] },
       { g: 'لوحة المؤشرات والتقارير', items: [['cards', 'بطاقات لوحة المؤشرات', 'البطاقات وطريقة حساب كل منها'], ['daily', 'التقرير اليومي', 'أسطر التقرير اليومي للإدارة ومعادلاتها']] },
-      { g: 'الإدارة', mgr: true, items: [['sec', 'الأمان والدخول', 'الخروج التلقائي والأجهزة الموثوقة ورموز الدخول']] }
+      { g: 'الإدارة', mgr: true, items: [['odoo', 'ربط أودو', 'الاتصال المباشر بحسابك في أودو وحالة التحديث'], ['sec', 'الأمان والدخول', 'الخروج التلقائي والأجهزة الموثوقة ورموز الدخول']] }
     ];
     var SET_TABS = []; SET_NAV.forEach(function (g) { g.items.forEach(function (it) { SET_TABS.push([it[0], it[1]]); }); });
     function setNarrow() { try { return window.matchMedia('(max-width: 820px)').matches; } catch (e) { return false; } }
@@ -1761,7 +1762,7 @@
     function settingsHTML() {
       var isMgr = A.st.user && A.st.user.role === 'manager';
       if (F.setTab === 'data') F.setTab = 'general';
-      if (F.setTab === 'sec' && !isMgr) F.setTab = 'general';
+      if ((F.setTab === 'sec' || F.setTab === 'odoo') && !isMgr) F.setTab = 'general';
       var narrow = setNarrow();
       // الهاتف: قائمة الأقسام أولاً، ثم الصفحة مع زر رجوع؛ الشاشة الكبيرة: القائمة بجانب الصفحة
       if (narrow && !F.setTab) return '<div class="set-layout set-home"><div class="set-head"><h2 class="set-title">الإعدادات</h2><p class="set-desc">اختر القسم الذي تريد ضبطه</p></div>' + setNavHTML('', isMgr) + '</div>';
@@ -1770,7 +1771,7 @@
     }
     function settingsBody(tab, isMgr) {
       var h = '', s = (F.meta && F.meta.settings) || {};
-      if (tab === 'sec') return secHTML();
+      if (tab === 'sec') return secHTML(); if (tab === 'odoo') return odooSetHTML();
       if (tab === 'general') {
         h += '<div class="card"><h3 class="set-ch">السنة المالية</h3><div class="field"><label class="lbl" for="fys">بداية السنة المالية</label><input type="date" class="input num" id="fys" value="' + esc(s.year_start || '2026-01-01') + '" style="max-width:220px"' + (canEdit() ? '' : ' disabled') + '><span class="small muted">تبدأ منها أرصدة الإيرادات والمصروفات والمقارنات السنوية</span></div></div>';
         h += '<div class="card"><h3 class="set-ch">تحديث التقارير المفتوحة</h3><label class="chk"><input type="checkbox" id="arep"' + (autoRep() ? ' checked' : '') + (canEdit() ? '' : ' disabled') + '> تحديث التقرير المفتوح تلقائياً عند وصول بيانات جديدة من سراج</label><p class="small muted" style="margin:4px 0 0">دون تحديد (الافتراضي): يظهر فوق التقرير شريط «وصلت بيانات أحدث» وتحدّثه متى شئت، فلا تتغير الأرقام أثناء المراجعة أو الطباعة. مع التحديد: يُعاد التقرير وحده بنفس الفترة والتصفية ومكانك في الصفحة، ويتأجل إذا كنت تكتب أو في نافذة مفتوحة. ينطبق على كل المستخدمين.</p></div>';
@@ -2083,7 +2084,7 @@
       qa('[data-stab]', m).forEach(function (b) { b.onclick = function () { F.setTab = b.dataset.stab || null; A.render(); try { window.scrollTo(0, 0); } catch (e) {} }; });
       if (!F.setTab && setNarrow()) return;
       var tab = F.setTab || 'general';
-      if (tab === 'sec') return bindSec(m);
+      if (tab === 'sec') return bindSec(m); if (tab === 'odoo') return bindOdoo(m);
       if (tab === 'general') {
         var dv = q('#devd', m); if (dv) dv.onchange = function () { var on = this.checked; setDevDaily(on).then(function () { toast(on ? 'ستظهر علامة «قيد التطوير»' : 'أُزيلت علامة «قيد التطوير»'); }); };
         var fy = q('#fys', m); if (fy) fy.onchange = function () { call('fin_settings_save', { settings: { year_start: this.value } }).then(function (r) { F.meta.settings = r.settings; resetCache(); S.set('fin:meta', F.meta); toast('حُفظت'); A.render(); }).catch(function (e) { toast(e.message, true); }); };
