@@ -74,7 +74,7 @@ const jars=scene('jars',['pl_jars0','pl_jars1',...JB.map(b=>b[0])],JAR.map(a=>la
 const fridge=scene('fridge',['pl_fridge','logo',...FR],last(FN));year('fridge',(m,ms)=>{const n=FN[m];$('t_fridge').innerHTML=`${MN[m]}: <span class="cnt">${n}</span> ${n===1?'زجاجة':n>=3&&n<=10?'زجاجات':'زجاجة'} في الثلاجة`;ms?fridge.tween(n,ms):fridge.draw(n)});
 $('u_fridge').textContent=`كل زجاجة في الثلاجة تساوي ${BU===1?'مليون دينار':BU===2?'مليوني دينار':BU+' ملايين دينار'} من مخزوننا`;
 /* المنصة */
-$('t_podium').textContent=PTOP;$('u_podium').textContent=`ارتفاع كل منصة بقدر قيمة أصنافها في المخزن ${X.full?'آخر السنة':'الآن'}: ${ml(ab(PT-last(X.s))<last(X.s)*.02?last(X.s):PT)} دينار.`;
+$('t_podium').textContent=PTOP;$('u_podium').textContent=`ارتفاع كل منصة بقدر قيمة أصنافها في المخزن ${X.full?'آخر السنة':'الآن'}: ${ml(ab(PT-last(X.s))<last(X.s)*.02?last(X.s):PT)} دينار.${ab(PT-last(X.s))<last(X.s)*.02?'':` رصيد المخزون في الدفاتر ${f1(last(X.s))}.`}`;
 $('g_podium').innerHTML=POD.map(p=>`<div class="tg" style="left:${p.x*100}%"><b>${p.v<.05?f2(p.v):f1(p.v)}</b>${p.f[1]}</div>`).join('');
 const podium=scene('podium',PODK,calm?9:0,()=>calm||podium.run(t=>{podium.draw(t);return t<2}));
 const pp=$('podium').querySelector('.pan');pp.scrollLeft=-pp.scrollWidth;

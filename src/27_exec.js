@@ -42,7 +42,7 @@
           if (l.d < p.from || l.d > p.to || (l.bt === '11' && !plE[l.e]) || roiCats()[l.a] !== 'pl') return;
           var k = ec[l.a]; if (k === undefined) k = ec[l.a] = execExp(l.a); if (k) em[k][mix[l.d.slice(0, 7)]] += l.dr - l.cr;
         });
-        var exp = {}, eT = 0; Object.keys(em).forEach(function (k) { exp[k] = sum(em[k], function (x) { return x; }); eT += exp[k]; }); exp.oth = r.gp - r.np - eT;
+        var exp = {}, eT = 0; Object.keys(em).forEach(function (k) { exp[k] = sum(em[k], function (x) { return x; }); eT += exp[k]; }); Object.keys(exp).forEach(function (k) { if (exp[k] < 0) { eT -= exp[k]; exp[k] = 0; } }); exp.oth = r.gp - r.np - eT;   // نوع صافيه دائن يدخل في الباقي
         // النقدية حسب البنود
         var gn = function (f) { return sum(Object.keys(cf.g).filter(f), function (k) { return cf.g[k].inn - cf.g[k].out; }); };
         var isC = function (k) { return isCustK(k) || /^(brcol|brret)/.test(k) || k === 'custx' || k === 'custr' || k === 'janx'; };
